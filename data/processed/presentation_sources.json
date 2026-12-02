@@ -1,0 +1,370 @@
+[
+  {
+    "path": "CPB_Branch_Recommendation_Combined.pptx",
+    "sha256": "c9a233af92a6270526de904912e73dbcbc881efa74a21e0a53bc2c0090f43724",
+    "slides": [
+      {
+        "slide": 1,
+        "text": "CENTRAL PACIFIC BANK  ·  USE CASE 1\nRecommending the Best CPB Branch Location\nMid-project update\nUH Data in Action, November 2026\nMōʻiliʻili (McCully)\nSchematic only"
+      },
+      {
+        "slide": 2,
+        "text": "The Business Goal\nCPB is temporarily closing Mōʻiliʻili to demolish and rebuild the branch. Is this the best location for a branch, compared with other locations in Hawaiʻi?\nOPTION A\nRebuild\nReopen at the current Mōʻiliʻili location.\nOPTION B\nRelocate\nOpen at another site that may take in more deposits.\nOPTION C\nConsolidate\nFold services into nearby CPB branches.\nDeliverable: a recommendation for the best branch location and a ranked list of underserved areas\n2"
+      },
+      {
+        "slide": 3,
+        "text": "Data Sources\n201\nHawaii branches\n164\ncredit union competitors\n26\nCPB branches\n8\nlocation features\nDataset\nSource\nUsed for\nBranch deposits, 1994 to 2026\nFDIC\nTarget, bank, branch age, competitors\nCPB deposits, 2020 to 2026\nCPB\nCPB trends against predictions\nACS 5-year, 2019 to 2023\nCensus\nResidents, income and homes nearby\nLODES workplace jobs, 2022\nCensus\nJobs near each branch or site\nCredit union branches, 2026\nNCUA\n164 credit union competitors\nTract centers (Gazetteer)\nCensus\nPlacing tracts and candidate sites\nHawaii road network\nOpenStreetMap\nDrive times\n3"
+      },
+      {
+        "slide": 4,
+        "text": "Research Questions\nBusiness question: should CPB rebuild at Mōʻiliʻili (McCully) or open a branch elsewhere?\nH1\nLocation features predict a branch’s deposits better than bank, county and age alone.\nHolds\nH2\nMcCully takes in less than its location predicts.\nEarly evidence\nH3\nA site in Hawaiʻi has a location that beats McCully’s.\nNext step\n4"
+      },
+      {
+        "slide": 5,
+        "text": "How We Test H1\nBaseline\nRidge regression on bank, county and branch age\nLocation model\nThe same, plus 8 location features\nMetric\nWhat it shows\nH1 passes if\nR² gain\nExtra variation in deposits explained\n95% interval above 0, at least 0.05\nRanking gain\nExtra branch pairs in the right order\n95% interval above 0\nSeed stability\nSame result on 5 random area splits\nPositive in all 5 splits\nSecond model\nRanking gain holds beyond ridge\nAlso passes with LightGBM\nMAE\nAverage miss per branch in dollars\nReported, no pass bar\n5"
+      },
+      {
+        "slide": 6,
+        "text": "What the 8 Location Features Measure\nJobs within a 10 minute drive, finance jobs most of all, are the strongest signal.\nBuilt from LODES, ACS, FDIC and OpenStreetMap road drive times.\n6"
+      },
+      {
+        "slide": 7,
+        "text": "Location Lifts R² from 0.30 to 0.50\nGain +0.19 R² (95% interval +0.07 to +0.32) and +0.23 Spearman (+0.14 to +0.32)\n5 of 5\npass bars met, all set before the run\n0.50 → 0.73\nSpearman: ranking improves most\n$103M → $90M\naverage miss per branch\n7"
+      },
+      {
+        "slide": 8,
+        "text": "Linear Models Tie, All Weak on New Sites\nRidge stays: no model beats it by more than noise.\nTuning lifts the trees to 0.45 to 0.48, still behind.\nNew-site scores are a ranking, not a dollar forecast.\n8"
+      },
+      {
+        "slide": 9,
+        "text": "McCully Holds Half of Its Predicted Deposits\nEach dot is a Hawaii branch; McCully sits well below the line where actual equals predicted.\n0.53x\n$210M actual vs $395M predicted\n23rd of 26 CPB branches\n17th percentile of all 201 Hawaii branches\nMedian CPB branch is at 0.86x\n9"
+      },
+      {
+        "slide": 10,
+        "text": "McCully Grew 2% Since 2020, CPB Median 43%\nMcCully: $205M in 2020, $210M in 2026\nThe gap opened in 2021 and has not closed\nMedian of 24 CPB branches with data for every year\n10"
+      },
+      {
+        "slide": 11,
+        "text": "What We Can Conclude So Far\nH1 holds: location adds to bank, county and age (R² 0.30 to 0.50).\nJobs within a 10 minute drive, finance jobs most of all, are the strongest signal.\nSimple linear models match complex ones, so we keep ridge: accurate and easy to explain.\nScores for brand-new sites are weak (back-test R² about 0.12): use them as a rough ranking, not a dollar forecast.\nMcCully’s shortfall is not explained by its location: half its predicted deposits, and flat since 2020 while the median CPB branch grew 43%.\n11"
+      },
+      {
+        "slide": 12,
+        "text": "Next Steps\n1\nTest\nDoes location help new branches? The back-test gain is only +0.04 R², so add intervals\n2\nRank\nRank candidate sites against McCully’s own address (H3)\n3\nExplain\nLook into why McCully trails its prediction since 2021\n4\nBuild\nA live dashboard of the map, evidence and ranked sites\n5\nRecommend\nBring the ranked sites to CPB for the final recommendation\nKeep in mind: new-site scores are a rough ranking, not a dollar forecast.\n12"
+      },
+      {
+        "slide": 13,
+        "text": "Next: A Dashboard to Explore Results Live\nPreview of the planned dashboard\nMap\nClick any branch to see actual vs predicted\nEvidence\nModel results and every test of H1\nSites\nCandidate sites ranked by predicted deposits\n13"
+      },
+      {
+        "slide": 14,
+        "text": "Thank You\nQuestions and feedback are welcome.\n0.30 → 0.50\nR² with location features\n0.53x\nMcCully vs its predicted deposits\n+2% vs +43%\nMcCully vs median CPB branch since 2020"
+      }
+    ],
+    "notes": [
+      {
+        "part": "ppt/notesSlides/notesSlide1.xml",
+        "text": "Mid-project update for CPB use case 1: where to rebuild or open a branch. We have moved from plan to first results.\n1"
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide10.xml",
+        "text": "Indexed to June 2020 = 100. The CPB median reached 143; McCully reached 102. Values between the endpoints are approximate readings of the original chart.\n10"
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide11.xml",
+        "text": "Five conclusions so far.\n11"
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide12.xml",
+        "text": "Five next steps, ending with the ranked sites and final recommendation for CPB.\n12"
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide13.xml",
+        "text": "The dashboard will have three tabs: Map, Evidence and Sites.\n13"
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide14.xml",
+        "text": "Close with the three headline numbers and invite feedback.\n14"
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide2.xml",
+        "text": "CPB will rebuild Mōʻiliʻili. We ask whether this is the best location in Hawaiʻi, and deliver a recommendation plus a ranked list of underserved areas.\n2"
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide3.xml",
+        "text": "Seven public and CPB sources. Branch deposits from FDIC are the target; Census, LODES and OpenStreetMap give the location features.\n3"
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide4.xml",
+        "text": "Three hypotheses. H1 has been tested and holds, H2 has early evidence, and H3 is the next step.\n4"
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide5.xml",
+        "text": "If deposits depend on surroundings, a model with location features should predict deposits at branches it has never seen better than a model with only bank, county and age. We set five pass bars before the run.\n5"
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide6.xml",
+        "text": "Each feature’s effect on deposits. Finance jobs within a 10 minute drive add the most; more residents nearby and higher own-tract income are linked to lower deposits.\n6"
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide7.xml",
+        "text": "H1 passed all five pre-set pass bars. Ranking improves most, and the average miss falls from $103M to $90M per branch.\n7"
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide8.xml",
+        "text": "Four linear models tie for best. Complex models do not beat ridge, and every model is weak on brand-new branches.\n8"
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide9.xml",
+        "text": "McCully holds $210M against $395M predicted from its location: 0.53 times its prediction.\n9"
+      }
+    ]
+  },
+  {
+    "path": "CPB_branch_coverage_plan.pptx",
+    "sha256": "d9d4e17a340a420c4fb621f1bdf9a18e80ddcdbe2839a26d4da6f933f6a2533d",
+    "slides": [
+      {
+        "slide": 1,
+        "text": "Hawaiʻi Branch Coverage Analysis\nUse Case 1 · Project plan\nUH Data in Action | CPB × University of Hawaiʻi | 18 November 2026"
+      },
+      {
+        "slide": 2,
+        "text": "Use case\nCPB is temporarily closing \nMōʻiliʻili\n to demolish and rebuild the branch. Is this the \nbest location\n to open a branch versus other locations in Hawaiʻi?\nQ1 · Where is demand far from a branch?\nQ2 · Is Mōʻiliʻili underserved or crowded?\nQ3 · Do deposits stay when a branch closes?"
+      },
+      {
+        "slide": 3,
+        "text": "Plan\nQ1 shows who is not served. Q2 compares the site with the rest of Oʻahu. Q3 is the cost of moving.\nQ1\nWhere is demand far from a branch?\nMetric\nResidents and jobs within 2 miles of a bank branch\nVisual\nOʻahu gap map, ranked list\nQ2\nIs Mōʻiliʻili underserved or crowded?\nMetric\nCPB share of all deposits within 1 mile\nVisual\nNeighbourhood map\nQ3\nDo deposits stay when a branch closes?\nMetric\nGain at nearest CPB branch ÷ closed branch’s deposits\nVisual\nClosure map, before/after lines"
+      },
+      {
+        "slide": 4,
+        "text": "Data sources\nCPB deposit file\nDeposits of each CPB branch by year, with address, coordinates and opening date\n27 Oʻahu branch records, 2020–2026\nUsed for Q2, Q3\nFDIC Summary of Deposits\nEvery bank branch: bank, address, coordinates and deposits each June\n146 branches, 13 banks, $46.0B on Oʻahu; 1994–2026\nUsed for Q1, Q2, Q3\nCensus 2020\nResidents in each census block\n1.02M residents on Oʻahu\nUsed for Q1, Q2\nCensus LODES\nJobs in each census block, counted where people work\n442k jobs on Oʻahu; 2013 and 2023\nUsed for Q1, Q2\nCensus ACS\nIncome, age, renters and year homes were built, by census tract\n2020–2024 survey\nUsed for Q1"
+      },
+      {
+        "slide": 5,
+        "text": "Hypotheses\nH1\nBranches follow jobs so residential areas are left out.\n1.6 branches per 10k jobs, 0.9 per 10k residents. Waiʻanae has 3 of 6 expected.\nTest: \nRegression on a 2 km grid\nH2\nMōʻiliʻili is not underserved.\n16 branches within 1 mile; 15 expected.\nTest: \nExpected against actual branches\nH3\nAfter a closure, deposits move to the nearest CPB branch.\nKapālama closed with $122M; Kalihi gained $145M.\nTest: \nRetention against distance, 20 closures"
+      },
+      {
+        "slide": 6,
+        "text": "Residents, jobs and bank branches\nWithin 1 mile of \nany bank branch\n:\n62%\n of residents\n87%\n of jobs\nWithin 1 mile of \na CPB branch\n:\n44%\n of residents\n75%\n of jobs\nSources: FDIC, Census 2020, LODES 2023."
+      },
+      {
+        "slide": 7,
+        "text": "Q1 · Coverage gaps\n14%\n of residents are more than 2 miles from any bank branch, and 23% from a CPB branch."
+      },
+      {
+        "slide": 8,
+        "text": "Q1 · Where CPB has room\n92k\n residents have another bank within 2 miles but no CPB branch.\nWaiʻanae: \n52k residents, $229M at other banks, no CPB.\nʻEwa: \n60k residents per CPB branch. Honolulu: 37k."
+      },
+      {
+        "slide": 9,
+        "text": "Q1 · Gaps and income\nWaiʻanae, Wahiawā and Waialua are \nbelow the Oʻahu income\n. Koʻolaupoko, ʻEwa and Honolulu are above it."
+      },
+      {
+        "slide": 10,
+        "text": "Growth · New homes and branch reach\n25%\n of homes built since 2010 are more than 2 miles from a CPB branch, and \n16%\n from any bank."
+      },
+      {
+        "slide": 11,
+        "text": "Q2 · Mōʻiliʻili\n16\n bank branches within 1 mile, holding \n$3.7B\n.\nCPB holds \n13%\n of those deposits.\n73k\n residents live within that mile.\nnot crowded, not underserved."
+      },
+      {
+        "slide": 12,
+        "text": "Q2 · Is it crowded?\n1.3\n bank branches per 10,000 residents and jobs around McCully.\nOʻahu\n median: \n1.8\n.\nCPB holds \n13%\n of deposits there; \n12.2%\n across \nOʻahu\n."
+      },
+      {
+        "slide": 13,
+        "text": "Q3 · Closures\nKapālama → Kalihi, 2022\nClosed with $122M. Kalihi went from $156M to \n$301M\n.\nUniversity → McCully, 2016\nClosed with $87M. McCully went from $80M to \n$173M\n.\nSources: CPB deposit file, FDIC."
+      },
+      {
+        "slide": 14,
+        "text": "Next steps\n1. \nFind more\n data\n2. Rank the gaps\n   Underserved score\n3. Measure closures\n   Retention per closure\n4. Recommend\nLimits\nNo branch-level deposits for credit unions.\nPermit data covers \nOʻahu\n only.\nDeposits show where money is booked, not where customers live."
+      }
+    ],
+    "notes": [
+      {
+        "part": "ppt/notesSlides/notesSlide1.xml",
+        "text": "Open with the decision CPB faces: the \nMōʻiliʻili\n branch is closing temporarily to be demolished and rebuilt. Before the bank commits, is that the best location in the state? Today we present the plan: use case, data, questions, metrics, hypotheses and visuals. We have already pulled most of the data, so the maps you will see are real first looks, not mock-ups."
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide10.xml",
+        "text": "Shading is homes built since 2010 per square kilometre, from the ACS 2020 to 2024. The black line is two miles from any bank branch and the orange line is two miles from a CPB branch. About 35 thousand homes were built on Oʻahu since 2010. 16 percent of them are more than two miles from any bank branch and 25 percent from a CPB branch, close to the figures for residents overall. ʻEwa added about 12,400 homes, a third of the island's total."
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide11.xml",
+        "text": "Question two, first look. The dashed circle is one mile around CPB's branch at 2002 South King Street. Black dots are other banks, sized by deposits. There are sixteen bank branches inside the circle holding 3.7 billion dollars, and CPB's two branches hold 13 percent of it. Demand is real: 73 thousand residents live within that mile. But so is competition."
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide12.xml",
+        "text": "Is the \nMōʻiliʻili\n area crowded with banks? Crowded means many branches competing for the same people, so we count bank branches per 10,000 residents and jobs within one mile of each CPB branch. A higher number is more crowded. Around the McCully branch at 2002 South King Street there are 16 bank branches for about 125 thousand residents and jobs, which is 1.3 per 10,000. The median for all branch locations on \nOʻahu\n is 1.8, and for urban Honolulu it is also about 1.3. So the area is typical for town and less crowded than most of the island; Kāhala and Hawaiʻi Kai have more than three times as many branches per person. CPB holds 13 percent of the deposits within that mile against 12.2 percent across \nOʻahu\n, so it performs at its usual share there."
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide13.xml",
+        "text": "Question three, first look. Each cross is a closed CPB branch and the arrow points to the nearest branch that stayed open. Two cases are labelled. When Kapālama closed with 122 million dollars, Kalihi, half a mile away, went from 156 to 301 million the next year. On South King Street itself, the University branch last reported in 2015 with 87 million, and McCully went from 80 to 173 million. Not every case is this clean: after Beretania closed, its neighbours showed no clear gain. So we will measure every closure, net out market growth, and test how retention changes with distance."
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide14.xml",
+        "text": "The work runs in four steps. Most of step one is done; what remains is geocoding credit unions and adding ACS and permits. We have three questions for CPB. First, the exact site: the only CPB record in the neighbourhood is 2002 South King Street, while 2025 news reports describe a new Mōʻiliʻili branch at King and University. Second, the branch roster with size and account counts mentioned in the brief. Third, how deposits are assigned to branches: the main office holds about 1.5 billion dollars and Māpunapuna jumped by about 212 million in 2026, which suggests some deposits are not booked by geography. Close by inviting questions."
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide2.xml",
+        "text": "We chose use case 1, the branch coverage analysis. The brief lists four tasks; we narrowed them to three questions that each produce one map and one number. Question one looks at the whole state. Question two looks only at the Mōʻiliʻili neighbourhood. Question three looks at CPB’s own history of closures. The answers together tell us which of the four options makes sense: rebuild, relocate, downsize or consolidate."
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide3.xml",
+        "text": "This is the whole plan in one table. Each question has one metric, one hypothesis and one visual. Coverage reach tells us who is far from a branch, which produces the ranked list of underserved areas. Local deposit share tells us whether Mōʻiliʻili is a weak location or just a crowded one. Deposit retention tells us what CPB loses, if anything, when it closes or moves a branch. The next slides show the data and a first map for each question."
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide4.xml",
+        "text": "These are the sources we use, what each one gives us, and which question uses it. CPB's deposit file has the deposits of each CPB branch by year since 2020, with its address, coordinates and opening date, so it also shows which branches closed. FDIC lists every bank branch with its deposits each June back to 1994; on Oʻahu that is 146 branches from 13 banks holding 46 billion dollars. The 2020 Census gives residents for each block and LODES gives jobs for each block, counted where people work. The ACS adds income, age, renters and the year homes were built, by census tract."
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide5.xml",
+        "text": "Three hypotheses, each with the first-look evidence behind it and the test we will run. One: on Oʻahu, bank branches follow jobs more closely than residents, so residential areas with few jobs are left out; Waiʻanae has half the branches the pattern predicts. Two: the Mōʻiliʻili mile has about as many branches as the pattern predicts, so it is not underserved. Three: when CPB closes a branch, deposits move to the nearest CPB branch."
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide6.xml",
+        "text": "This joins three public sources: FDIC branches, Census residents and LODES jobs. The shading is residents plus jobs per square kilometre on a log scale. Orange dots are CPB's 20 Oʻahu branches and black dots are the other 126 bank branches. Branches follow jobs more closely than residents: 87 percent of jobs are within a mile of a bank branch, but 62 percent of residents. For CPB alone it is 75 percent of jobs and 44 percent of residents. CPB closed seven Oʻahu branches since 2020, most of them in urban Honolulu."
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide7.xml",
+        "text": "Question one, first look. Shading shows only the residents and jobs that are more than two miles from a branch, as density per square kilometre. On the left, distance is to any bank branch: 14 percent of Oʻahu residents, about 139 thousand people, are beyond two miles. The largest gaps are Koʻolaupoko with 42 thousand residents and jobs, Waiʻanae with 31 thousand and ʻEwa with 27 thousand. On the right, distance is to a CPB branch: 23 percent of residents are beyond two miles, and about 92 thousand of them have another bank nearby. ʻEwa and Waiʻanae move to the top with 73 and 56 thousand. It counts banks only; the final ranking adds credit unions."
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide8.xml",
+        "text": "The coverage maps count all banks. This one asks where CPB specifically has room. The shading shows residents and jobs that have another bank's branch within two miles but no CPB branch: about 92 thousand residents and 39 thousand jobs. Three kinds of area stand out. First, districts with no CPB branch at all: Waiʻanae has 52 thousand residents and three branches of other banks holding 229 million dollars; Haleʻiwa and the Kahuku to Lāʻie coast are smaller versions of the same. Second, ʻEwa, where CPB has branches but they are thin relative to the population: 60 thousand residents per CPB branch against 37 thousand in Honolulu, and ʻEwa is where a third of Oʻahu's new homes were built. Third, pockets inside town such as ʻĀina Haina. By contrast, where CPB does have branches its share of deposits is close to its island average of 12 percent, including around Mōʻiliʻili."
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide9.xml",
+        "text": "Residents more than two miles from any bank branch, by Oʻahu district, and the household income of the tracts they live in, from the ACS 2020 to 2024. Across Oʻahu the residents far from a branch have about the same income as everyone else. By district it differs: in Waiʻanae, Wahiawā and Waialua they are below the Oʻahu figure of 114 thousand dollars; in Koʻolaupoko, ʻEwa and Honolulu they are above it."
+      }
+    ]
+  },
+  {
+    "path": "Mid-data-in-action presentation.pptx",
+    "sha256": "55b5bd442255a951e834907f2c8a2c50258f11829de95edc2a97f56d17c1db9c",
+    "slides": [
+      {
+        "slide": 1,
+        "text": "Recommendation of the best branch location\nCPB use case 1, mid-project update\nUH Data in Action, November 2026"
+      },
+      {
+        "slide": 2,
+        "text": "Business Goal \nCPB is temporarily closing Mōʻiliʻili to demolish and rebuild the branch. Is this the best location to open a branch vs. other locations in Hawaiʻi?\nDeliverable:\n a recommendation for the best location for a branch and a ranked list of underserved areas"
+      },
+      {
+        "slide": 3,
+        "text": "Data Sources \nDataset\nSource\nUsed for\nBranch deposits, 1994 to 2026\nFDIC\nTarget, bank, branch age, competitors\nCPB deposits, 2020 to 2026\nCPB\nCPB trends against predictions\nACS 5-year, 2019 to 2023\nCensus\nResidents, income and homes nearby\nLODES workplace jobs, 2022\nCensus\nJobs near each branch or site\nCredit union branches, 2026\nNCUA\n164 credit union competitors\nTract centers, Gazetteer\nCensus\nPlacing tracts and candidate sites\nHawaii road network\nOpenStreetMap\nDrive times"
+      },
+      {
+        "slide": 4,
+        "text": "Research Questions\nBusiness question: \nshould CPB rebuild at Mōʻiliʻili (McCully) or open a branch elsewhere?\nH1: \ndo location features predict a branch's deposits better than bank, county and age alone?\nH2: \ndoes McCully take in less than its location predicts?\nH3: \nis there a site in Hawaiʻi whose location beats McCully's?"
+      },
+      {
+        "slide": 5,
+        "text": "Metrics of Success\nMetric\nWhat it shows\nH1 passes if\nR² gain\nExtra variation in deposits explained\n95% interval above 0, at least 0.05\nRanking gain\nExtra branch pairs in the right order\n95% interval above 0\nSeed stability\nSame result on 5 random area splits\nPositive in all 5 splits\nSecond model\nRanking gain holds beyond ridge\nAlso passes with LightGBM\nMAE\nAverage miss per branch in dollars\nReported, no pass bar"
+      },
+      {
+        "slide": 6,
+        "text": "Hypothesis\nH1: \nIf a branch's deposits depend on its surroundings (residents, jobs, income and competing branches nearby), then a model that adds these location features will predict deposits at branches it has never seen more accurately than a model that only knows the bank, the county and the branch's age.\n\nBaseline: \nridge regression on bank, county and branch age. Location model: the same, plus 8 location features."
+      },
+      {
+        "slide": 7,
+        "text": "Expected Visualization\nMap of Oʻahu with candidate sites ranked by predicted deposits\nActual against predicted deposits for every branch, with CPB and McCully marked\nAccuracy of eight model types in spatial cross-validation and on new branches\nMcCully's deposits since 2020 against the typical CPB branch"
+      },
+      {
+        "slide": 8,
+        "text": "What the 8 location features measure\nFeature\nData source\nEffect on deposits\nFinance jobs within a 10 min drive\nLODES, OSM roads\n+48%\nAll jobs within a 10 min drive\nLODES, OSM roads\n+27%\nResidents within a 10 min drive\nACS, OSM roads\n-25%\nHousehold income within 4 km\nACS\n+17%\nHousehold income in own tract\nACS\n-15%\nDrive minutes to nearest bank branch\nFDIC, OSM roads\n-12%\nOther CPB branches within 4 km\nFDIC\n-6%\nBank branches within a 5 min drive\nFDIC, OSM roads\n+5%"
+      },
+      {
+        "slide": 9,
+        "text": "Location features lift R² from 0.30 to 0.50\nH1 passed all 5 pass bars set before the run\nRanking improves most: Spearman 0.50 to 0.73\nAverage miss falls from $103M to $90M per branch"
+      },
+      {
+        "slide": 10,
+        "text": "Linear models tie for best, all weak on new branches\nRidge stays: no model beats it by more than noise\nTuning lifts the trees to 0.45 to 0.48, still behind\nNew-site scores are a ranking, not a dollar forecast"
+      },
+      {
+        "slide": 11,
+        "text": "McCully holds $210M, half of the $395M predicted\n0.53x its prediction, 23rd of 26 CPB branches\n17th percentile of all 201 Hawaii branches\nThe median CPB branch is at 0.86x"
+      },
+      {
+        "slide": 12,
+        "text": "McCully grew 2% since 2020, CPB median 43%\nMcCully: $205M in 2020, $210M in 2026\nThe gap opened in 2021 and has not closed\nMedian of 24 CPB branches with data for every year"
+      },
+      {
+        "slide": 13,
+        "text": "What we can conclude so far\nH1 holds: location adds to bank, county and age (R² 0.30 to 0.50)\nJobs within a 10 minute drive, finance jobs most of all, are the strongest signal\nSimple linear models match complex ones, so we keep ridge: accurate and easy to explain\nScores for brand-new sites are weak (back-test R² about 0.12), so use them as a rough ranking, not a dollar forecast\nMcCully's shortfall is not explained by its location: half its predicted deposits, and flat since 2020 \nwhile the median CPB branch grew 43%"
+      },
+      {
+        "slide": 14,
+        "text": "Next Steps\nTest whether location helps new branches, with intervals: the back-test gain is only +0.04 R²\nRank candidate sites against McCully's own address (H3)\nLook into why McCully trails its prediction since 2021\nBuild a live dashboard of the map, evidence and ranked sites\nBring the ranked sites to CPB for the final recommendation"
+      },
+      {
+        "slide": 15,
+        "text": "Next: a dashboard to explore the results live\nMap: click any branch to see actual vs predicted\nEvidence: model results and every test of H1\nSites: candidate sites ranked by predicted deposits"
+      }
+    ],
+    "notes": [
+      {
+        "part": "ppt/notesSlides/notesSlide1.xml",
+        "text": ""
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide10.xml",
+        "text": ""
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide11.xml",
+        "text": ""
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide12.xml",
+        "text": ""
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide13.xml",
+        "text": ""
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide14.xml",
+        "text": ""
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide15.xml",
+        "text": ""
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide2.xml",
+        "text": ""
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide3.xml",
+        "text": ""
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide4.xml",
+        "text": ""
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide5.xml",
+        "text": ""
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide6.xml",
+        "text": ""
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide7.xml",
+        "text": ""
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide8.xml",
+        "text": ""
+      },
+      {
+        "part": "ppt/notesSlides/notesSlide9.xml",
+        "text": ""
+      }
+    ]
+  }
+]

@@ -1,0 +1,34 @@
+{
+  "hi2020.pl.zip": {
+    "url": "https://www2.census.gov/programs-surveys/decennial/2020/data/01-Redistricting_File--PL_94-171/Hawaii/hi2020.pl.zip",
+    "retrieved_at_utc": "2026-12-02T06:10:38.710011+00:00",
+    "registered_at_utc": "2026-12-02T06:10:38.710067+00:00",
+    "bytes": 3817508,
+    "sha256": "b7e1ba6350c5d75267b688504052af001ad227763995f6bb26ccdd92fc45261f",
+    "acquisition": "downloaded"
+  },
+  "tl_2020_15_tabblock20.zip": {
+    "url": "https://www2.census.gov/geo/tiger/TIGER2020/TABBLOCK20/tl_2020_15_tabblock20.zip",
+    "retrieved_at_utc": "2026-12-02T06:10:40.183629+00:00",
+    "registered_at_utc": "2026-12-02T06:10:40.183785+00:00",
+    "bytes": 24070539,
+    "sha256": "c29683118cd7eada4bd4672e30de6bdd5638a752c1d0f7f795b4dd580c02259e",
+    "acquisition": "downloaded"
+  },
+  "tl_2024_15_place.zip": {
+    "url": "https://www2.census.gov/geo/tiger/TIGER2024/PLACE/tl_2024_15_place.zip",
+    "retrieved_at_utc": "2026-12-02T06:10:40.757683+00:00",
+    "registered_at_utc": "2026-12-02T06:10:40.757786+00:00",
+    "bytes": 758835,
+    "sha256": "6419aca7b17c7195a9205ff9d518ca93db524e71477ced4066e31d41065529b2",
+    "acquisition": "downloaded"
+  },
+  "tl_2024_us_mil.zip": {
+    "url": "https://www2.census.gov/geo/tiger/TIGER2024/MIL/tl_2024_us_mil.zip",
+    "retrieved_at_utc": "2026-12-02T06:10:41.721956+00:00",
+    "registered_at_utc": "2026-12-02T06:10:41.722103+00:00",
+    "bytes": 2979527,
+    "sha256": "13121b7c5c8b4e58b466ddfa8ca6e35d5ee3dd08e2607b70dcd487dd46ebf5bd",
+    "acquisition": "downloaded"
+  }
+}

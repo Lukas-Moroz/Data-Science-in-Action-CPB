@@ -1,0 +1,347 @@
+{
+  "status": "complete",
+  "missing_ffiec": null,
+  "scope": {
+    "county_fips": "15003",
+    "name": "O\u02bbahu",
+    "msa": "46520"
+  },
+  "parameters": {
+    "acs_year": 2024,
+    "modes": [
+      "drive",
+      "walk",
+      "bus"
+    ],
+    "drive_minutes": 10,
+    "walk_minutes": 15,
+    "bus_minutes": 30,
+    "walk_mph": 3,
+    "walk_sensitivity_mph": 2,
+    "gate_delay_minutes": 0,
+    "gate_sensitivity_minutes": [
+      3,
+      10
+    ],
+    "service_date": "2026-11-24",
+    "departure_time": "10:00:00",
+    "max_journey_minutes": 90,
+    "max_walk_minutes": 20,
+    "max_snap_km": 0.5,
+    "transfer_walk_minutes": 5,
+    "transfer_buffer_minutes": 2,
+    "bus_origins": "block",
+    "bus_batch_size": 1024,
+    "principal_city_file": null,
+    "principal_place_geoid": "1571550",
+    "urban_population_fraction": 0.5,
+    "urban_desert_miles": 2.0,
+    "suburban_desert_miles": 5.0,
+    "rural_desert_miles": 10.0,
+    "fdic_income_rates": [
+      0.274,
+      0.278,
+      0.214,
+      0.157,
+      0.082
+    ],
+    "fdic_age_rates": [
+      0.055,
+      0.046,
+      0.064,
+      0.103,
+      0.158,
+      0.304
+    ],
+    "quintile_threshold": 0.8,
+    "need_reliance_model": "income",
+    "relative_error_limit": 0.4,
+    "moe_z": 1.645,
+    "curve_start_minute": 5,
+    "curve_end_minute": 60,
+    "curve_step_minutes": 1,
+    "fdic_reconciliation_km": 0.5,
+    "provisional": false
+  },
+  "assumptions": {
+    "allocation": "2020 P1 block population share within the ACS source geography",
+    "resident_total": "B01003 5-year tract estimates allocated using 2020 P1; both vintages are retained",
+    "block_group_bus": "Optional. Nearest populated block to population-weighted center within each block group and restricted-area cohort",
+    "m1": "Urban threshold uses the share of 2020 residents whose block point lies in the principal city; all Honolulu County is metropolitan",
+    "m4": "Apply FDIC rates for banked households to all ACS households as a planning estimate. Income and age models are separate.",
+    "m5_and_m6": "Household denominator for limited English; all residents for other groups. Count MOEs use tract root-sum-of-squares with shared within-tract block weights. M5 uses a delta method with shared numerator and denominator estimates, assuming unavailable between-table and between-tract covariances are zero.",
+    "lmi_representation": "Residents of FFIEC code-1 and code-2 tracts form the LMI group. Code-0 tract residents remain in the island reference population and join the LMI group in the sensitivity scenario.",
+    "m7": "Unweighted quantiles of populated O\u02bbahu tracts with observed rates; ties at the threshold are included",
+    "destination_inventory": "FDIC branch coordinates and mapped NCUA member-service offices; CPB ATM Census geocodes with published locator pin fallback",
+    "restricted_routing": "Base residents drive out with no gate delay because checks happen on entry; people from outside cannot route through bases.",
+    "routing_missingness": "Unknown origin snaps remain blank and are excluded from the reached and underserved counts. Coverage uses all ACS residents, with bounds for unknown routes. Mapped destinations are conditional on valid snaps.",
+    "route_horizon": "Infinity indicates no route within the journey horizon",
+    "detail_fallback": "If only county counts are published, report those totals and leave access metrics blank",
+    "restricted_membership": "TIGER military installation polygon coverage at endpoint and road nodes; smallest polygon in overlaps"
+  },
+  "fdic_teller_rates": {
+    "source": "https://www.fdic.gov/household-survey/2023-fdic-national-survey-unbanked-and-underbanked-households-report",
+    "table": "2.2",
+    "income_B19001_lines": [
+      [
+        2,
+        3
+      ],
+      [
+        4,
+        5,
+        6
+      ],
+      [
+        7,
+        8,
+        9,
+        10
+      ],
+      [
+        11,
+        12
+      ],
+      [
+        13,
+        14,
+        15,
+        16,
+        17
+      ]
+    ],
+    "age_table_lines": [
+      [
+        "B19037",
+        [
+          2
+        ]
+      ],
+      [
+        "B25007",
+        [
+          4,
+          14
+        ]
+      ],
+      [
+        "B25007",
+        [
+          5,
+          15
+        ]
+      ],
+      [
+        "B25007",
+        [
+          6,
+          16
+        ]
+      ],
+      [
+        "B25007",
+        [
+          7,
+          8,
+          17,
+          18
+        ]
+      ],
+      [
+        "B19037",
+        [
+          53
+        ]
+      ]
+    ]
+  },
+  "principal_city": {
+    "file": "data/raw/access_geography/tl_2024_15_place.zip",
+    "sha256": "6419aca7b17c7195a9205ff9d518ca93db524e71477ced4066e31d41065529b2",
+    "metro_delineation": "https://www.census.gov/geographies/reference-files/time-series/demo/metro-micro/delineation-files.html",
+    "designation": "Urban Honolulu is the principal city of MSA 46520 (OMB Bulletin 23-01)",
+    "omb_bulletin": "https://www.whitehouse.gov/wp-content/uploads/2023/07/OMB-Bulletin-23-01.pdf#page=78",
+    "any_rural_tract": false,
+    "fed_definition": "https://fedcommunities.org/data/banking-deserts-dashboard/"
+  },
+  "detailed_race_availability": {
+    "B02015": {
+      "published_at_tract_level": true,
+      "tract_rows": 330,
+      "county_rows": 1,
+      "block_group_rows": 0,
+      "geography_used": "tract"
+    },
+    "B02016": {
+      "published_at_tract_level": true,
+      "tract_rows": 330,
+      "county_rows": 1,
+      "block_group_rows": 0,
+      "geography_used": "tract"
+    }
+  },
+  "need_cutoffs": {
+    "reliance_income_rate": 0.14767159018643106,
+    "poverty_rate": 0.14096163822525598,
+    "disability_rate": 0.15811982637555508,
+    "nhpi_combination_share": 0.3381535038932147
+  },
+  "routing": {
+    "graphs": {
+      "drive": {
+        "mode": "drive",
+        "nodes": 225061,
+        "directed_edges": 429787,
+        "ways": 46316,
+        "ways_using_default_drive_speed": 42090,
+        "drive_defaults_kph": {
+          "motorway": 88.5,
+          "motorway_link": 48.3,
+          "trunk": 72.4,
+          "trunk_link": 40.2,
+          "primary": 56.3,
+          "primary_link": 40.2,
+          "secondary": 40.2,
+          "secondary_link": 32.2,
+          "tertiary": 40.2,
+          "tertiary_link": 32.2,
+          "residential": 32.2,
+          "unclassified": 32.2,
+          "road": 32.2,
+          "service": 16.1,
+          "living_street": 9.7
+        },
+        "walk_speed_kph": 4.828032,
+        "steps_speed_kph": 2.4,
+        "restricted_area_exit_edges": 428,
+        "limitations": "Nearest-node connectors; no turn restrictions, signals, congestion, node barriers or wheelchair profile",
+        "unmatched_destination_ids": []
+      },
+      "walk": {
+        "mode": "walk",
+        "nodes": 362551,
+        "directed_edges": 780763,
+        "ways": 67593,
+        "ways_using_default_drive_speed": 0,
+        "drive_defaults_kph": null,
+        "walk_speed_kph": 4.828032,
+        "steps_speed_kph": 2.4,
+        "restricted_area_exit_edges": 639,
+        "limitations": "Nearest-node connectors; no turn restrictions, signals, congestion, node barriers or wheelchair profile",
+        "unmatched_destination_ids": []
+      }
+    },
+    "bus": {
+      "service_date": "2026-11-24",
+      "departure_time": "10:00:00",
+      "timezone": "Pacific/Honolulu",
+      "connection_count": 15583,
+      "bus_only": true,
+      "feed_info": [
+        {
+          "feed_publisher_name": "TheBus",
+          "feed_publisher_url": "http://www.thebus.org",
+          "feed_lang": "en",
+          "feed_start_date": "20261122",
+          "feed_end_date": "20270306",
+          "feed_version": "2026.11.13(2612_v7_BusRail_MERGED_Landlines)",
+          "feed_description": ""
+        }
+      ],
+      "restricted_stop_count": 103,
+      "retained_connection_count": 15180
+    },
+    "bus_origin_count": 5035,
+    "bus_origin_geography": "block"
+  },
+  "source_manifest_sha256": {
+    "data/raw/manifest.json": "087cb4b34758c541361b440099aecf459cf6687e2716a2090aeedce83f20dcd2",
+    "data/raw/rq45_routing/manifest.json": "012099dc4b58b80edeb029a46a34030a3a684b1d924636f75c7b2fcbf0d2e8f2",
+    "data/raw/rq45_credit_unions/manifest.json": "868846336e75e423b775231c4d53c66c75c6b999fa0a2e8b7a392a7a10ac566f",
+    "data/raw/rq45_boundaries/manifest.json": "89f5b7b6e5f91502e7c26fa50b637303e6ff610c2e41d5a5fcae067d408e6136",
+    "data/raw/access_geography/manifest.json": "abbc4aaa89980bd81ba19eb8389719be062207c528ceb2edf82746f32b672ad1",
+    "data/raw/cpb_locations/manifest.json": "30b12f7db49dff736d5842d373bb4066d24b564e152d234a960c9f7edcc183f8",
+    "data/raw/acs_2024/manifest.json": "7af27307e1efd2dab578c6c8bb4ef5429ecd766956b299956ce2b15e8836040d",
+    "data/raw/ffiec/manifest.json": "98723b0ed6167c922114cbb19cfa762045bdd9cde31d35cf394ad0846b61b71f"
+  },
+  "analysis_code_sha256": {
+    "access_dashboard.py": "b1657000cba94c9625e0c024b0d553935db0410fb3d665b63d1211c204f46748",
+    "cli.py": "64245540506a3c2f54362a115c19e638d8ef8ddab76bb92326ef034fcad99073",
+    "dashboard_demographics.py": "15daa890e4482c19b33b6c07130d5f1944b2402986facc83e2052f8d1ac4903a",
+    "dashboard_metrics.py": "789e3d7e2d533ccbab2da357269611185ead76fc1a664cc1d9d8f86fb6779a4b",
+    "dashboard_routes.py": "1001ad7bf2c99a5e83f20aac208f56b6df1d8bfbf9980993a0cf5c2e9e5a05ee",
+    "dashboard_sources.py": "051fa557b8413e655af133fe5043453ad4b6ba31e8d61478a9a56e0772f39f42",
+    "cpb_locations.py": "fc7fc588e775fb1925cee4d0118402fd84ac19867ad8fc3c4bbb8e67090ef96e",
+    "credit_unions.py": "f76a7701fd28b242c99802a53af22e2eac1a771f3aba634474b678b82f6fd647",
+    "ffiec.py": "9cb9d405c7de05378efcc7dfc184bab16bcd4356abe58a1b23f4d184b1eacd18",
+    "need.py": "7228270879260b512a0ed436c2e86f83e2fc8a6a7c7301e0005ab4353d5b35e2",
+    "routing.py": "ff6927c7d20ee6d1f4d01ada4125b74cf375ce1e9def120ec339da902defa4a4"
+  },
+  "historical_rq45_sha256": "dacc8cc974542a07027062e56a3e3cdbb7978cb85d84eac214380f908e6ab77b",
+  "cpb_locator": {
+    "collection_date": "2026-12-01",
+    "branch_entries": 21,
+    "atm_entries": 31,
+    "unmatched_geocodes": [
+      "hawaii-kai-branch",
+      "kahala-branch",
+      "mililani-branch",
+      "don-quijote-pearl-city-atm",
+      "island-country-markets-ko-olina-atm"
+    ],
+    "branch_reconciliation_status": {
+      "address_match": 19,
+      "nearby_address_mismatch": 1,
+      "additional_locator_entry_at_address": 1
+    }
+  },
+  "unmapped_credit_union_offices": 15,
+  "totals": {
+    "populated_blocks": 5035,
+    "p1_population_2020": 1016508,
+    "acs_population": 1001146,
+    "tract_count": 330,
+    "population_with_unknown_lmi": 7203,
+    "populated_tracts_with_lmi_classification": 310,
+    "banking_desert_tracts": 4,
+    "banking_desert_population": 10004
+  },
+  "baseline_comparison": {
+    "cpb_coverage": {
+      "drive": {
+        "previous": 0.776,
+        "current": 0.8005417752651265,
+        "percentage_point_change": 2.4541775265126464,
+        "possible_max": 0.8081026039734237
+      },
+      "walk": {
+        "previous": 0.146,
+        "current": 0.1586756823702586,
+        "percentage_point_change": 1.2675682370258596,
+        "possible_max": 0.16127945946547553
+      },
+      "bus": {
+        "previous": 0.517,
+        "current": 0.5590422582084231,
+        "percentage_point_change": 4.204225820842311,
+        "possible_max": 0.5616460353036403
+      }
+    },
+    "nhpi_alone_drive_ratio": {
+      "previous": 0.83,
+      "current": 0.840242983415517
+    }
+  },
+  "cpb_branch_times": {
+    "file": "cpb_branch_times.npz",
+    "sha256": "a60b1559d7932e86c329870a29c9d71674a90ff9da6e2a0f60974dfaf2961653",
+    "modes": [
+      "drive",
+      "walk",
+      "bus"
+    ],
+    "units": "minutes",
+    "gate_delay_minutes": 0
+  },
+  "runtime_seconds": 95.879
+}

@@ -1,0 +1,83 @@
+{
+  "signature": {
+    "version": 1,
+    "inputs": {
+      "blocks.csv": "43da7d6929381bac8aa4828dccf6f3100ec9ec7400edfe16b7fbe69b11a75124",
+      "locations.csv": "8e327777d4933ed446f024af152392a1a3bc3c521c36cf6ea1094e587697067c",
+      "cpb_branch_times.npz": "a60b1559d7932e86c329870a29c9d71674a90ff9da6e2a0f60974dfaf2961653"
+    },
+    "route_parameters": {
+      "acs_year": 2024,
+      "modes": [
+        "drive",
+        "walk",
+        "bus"
+      ],
+      "drive_minutes": 10,
+      "walk_minutes": 15,
+      "bus_minutes": 30,
+      "walk_mph": 3,
+      "walk_sensitivity_mph": 2,
+      "gate_delay_minutes": 0,
+      "gate_sensitivity_minutes": [
+        3,
+        10
+      ],
+      "service_date": "2026-11-24",
+      "departure_time": "10:00:00",
+      "max_journey_minutes": 90,
+      "max_walk_minutes": 20,
+      "max_snap_km": 0.5,
+      "transfer_walk_minutes": 5,
+      "transfer_buffer_minutes": 2,
+      "bus_origins": "block",
+      "bus_batch_size": 1024,
+      "principal_city_file": null,
+      "principal_place_geoid": "1571550",
+      "urban_population_fraction": 0.5,
+      "urban_desert_miles": 2.0,
+      "suburban_desert_miles": 5.0,
+      "rural_desert_miles": 10.0,
+      "fdic_income_rates": [
+        0.274,
+        0.278,
+        0.214,
+        0.157,
+        0.082
+      ],
+      "fdic_age_rates": [
+        0.055,
+        0.046,
+        0.064,
+        0.103,
+        0.158,
+        0.304
+      ],
+      "quintile_threshold": 0.8,
+      "need_reliance_model": "income",
+      "relative_error_limit": 0.4,
+      "moe_z": 1.645,
+      "curve_start_minute": 5,
+      "curve_end_minute": 60,
+      "curve_step_minutes": 1,
+      "fdic_reconciliation_km": 0.5,
+      "provisional": false
+    },
+    "routing_sources": {
+      "data/raw/manifest.json": "087cb4b34758c541361b440099aecf459cf6687e2716a2090aeedce83f20dcd2",
+      "data/raw/rq45_routing/manifest.json": "012099dc4b58b80edeb029a46a34030a3a684b1d924636f75c7b2fcbf0d2e8f2",
+      "data/raw/rq45_credit_unions/manifest.json": "868846336e75e423b775231c4d53c66c75c6b999fa0a2e8b7a392a7a10ac566f",
+      "data/raw/rq45_boundaries/manifest.json": "89f5b7b6e5f91502e7c26fa50b637303e6ff610c2e41d5a5fcae067d408e6136",
+      "data/raw/access_geography/manifest.json": "abbc4aaa89980bd81ba19eb8389719be062207c528ceb2edf82746f32b672ad1",
+      "data/raw/cpb_locations/manifest.json": "30b12f7db49dff736d5842d373bb4066d24b564e152d234a960c9f7edcc183f8",
+      "data/raw/acs_2024/manifest.json": "7af27307e1efd2dab578c6c8bb4ef5429ecd766956b299956ce2b15e8836040d",
+      "data/raw/ffiec/manifest.json": "98723b0ed6167c922114cbb19cfa762045bdd9cde31d35cf394ad0846b61b71f"
+    },
+    "code": {
+      "whatif_routes.py": "69e62eee4b43681d8030b6b167b2908b04e111fa19656a5164e2e463c79245ca",
+      "dashboard_routes.py": "0b2fac4a2eeb98ce77057f9979120346218bf85bdbf8c0f7fdf5a00e34f7aea0",
+      "routing.py": "ff6927c7d20ee6d1f4d01ada4125b74cf375ce1e9def120ec339da902defa4a4"
+    }
+  },
+  "sha256": "c064a7c4f464c9dd4a3e886adf8d56f4d38bb0b86b2ee465c749898ea3eb592d"
+}

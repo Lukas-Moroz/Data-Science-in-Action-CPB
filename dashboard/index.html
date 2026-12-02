@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Explore access to bank and credit union branches across Oʻahu.">
+  <title>Oʻahu Bank Access</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip" href="#lens">Skip to the access controls</a>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="title-block">
+        <span class="map-mark" aria-hidden="true"><b></b><b></b><b></b></span>
+        <div><h1>Oʻahu Bank Access</h1><p>UH Data in Action · Central Pacific Bank</p></div>
+      </div>
+      <nav aria-label="Dashboard sections"><a href="#access-map">Map</a><a href="#representation">Representation</a><a id="whatif-nav" href="#whatif" hidden>What-if</a><a href="#sources">Sources</a></nav>
+    </div>
+  </header>
+  <main>
+    <p id="load-status" class="load-status" role="status">Loading Oʻahu access data…</p>
+    <div class="workspace" id="workspace" hidden>
+      <aside class="panel lens" id="lens" aria-labelledby="lens-heading">
+        <h2 id="lens-heading">Access lens</h2>
+        <form id="filters">
+          <fieldset>
+            <legend>Travel mode</legend>
+            <div id="mode-options" class="segments"></div>
+            <div id="sliders"></div>
+          </fieldset>
+          <label class="field">Branch network<select id="network"></select></label>
+          <label class="field">People on the map<select id="group"></select></label>
+          <fieldset class="section-rule"><legend>Map layers</legend><div id="layer-options" class="check-grid"></div></fieldset>
+          <fieldset class="section-rule"><legend>Need factors</legend><div id="need-options" class="check-grid"></div></fieldset>
+        </form>
+      </aside>
+      <section class="map-workspace" id="access-map" aria-labelledby="map-heading">
+        <div class="map-header">
+          <div><h2 id="map-heading">Branch reach across Oʻahu</h2><p id="map-caption"></p></div>
+          <button class="secondary" id="map-table-button" type="button" aria-expanded="false" aria-controls="map-table">View as table</button>
+        </div>
+        <div id="stats" class="stats" aria-live="polite"></div>
+        <div class="map-shell">
+          <div id="map" aria-label="Map of branch access by census tract on Oʻahu. Use the place card selector to select a tract without using the map."></div>
+          <div id="map-message" hidden></div>
+        </div>
+        <div class="legend" id="legend" aria-label="Map legend"></div>
+        <label class="field territory-control" id="territory-control" hidden>Find a branch territory
+          <select id="territory-branch" aria-controls="map"></select>
+        </label>
+        <div class="map-table panel" id="map-table" hidden>
+          <label class="field">Layer in table<select id="table-layer"></select></label>
+          <div id="map-table-content" class="table-scroll" tabindex="0" aria-label="Tract table"></div>
+        </div>
+      </section>
+      <aside class="details" aria-label="Place and layer details">
+        <section class="panel place" aria-labelledby="place-heading">
+          <h2 id="place-heading">Place card</h2>
+          <label class="field">Census tract<select id="tract"></select></label>
+          <div id="place-content" aria-live="polite"></div>
+        </section>
+        <section class="panel about" aria-labelledby="about-heading">
+          <h2 id="about-heading">About this layer</h2>
+          <label class="field">Layer<select id="about-layer"></select></label>
+          <dl id="explanation"></dl>
+        </section>
+      </aside>
+    </div>
+    <section class="panel evidence" id="representation" hidden aria-labelledby="representation-heading">
+      <div class="section-heading">
+        <div><h2 id="representation-heading">Who is within reach?</h2><p id="representation-context"></p></div>
+        <button class="secondary" id="ratio-sort" type="button" aria-controls="ratio-rows">Sort highest first</button>
+      </div>
+      <p class="muted">The representation ratio compares a group’s share of people within reach with its share of Oʻahu. The reference line marks equal representation.</p>
+      <div class="table-scroll" tabindex="0" aria-label="Representation ratios">
+        <table>
+          <caption class="sr-only">Representation ratios and confidence intervals by group</caption>
+          <thead><tr><th scope="col">Group</th><th scope="col" id="ratio-heading" aria-sort="ascending">Ratio</th><th scope="col" id="interval-heading">Interval</th><th scope="col">Ratio and interval</th><th scope="col">Display status</th></tr></thead>
+          <tbody id="ratio-rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <details class="panel source-panel" id="sources" hidden>
+      <summary>Sources and assumptions</summary><ul id="source-list"></ul><p id="sensitivity-note"></p>
+    </details>
+    <section class="panel scenario-panel" id="whatif" aria-labelledby="whatif-heading" hidden>
+      <div class="section-heading">
+        <div><h2 id="whatif-heading">What if Central Pacific Bank added or removed a branch?</h2>
+          <p>Compare changes at the current drive, walk, and bus time limits.</p></div>
+        <button class="secondary" id="scenario-add" type="button">Start a scenario</button>
+      </div>
+      <p id="scenario-status" role="status"></p>
+      <div id="scenario-grid" class="scenario-grid"></div>
+      <details class="scenario-method"><summary>About the what-if tool</summary><dl id="scenario-explainer"></dl></details>
+    </section>
+  </main>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>

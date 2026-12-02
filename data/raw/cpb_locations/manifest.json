@@ -1,0 +1,30 @@
+{
+  "locations.html": {
+    "url": "https://www.cpb.bank/locations/",
+    "retrieved_at_utc": "2026-12-02T06:12:17.200512+00:00",
+    "registered_at_utc": "2026-12-02T06:12:17.200567+00:00",
+    "bytes": 132289,
+    "sha256": "ed866e439ccd2274942059c9601f340460b9d4f0084ee18065f6ae3b15a8758a",
+    "acquisition": "downloaded",
+    "collection_date": "2026-12-01"
+  },
+  "census_geocode_request.csv": {
+    "url": "https://www.cpb.bank/locations/",
+    "retrieved_at_utc": null,
+    "registered_at_utc": "2026-12-02T06:12:17.214999+00:00",
+    "bytes": 1906,
+    "sha256": "2fb75a38e404e6c6ac76c4c054a147d436c58adc0015eb9ec048525dc4ed0001",
+    "acquisition": "derived from locator",
+    "locator_sha256": "ed866e439ccd2274942059c9601f340460b9d4f0084ee18065f6ae3b15a8758a"
+  },
+  "census_geocodes.csv": {
+    "url": "https://geocoding.geo.census.gov/geocoder/locations/addressbatch",
+    "retrieved_at_utc": "2026-12-02T06:12:18.213148+00:00",
+    "registered_at_utc": "2026-12-02T06:12:18.217084+00:00",
+    "bytes": 4931,
+    "sha256": "47ef7860ec45dc4ea7874acbc986ad2b877fcc481d19d9b2b9780b3f627854d7",
+    "acquisition": "downloaded",
+    "benchmark": "Public_AR_Current",
+    "request_sha256": "2fb75a38e404e6c6ac76c4c054a147d436c58adc0015eb9ec048525dc4ed0001"
+  }
+}

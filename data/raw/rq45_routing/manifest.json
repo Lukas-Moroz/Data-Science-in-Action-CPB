@@ -1,0 +1,22 @@
+{
+  "oahu_highways.json.gz": {
+    "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A180%5D%3B%0Away%5B%22highway%22%5D%2821.20%2C-158.32%2C21.75%2C-157.60%29%3B%0A%28._%3B%3E%3B%29%3B%0Aout+body%3B%0A",
+    "retrieved_at_utc": "2026-11-25T09:04:32.007478+00:00",
+    "sha256": "cd67c7eae46da0f9e5ad150d393f8b567578bd402514f445d53e8be62ab06673",
+    "source_sha256": "9635d82514a33592dfe82fe3b511dc50887b5779628bd79cb1021c22da778d8a",
+    "bytes": 7113988,
+    "source_bytes": 58274950,
+    "osm_snapshot_utc": "2026-11-25T08:57:36Z",
+    "storage_transformation": "gzip only"
+  },
+  "thebus_gtfs.zip": {
+    "url": "https://www.thebus.org/transitdata/production/google_transit.zip",
+    "retrieved_at_utc": "2026-11-25T09:04:32.051039+00:00",
+    "sha256": "ab6c8eccfec4b5461772bfeee7a6dc822a4b6c7367f694834192731e299dd5ac",
+    "source_sha256": "ab6c8eccfec4b5461772bfeee7a6dc822a4b6c7367f694834192731e299dd5ac",
+    "bytes": 13671997,
+    "source_bytes": 13671997,
+    "osm_snapshot_utc": null,
+    "storage_transformation": "none"
+  }
+}

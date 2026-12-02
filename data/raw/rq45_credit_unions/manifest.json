@@ -1,0 +1,21 @@
+{
+  "call-report-data-2026-06.zip": {
+    "url": "https://ncua.gov/files/publications/analysis/call-report-data-2026-06.zip",
+    "sha256": "9b67a6cf2ccc550a99db007fab157c23df4a66896c19c8cb71d15d9609d04cc3",
+    "retrieved_at_utc": "2026-11-25T09:00:48.099689+00:00",
+    "observation_date": "2026-06-30"
+  },
+  "census_geocode_request.csv": {
+    "url": "https://ncua.gov/files/publications/analysis/call-report-data-2026-06.zip",
+    "sha256": "cfb286c70b4b04afcfb894548c675894dbeb32a0963428152597a8a3cb1305ba",
+    "retrieved_at_utc": "2026-11-25T09:00:48.213643+00:00",
+    "description": "Derived public-address batch request"
+  },
+  "census_geocodes.csv": {
+    "url": "https://geocoding.geo.census.gov/geocoder/locations/addressbatch",
+    "sha256": "cac4f0a57b6e71e7c578eadd06080516b6694f0fe71f21c58162940925b12fe9",
+    "retrieved_at_utc": "2026-11-25T09:01:01.822094+00:00",
+    "benchmark": "Public_AR_Current",
+    "request_sha256": "cfb286c70b4b04afcfb894548c675894dbeb32a0963428152597a8a3cb1305ba"
+  }
+}

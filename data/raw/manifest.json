@@ -1,0 +1,74 @@
+{
+  "fdic_hi_sod_2026.json": {
+    "url": "https://api.fdic.gov/banks/sod?filters=STALPBR%3AHI+AND+YEAR%3A2026&fields=YEAR%2CUNINUMBR%2CCERT%2CNAMEFULL%2CNAMEBR%2CSTCNTYBR%2CSIMS_LATITUDE%2CSIMS_LONGITUDE%2CDEPSUMBR%2CSIMS_ESTABLISHED_DATE%2CBRSERTYP%2CADDRESBR&sort_by=UNINUMBR&sort_order=ASC&limit=10000&format=json",
+    "description": "FDIC Summary of Deposits, Hawaii, June 30 2026; all service types",
+    "observation_year": 2026,
+    "retrieved_at_utc": "2026-11-25T00:28:37.178673+00:00",
+    "sha256": "7929f1cddf91af027deb9b6c2adfe7cadee1c0abe554f6cc80a725fae615eba3",
+    "source_sha256": "7929f1cddf91af027deb9b6c2adfe7cadee1c0abe554f6cc80a725fae615eba3",
+    "bytes": 73343,
+    "source_bytes": 73343,
+    "storage_transformation": "none",
+    "last_modified": null
+  },
+  "2023_gaz_tracts_15.txt": {
+    "url": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2023_Gazetteer/2023_gaz_tracts_15.txt",
+    "description": "2023 Census Gazetteer Hawaii tract internal points (2020 tract geography)",
+    "observation_year": 2023,
+    "retrieved_at_utc": "2026-11-25T00:28:37.287266+00:00",
+    "sha256": "d29f5722587da168c40ddccab020e24d28556113c3b62df56a8141569f9f5dab",
+    "source_sha256": "d29f5722587da168c40ddccab020e24d28556113c3b62df56a8141569f9f5dab",
+    "bytes": 92852,
+    "source_bytes": 92852,
+    "storage_transformation": "none",
+    "last_modified": "Tue, 26 Sep 2023 12:48:39 GMT"
+  },
+  "hi_wac_S000_JT00_2022.csv.gz": {
+    "url": "https://lehd.ces.census.gov/data/lodes/LODES8/hi/wac/hi_wac_S000_JT00_2022.csv.gz",
+    "description": "LODES8 workplace counts, all jobs, 2022, 2020 census blocks",
+    "observation_year": 2022,
+    "retrieved_at_utc": "2026-11-25T00:28:38.176757+00:00",
+    "sha256": "213994e5a50f37ad8ecae4dea0beec405fd59bb50e0565f6a7387ed06d236980",
+    "source_sha256": "213994e5a50f37ad8ecae4dea0beec405fd59bb50e0565f6a7387ed06d236980",
+    "bytes": 164857,
+    "source_bytes": 164857,
+    "storage_transformation": "none",
+    "last_modified": "Thu, 03 Oct 2024 13:17:50 GMT"
+  },
+  "acsdt5y2023-b01003.dat.gz": {
+    "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2023/table-based-SF/data/5YRData/acsdt5y2023-b01003.dat",
+    "description": "2019-2023 ACS 5-year national table B01003, including estimates and margins of error",
+    "observation_year": 2023,
+    "retrieved_at_utc": "2026-11-25T00:28:41.234505+00:00",
+    "sha256": "0f59914be0ff27493ac8d0850ba8622668a78aae1c17ec5d47cf037e1ea0c27b",
+    "source_sha256": "24ae3f523b4c54332ce0a71ba534569685a8a729056f975915d860d1eb943565",
+    "bytes": 4627192,
+    "source_bytes": 18311997,
+    "storage_transformation": "gzip compression only",
+    "last_modified": "Thu, 31 Oct 2024 14:48:45 GMT"
+  },
+  "acsdt5y2023-b19013.dat.gz": {
+    "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2023/table-based-SF/data/5YRData/acsdt5y2023-b19013.dat",
+    "description": "2019-2023 ACS 5-year national table B19013, including estimates and margins of error",
+    "observation_year": 2023,
+    "retrieved_at_utc": "2026-11-25T00:28:43.898253+00:00",
+    "sha256": "2a4e702ab473e765c50caedb1946bec24c6eb42cb39a355e5f97746143e4c236",
+    "source_sha256": "c9007017b7bb29ba758c77612ec9a4a0b897a4ed931d527754629866f580a110",
+    "bytes": 4858455,
+    "source_bytes": 17884943,
+    "storage_transformation": "gzip compression only",
+    "last_modified": "Thu, 31 Oct 2024 14:52:11 GMT"
+  },
+  "acsdt5y2023-b11001.dat.gz": {
+    "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2023/table-based-SF/data/5YRData/acsdt5y2023-b11001.dat",
+    "description": "2019-2023 ACS 5-year national table B11001, including estimates and margins of error",
+    "observation_year": 2023,
+    "retrieved_at_utc": "2026-11-25T00:28:51.487277+00:00",
+    "sha256": "03a9426cb8593ed71076cb43411c4c4a55675c3bf4f90218f2d2726535eba1c0",
+    "source_sha256": "e7e08fc142c94611413e263f6c33a31cb7b5d6dcd08d76725acd4bbce51b6b01",
+    "bytes": 15797228,
+    "source_bytes": 45754553,
+    "storage_transformation": "gzip compression only",
+    "last_modified": "Thu, 31 Oct 2024 14:50:20 GMT"
+  }
+}

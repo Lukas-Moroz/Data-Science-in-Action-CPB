@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.cache/
+.DS_Store
+*.egg-info/
+build/
+dist/
+
+# Raw research data and analysis outputs intentionally remain versionable.

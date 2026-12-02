@@ -1,0 +1,24 @@
+{
+  "tl_2023_15_tract.zip": {
+    "url": "https://www2.census.gov/geo/tiger/TIGER2023/TRACT/tl_2023_15_tract.zip",
+    "observation_year": 2023,
+    "description": "Census TIGER/Line 2023 Hawaii census tract boundaries",
+    "retrieved_at_utc": "2026-11-25T18:59:17.169265+00:00",
+    "sha256": "b6a1db0ed8a71af93c2368876c0c2dde75723a546ded2b6f7a21a0f5176131cd",
+    "bytes": 1762777,
+    "tract_count": 461,
+    "last_modified": "Thu, 23 Nov 2023 02:23:37 GMT",
+    "source_crs": "NAD83 geographic longitude/latitude (EPSG:4269)"
+  },
+  "cb_2023_15_tract_500k.zip": {
+    "url": "https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_15_tract_500k.zip",
+    "observation_year": 2023,
+    "description": "Census 2023 Hawaii cartographic tract boundaries (1:500,000, shoreline-clipped), used for maps only",
+    "retrieved_at_utc": "2026-11-25T19:56:54.072956+00:00",
+    "sha256": "39693c867ee8f0c7a19750d90eb779a2f78902bbcae77b20dbb2965ad9882580",
+    "bytes": 259067,
+    "tract_count": 436,
+    "last_modified": "Tue, 16 Apr 2024 12:24:27 GMT",
+    "source_crs": "NAD83 geographic longitude/latitude (EPSG:4269)"
+  }
+}

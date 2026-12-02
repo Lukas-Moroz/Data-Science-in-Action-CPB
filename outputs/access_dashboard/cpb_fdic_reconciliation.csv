@@ -1,0 +1,22 @@
+status,locator_id,locator_name,locator_address,fdic_id,fdic_name,fdic_address,locator_to_fdic_km
+address_match,main-branch,Main Branch,220 South King St,11321,Central Pacific Bank,220 S King St,0.03987380739606851
+address_match,hawaii-kai-branch,Hawaiʻi Kai Branch,6600 Kalanianaʻole Hwy,241405,Hawaii Kai Branch,6600 Kalanianaole Hwy,0.04677187986942981
+address_match,ewa-branch,Ewa Branch,91-1107 Keaunui Dr Suite 300,540983,Ewa Branch,"91-1107 Keaunui Dr, Ste 300",0.038036065884607506
+address_match,kahala-branch,Kahala Branch,4211 Waialae Ave Suite 7070,275383,Kahala Branch,4211 Waialae Ave,0.06262961180924893
+address_match,kailua-branch,Kailua Branch,6 Hoolai St,243618,Kailua Branch,6 Hoolai St,0.05318060723005868
+address_match,kaimuki-branch,Kaimuki Branch,3465 Waialae Ave,241393,Kaimuki Branch,3465 Waialae Ave,0.04362728558872393
+address_match,kalihi-branch,Kalihi Branch,2024 North King St Suite 100,241391,Kalihi Branch,2024 N King St,0.01917071643945297
+address_match,kaneohe-branch,Kaneohe Branch,46-077 Kamehameha Hwy,510941,Kaneohe Branch,46-077 Kamehameha Hwy,0.02218991032275615
+nearby_address_mismatch,kapiolani-branch,Kapiolani Branch,1600 Kapiolani Blvd Suite 110,241394,Kapiolani Branch,1538 Kapiolani Blvd Ste 3,0.17622460041284746
+address_match,kapolei-branch,Kapolei Branch,680 Kamokila Blvd,438772,Kapolei Branch,680 Kamokila Blvd,0.025198255257869142
+additional_locator_entry_at_address,kapolei-branch-drive-up,Kapolei Branch Drive Up,680 Kamokila Blvd,438772,Kapolei Branch,680 Kamokila Blvd,0.0185970534455831
+address_match,manoa-branch,Manoa Branch,2851 East Manoa Rd Suite 1-100,556583,Manoa Branch,2851 East Manoa Rd Ste 1-100,0.025372146713704333
+address_match,mapunapuna-branch,Mapunapuna Branch,960 Mapunapuna St,241403,Mapunapuna Branch,960 Mapunapuna St,0.018967527127807825
+address_match,mccully-branch,McCully Branch,2002 South King St,243616,Mccully Branch,2002 S King St,0.013459187288186179
+address_match,mililani-branch,Mililani Branch,95-720 Lanikuhana Ave,241407,Mililani Branch,95-720 Lanikuhana Ave,0.024339208513144386
+address_match,pearl-highlands-branch,Pearl Highlands Branch,1030 Makolu St,467745,Pearl Highlands Branch,1030 Makolu St,0.0632581685379478
+address_match,pearlridge-branch,Pearlridge Branch,98-150 Kaonohi St,241398,Pearlridge Branch,98-150 Kaonohi St,0.07880933082189318
+address_match,wahiawa-branch,Wahiawa Branch,935 California Ave,243621,Wahiawa Branch,935 California Ave,0.027671249313072153
+address_match,waikiki-branch,Waikiki Branch,333 Seaside Ave Suite 160,243623,Waikiki Branch,"333 Seaside Ave, Ste 160",0.056584772586526395
+address_match,waipahu-branch,Waipahu Branch,94-210 Pupukahi St,241402,Waipahu Branch,94-210 Pupukahi St,0.025800190056925156
+address_match,ward-branch,Ward Branch,505 Ward Ave,241401,Ward Branch,505 Ward Ave,0.023462019463157548

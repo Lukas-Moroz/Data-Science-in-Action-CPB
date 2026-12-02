@@ -1,0 +1,83 @@
+{
+  "people": {
+    "what": "See where Oʻahu residents live and whether they can reach a bank or credit union branch within the selected time.",
+    "sources": [
+      {"label": "U.S. Census Bureau block counts", "url": "https://www.census.gov/programs-surveys/decennial-census/about/rdo/summary-files.html"},
+      {"label": "American Community Survey estimates", "url": "https://www.census.gov/programs-surveys/acs/data.html"},
+      {"label": "Federal Deposit Insurance Corporation branch inventory", "url": "https://banks.data.fdic.gov/bankfind-suite/SOD"},
+      {"label": "National Credit Union Administration office data", "url": "https://ncua.gov/analysis/credit-union-corporate-call-report-data/quarterly-data"}
+    ],
+    "how": "Each dot represents an approximate number of residents or households from the selected group. The legend distinguishes Central Pacific Bank reach, reach through other institutions, areas outside reach, and unknown travel times.",
+    "watch": "Dots are placed randomly within census blocks. Read clusters of dots as an estimate of where people live."
+  },
+  "need": {
+    "what": "See where the selected measures of need overlap across Oʻahu census tracts.",
+    "sources": [
+      {"label": "Federal Financial Institutions Examination Council census data", "url": "https://www.ffiec.gov/data/census/flat-files"},
+      {"label": "American Community Survey estimates", "url": "https://www.census.gov/programs-surveys/acs/data.html"},
+      {"label": "Federal Deposit Insurance Corporation household banking survey", "url": "https://www.fdic.gov/household-survey"}
+    ],
+    "how": "Stronger shading means more selected factors flag the tract. The place card lists low- and moderate-income status, estimated teller reliance, poverty, disability, and Native Hawaiian or Other Pacific Islander share separately.",
+    "watch": "Teller reliance applies national survey rates to local households. The place card records where estimates are unavailable or uncertain."
+  },
+  "deserts": {
+    "what": "See census tracts without a branch inside the tract or within the defined distance of its population center.",
+    "sources": [
+      {"label": "Fed Communities Banking Deserts Dashboard and methodology", "url": "https://fedcommunities.org/data/banking-deserts-dashboard/"},
+      {"label": "U.S. Census Bureau metro delineations", "url": "https://www.census.gov/geographies/reference-files/time-series/demo/metro-micro/delineation-files.html"}
+    ],
+    "how": "Hatching marks banking deserts. The distance limit depends on the community type, shown in the place card.",
+    "watch": "This definition uses straight-line distance. A nearby branch may still take a long time to reach by road or bus."
+  },
+  "reach": {
+    "what": "An outline groups the census blocks that can reach a Central Pacific Bank branch by the selected travel mode.",
+    "sources": [
+      {"label": "OpenStreetMap contributors and data license", "url": "https://www.openstreetmap.org/copyright"},
+      {"label": "TheBus scheduled service data", "url": "https://www.thebus.org/transitdata/production/google_transit.zip"},
+      {"label": "Federal Transit Administration guidance on access to transit stops", "url": "https://www.govinfo.gov/content/pkg/FR-2011-08-19/pdf/2011-21273.pdf"},
+      {"label": "Federal Reserve research on bank branch access", "url": "https://www.federalreserve.gov/econres/feds/wheres-the-bank-banking-access-in-the-era-of-branch-consolidation.htm"}
+    ],
+    "how": "Change the mode or time limit to compare how far the outlines extend. An outline includes whole blocks once their modeled travel time qualifies.",
+    "watch": "Each block uses a single starting point. Bus reach reflects the modeled departure time and travel may vary throughout the day."
+  },
+  "institutions": {
+    "what": "See mapped locations for Central Pacific Bank branches and automated teller machines, other banks, and credit unions on Oʻahu.",
+    "sources": [
+      {"label": "Federal Deposit Insurance Corporation Summary of Deposits", "url": "https://banks.data.fdic.gov/bankfind-suite/SOD"},
+      {"label": "National Credit Union Administration quarterly office data", "url": "https://ncua.gov/analysis/credit-union-corporate-call-report-data/quarterly-data"},
+      {"label": "Central Pacific Bank branch and ATM locator", "url": "https://www.cpb.bank/locations/"}
+    ],
+    "how": "Match the marker shape to the legend for each institution type. Automated teller machines are shown as their own category.",
+    "watch": "The map reflects archived listings. Check current services, hours, and credit union membership eligibility before visiting."
+  },
+  "whatif": {
+    "what": "See who would gain or lose access within the selected travel time if Central Pacific Bank opened or closed a branch on Oʻahu.",
+    "sources": [
+      {"label": "Church and ReVelle, The Maximal Covering Location Problem", "url": "https://link.springer.com/doi/10.1007/BF01942293"},
+      {"label": "Philadelphia Fed definition of a potential banking desert", "url": "https://www.philadelphiafed.org/-/media/FRBP/Assets/Community-Development/Reports/older-adults-banking-deserts.pdf"},
+      {"label": "American Community Survey estimates", "url": "https://www.census.gov/programs-surveys/acs/data.html"}
+    ],
+    "how": "Each scenario compares one opening or closure with the mapped branch network. Check who gains or loses Central Pacific Bank access and how many of those residents would have no other branch within reach.",
+    "watch": "Existing financial-service locations show what kinds of places are plausible. Property availability remains unverified. Exploratory points represent block-group population centers without an identified branch site."
+  },
+  "territory": {
+    "what": "See which Central Pacific Bank branch each census block can reach in the shortest modeled travel time.",
+    "sources": [
+      {"label": "Federal Deposit Insurance Corporation branch inventory", "url": "https://banks.data.fdic.gov/bankfind-suite/SOD"},
+      {"label": "OpenStreetMap contributors and data license", "url": "https://www.openstreetmap.org/copyright"},
+      {"label": "TheBus scheduled service data", "url": "https://www.thebus.org/transitdata/production/google_transit.zip"}
+    ],
+    "how": "Hover over a territory or use the branch selector to identify it. Gray shading marks blocks outside the selected travel time.",
+    "watch": "The model starts at a representative point for each block. The fastest branch from a particular address can differ."
+  },
+  "options": {
+    "what": "See how many branches residents can reach within the selected travel time.",
+    "sources": [
+      {"label": "Adams and Sherlund, Federal Reserve research on banking options", "url": "https://www.federalreserve.gov/econres/feds/wheres-the-bank-banking-access-in-the-era-of-branch-consolidation.htm"},
+      {"label": "Federal Deposit Insurance Corporation branch inventory", "url": "https://banks.data.fdic.gov/bankfind-suite/SOD"},
+      {"label": "National Credit Union Administration office data", "url": "https://ncua.gov/analysis/credit-union-corporate-call-report-data/quarterly-data"}
+    ],
+    "how": "Use the network switch to count Central Pacific Bank branches or all bank and credit union branches. Residents with a single option would lose access to that network within the selected time if that branch closed.",
+    "watch": "Multiple locations from the same institution each count as a branch. Hours, services, and membership can affect which options are practical."
+  }
+}

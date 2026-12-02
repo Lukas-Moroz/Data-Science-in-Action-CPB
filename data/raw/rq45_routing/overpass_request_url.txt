@@ -1,0 +1,1 @@
+https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A180%5D%3B%0Away%5B%22highway%22%5D%2821.20%2C-158.32%2C21.75%2C-157.60%29%3B%0A%28._%3B%3E%3B%29%3B%0Aout+body%3B%0A
