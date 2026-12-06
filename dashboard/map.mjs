@@ -121,6 +121,8 @@ export function makeMap(data, onTract, showError, onScenario = () => {}) {
     pitchWithRotate: false,
   });
   map.touchZoomRotate.disableRotation();
+  // Double-clicking is how many people "select"; zoom stays on the +/− buttons, the wheel and pinch.
+  map.doubleClickZoom.disable();
   map.addControl(new maplibre.NavigationControl({showCompass: false}), "top-right");
   map.addControl(new maplibre.ScaleControl({unit: "imperial"}), "bottom-right");
   map.on("error", event => showError(event.error?.message ?? "The map could not load."));

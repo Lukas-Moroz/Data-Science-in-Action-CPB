@@ -1070,7 +1070,12 @@ async function start() {
   $("load-status").hidden = true;
   update();
   try {
+    // A double-click arrives as two clicks; ignore the second so it doesn't undo the first.
+    let lastPick = {id: null, at: 0};
     mapView = makeMap(data, (id, lngLat) => {
+      const at = performance.now();
+      if (String(id) === lastPick.id && at - lastPick.at < 500) return;
+      lastPick = {id: String(id), at};
       selectTract(String(id) === state.tract ? "" : id);
       if (state.tract) revealPoint(lngLat);
     }, showMapError, id => whatif?.chooseOnMap(id));
