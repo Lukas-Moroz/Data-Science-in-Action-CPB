@@ -45,10 +45,17 @@
         <div class="access-claim"><p id="gap-claim" aria-live="polite"></p><a href="#sources">Sources and assumptions</a></div>
         <div id="stats" class="stats" aria-live="polite"></div>
         <div class="map-shell">
+          <div class="map-key"><strong id="map-view-context"></strong><span id="visible-layers"></span></div>
           <div id="map" aria-label="Map of branch access by census tract on Oʻahu. Use the place card selector to select a tract without using the map."></div>
           <div id="map-message" hidden></div>
+          <div class="legend" id="legend" aria-label="Map legend"></div>
         </div>
-        <div class="legend" id="legend" aria-label="Map legend"></div>
+        <div class="map-actions">
+          <button class="secondary" id="copy-map" type="button">Copy map link</button>
+          <button class="secondary" id="people-only" type="button" hidden>Show people only</button>
+          <span role="status" id="copy-status"></span>
+          <input id="map-url" aria-label="Map link to copy" readonly hidden>
+        </div>
         <label class="field territory-control" id="territory-control" hidden>Find a branch territory
           <select id="territory-branch" aria-controls="map"></select>
         </label>

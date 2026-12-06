@@ -190,10 +190,36 @@ function controls() {
     state.ratioOrder = state.ratioOrder === "ascending" ? "descending" : "ascending";
     renderRepresentation(getCurves(state.mode, state.network, time()));
   });
-  $("rank-measure").addEventListener("change", renderMapTable);
+  $("copy-map").addEventListener("click", async () => {
+    const url = new URL(location.href);
+    url.hash = "access-map";
+    $("map-url").hidden = true;
+    try {
+      await navigator.clipboard.writeText(url.href);
+      $("copy-status").textContent = "Map link copied.";
+    } catch {
+      const field = $("map-url");
+      field.hidden = false;
+      field.value = url.href;
+      field.select();
+      $("copy-status").textContent = "Copy the selected map link.";
+    }
+  });
+  $("people-only").addEventListener("click", () => {
+    for (const key of Object.keys(state.layers)) {
+      state.layers[key] = key === "people";
+      $(key === "options" ? "layer-options-view" : `layer-${key}`).checked = state.layers[key];
+    }
+    activate("people");
+    update();
+    recordView();
+    $("copy-map").focus();
+  });
+  $("rank-measure").addEventListener("change", () => { renderMapTable(); recordView(); });
   $("map-table-button").addEventListener("click", () => {
     const table = $("map-table");
     table.hidden = !table.hidden;
+    recordView();
     $("map-table-button").setAttribute("aria-expanded", String(!table.hidden));
     $("map-table-button").textContent = table.hidden ? "View as table" : "Hide map table";
     if (!table.hidden) {
@@ -257,6 +283,7 @@ function viewSettings() {
     ...state.times, active: state.active,
     layers: Object.keys(state.layers).filter(key => state.layers[key]).join(","),
     categories: [...state.categories].sort().join(","), need: [...state.need].sort().join(","),
+    table: $("map-table").hidden ? "" : "open", rank: $("rank-measure").value,
     camera: camera?.join(",") ?? "",
   };
 }
@@ -318,6 +345,10 @@ function restoreView(params) {
     && Math.abs(coordinates[1]) < 85 && coordinates[2] >= 8 && coordinates[2] <= 16 ? coordinates : null;
   restoreCamera();
   selectTract(read("tract"), false);
+  $("map-table").hidden = read("table") !== "open";
+  $("map-table-button").setAttribute("aria-expanded", String(!$("map-table").hidden));
+  $("map-table-button").textContent = $("map-table").hidden ? "View as table" : "Hide map table";
+  $("rank-measure").value = allowed("rank", ["count", "share"]);
   activate(allowed("active", Object.keys(titles)));
   update();
   restoring = false;
@@ -788,6 +819,15 @@ function update() {
     $(`time-${mode}`).setAttribute("aria-valuetext", `${current} minutes${standard}`);
   }
   $("map-caption").textContent = `${summary.mode_labels[state.mode]} · ${time()} min · ${summary.network_labels[state.network]}`;
+  $("map-view-context").textContent = `Oʻahu · ${$("map-caption").textContent} · ${titleForGroup(state.group)} · ACS ${summary.sources.acs.vintage}`;
+  const overlays = Object.keys(titles).filter(key => state.layers[key]).map(key => {
+    if (key === "institutions") return [...state.categories].map(id => institutions[id].label).join(", ");
+    return titles[key];
+  }).filter(Boolean);
+  $("visible-layers").textContent = `Layers: ${overlays.join(" · ") || "None"}`;
+  $("people-only").hidden = !Object.keys(state.layers).some(key => key !== "people" && state.layers[key]);
+  $("copy-status").textContent = "";
+  $("map-url").hidden = true;
   $("territory-control").hidden = !state.layers.territory;
   const rows = getCurves(state.mode, state.network, time());
   renderStats(rows);
