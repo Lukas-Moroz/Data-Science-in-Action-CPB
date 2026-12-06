@@ -163,3 +163,7 @@ tr.unavailable { color: #53635b; background: #f3f6f3; }
 .scenario-method dd { margin: .16rem 0 0; }
 .scenario-method ul { margin: .2rem 0; padding-left: 1.15rem; }
 @media (max-width: 780px) { .scenario-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.access-claim { padding: .6rem 1rem; background: var(--wash); line-height: 1.4; }
+.access-claim p { margin: 0; }
+.access-claim a { font-size: .88rem; }

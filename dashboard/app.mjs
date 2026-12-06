@@ -445,9 +445,21 @@ function renderStats(rows) {
   const source = `${acs.split(", ")[1]} ${vintage}`;
   const groupReach = group.displayStatus && group.displayStatus !== "show"
     ? statusText[group.displayStatus] : number(group.reached);
+  const row = rows.get(state.group);
+  const counts = [row?.group_total, row?.group_reached, row?.group_unknown_routing];
+  if (counts.every(Number.isFinite) && (!row.display_status || row.display_status === "show")) {
+    const outside = Math.max(0, row.group_total - row.group_reached - row.group_unknown_routing);
+    const population = state.group === "all_residents" ? "Oʻahu residents" : summary.groups[state.group].unit === "households" ? "households" : "residents";
+    const subject = state.group === "all_residents" ? population : `${population} in the “${label}” group`;
+    const branch = state.network === "cpb" ? "a CPB branch" : "any bank or credit union branch";
+    const travel = {drive: "drive", walk: "walk", bus: "bus or walk trip"}[state.mode];
+    $("gap-claim").textContent = `An estimated ${number(outside)} ${subject} are beyond a ${time()}-minute ${travel} to ${branch}. The estimate excludes ${number(row.group_unknown_routing)} with unknown routes.`;
+  } else {
+    $("gap-claim").textContent = `${label} outside reach: ${statusText[row?.display_status] ?? statusText.unavailable}.`;
+  }
   const triples = [[pct(group.share), group.coverageLabel, source],
     [groupReach, state.group === "all_residents" ? "Residents reached" : `${label} reached`, source],
-    [number(all?.group_unknown_routing), "Residents with unknown routes", `${summary.mode_labels[state.mode]} model`]];
+    [number(all?.group_unknown_routing), "Residents with unknown routes (all Oʻahu)", `${summary.mode_labels[state.mode]} model`]];
   $("stats").replaceChildren(...triples.map(([value, label, foot]) => {
     const card = element("div", "", "stat");
     card.append(element("strong", value), element("span", label), element("small", foot));
@@ -679,6 +691,10 @@ function update() {
 }
 
 function renderSources() {
+  for (const link of document.querySelectorAll('a[href="#sources"]')) {
+    link.addEventListener("click", () => { $("sources").open = true; });
+  }
+  if (location.hash === "#sources") $("sources").open = true;
   for (const {label, vintage, url} of Object.values(summary.sources)) {
     const row = element("li");
     const link = element("a", label);
