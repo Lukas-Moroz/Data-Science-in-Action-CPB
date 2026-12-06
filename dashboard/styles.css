@@ -162,11 +162,19 @@ th, td { padding: .45rem; border-bottom: 1px solid var(--line); vertical-align: 
 thead { position: sticky; top: 0; z-index: 1; background: var(--wash); }
 tbody th { font-weight: var(--strong); }
 tr.unavailable { color: var(--muted); background: #f5f6f5; }
-.plot { position: relative; min-width: 12rem; height: 2.35rem; }
+#representation .fit-groups { max-height: none; overflow: visible; }
+#representation .fit-groups thead { position: static; }
+#representation table { table-layout: fixed; }
+#representation th:first-child { width: 44%; }
+#representation th:nth-child(2) { width: 12%; }
+#representation th:nth-child(3) { width: 17%; }
+#representation th, #representation td { overflow-wrap: anywhere; }
+.plot { position: relative; margin-inline: .85rem; height: 1rem; }
+.plot-scale { height: 1.25rem; }
 .plot .parity { position: absolute; top: 0; height: 1rem; width: 1px; background: #5c6763; }
 .plot .interval { position: absolute; top: .45rem; border-top: 2px solid #2b3532; }
 .plot .point { position: absolute; top: .2rem; width: .6rem; height: .6rem; transform: translateX(-50%); border-radius: 50%; background: var(--ink); }
-.plot .tick { position: absolute; top: 1rem; transform: translateX(-50%); font-size: var(--s14); color: var(--muted); }
+.plot .tick { position: absolute; top: 0; white-space: nowrap; transform: translateX(-50%); font-size: var(--s14); color: var(--muted); }
 .load-status { padding: 1rem; font-weight: var(--heavy); }
 
 @media (max-width: 960px) {
@@ -217,3 +225,13 @@ tr.unavailable { color: var(--muted); background: #f5f6f5; }
 #map-table-content thead button { border: 0; border-radius: 0; padding: .25rem .4rem; background: transparent; text-align: left; }
 #map-table-content thead th[aria-sort="ascending"] button::after { content: " ↑"; }
 #map-table-content thead th[aria-sort="descending"] button::after { content: " ↓"; }
+
+@media (max-width: 580px) {
+  #representation th, #representation td { padding: .3rem .25rem; }
+  #representation th:first-child { width: 35%; }
+  #representation th:nth-child(2) { width: 14%; }
+  #representation th:nth-child(3) { width: 22%; }
+  #representation .plot { margin-inline: .72rem; }
+  #representation .plot-scale { height: 2.5rem; }
+  #representation .plot-scale .tick:nth-child(2) { top: 1.2rem; }
+}

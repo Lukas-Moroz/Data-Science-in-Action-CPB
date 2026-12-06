@@ -755,7 +755,18 @@ function renderRepresentation(rows) {
   $("ratio-all").setAttribute("aria-pressed", String(state.allGroups));
   $("interval-heading").textContent = `${summary.moe_confidence}% interval`;
   $("representation-context").textContent = `${summary.mode_labels[state.mode]} · ${time()} min · ${summary.network_labels[state.network]}`;
-  $("ratio-rows").replaceChildren(...groups.map(row => {
+  const position = value => `${100 * value / span}%`;
+  const body = $("ratio-rows");
+  const table = body.parentElement;
+  table.parentElement.classList.toggle("fit-groups", groups.length <= 9);
+  const axis = element("div", "", "plot plot-scale");
+  for (const [value, label] of [[.5, "0.5×"], [1, "1× (equal)"], [1.5, "1.5×"]]) {
+    const tick = element("span", label, "tick");
+    tick.style.left = position(value);
+    axis.append(tick);
+  }
+  table.tHead.rows[0].cells[3].replaceChildren(element("span", "Ratio and interval", "sr-only"), axis);
+  body.replaceChildren(...groups.map(row => {
     const visible = row.display_status === "show" && Number.isFinite(row.representation_ratio);
     const tr = element("tr", "", visible ? "" : "unavailable");
     const name = element("th", titleForGroup(row.group));
@@ -780,12 +791,6 @@ function renderRepresentation(rows) {
     }
     const chart = element("div", "", "plot");
     chart.setAttribute("aria-hidden", "true");
-    const position = value => `${100 * value / span}%`;
-    for (const value of [.5, 1, 1.5].filter(value => value <= span)) {
-      const tick = element("i", `${value}×`, "tick");
-      tick.style.left = position(value);
-      chart.append(tick);
-    }
     const parity = element("i", "", "parity");
     parity.style.left = position(summary.ratio_reference);
     chart.append(parity);
