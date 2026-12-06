@@ -521,6 +521,19 @@ function renderRepresentation(rows) {
     const tr = element("tr", "", visible ? "" : "unavailable");
     const name = element("th", titleForGroup(row.group));
     name.scope = "row";
+    if (visible) {
+      const reference = summary.groups[row.group]?.unit === "households" ? "Oʻahu households overall" : "Oʻahu residents overall";
+      let reading;
+      if (row.ratio_low_90 == null || row.ratio_high_90 == null) {
+        reading = "An uncertainty interval is unavailable.";
+      } else if (row.ratio_high_90 < 1 || row.ratio_low_90 > 1) {
+        const direction = row.representation_ratio < 1 ? "lower" : "higher";
+        reading = `Estimated reach is about ${pct(Math.abs(1 - row.representation_ratio))} ${direction} than for ${reference}.`;
+      } else {
+        reading = `The ${summary.moe_confidence}% interval includes equal reach with ${reference}.`;
+      }
+      name.append(element("p", reading, "muted"));
+    }
     if (row.lmi_unknown_as_lmi_ratio != null && visible) {
       name.append(element("p", `All unknown income tracts treated as low or moderate income: ${decimal.format(row.lmi_unknown_as_lmi_ratio)}. ${number(row.lmi_unknown_population)} residents in unknown tracts.`, "muted"));
     }
