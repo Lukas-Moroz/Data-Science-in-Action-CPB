@@ -54,7 +54,7 @@ Root cause of the Pearl City fault: `snap_points` attaches each block to its nea
 
 **Data status: `in flux`.** Claude changes this to `data final` when the rerun is checked and committed.
 
-### C-4 · Automated Q&A drill and crib sheet · `todo`
+### C-4 · Automated Q&A drill and crib sheet · `review`
 Script the presenter's answers to [ux_review_prompt.md §3b](../ux_review_prompt.md) Q1–Q18, in `dashboard/tests/qa_drill.mjs`.
 - Run at 1920×1080 and 1280×720. Load the page once and don't reload between questions; carry-over is part of the test. Count every click, keystroke and drag as one action, and time each answer.
 - For each question: the shortest path, the actions and seconds against the budget (★: 3 actions and 20 s; others: 6 and 45 s), and a screenshot at the moment of answering, saved to `docs/presentation/drill/Q<n>-<viewport>.png`.
