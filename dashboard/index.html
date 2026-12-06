@@ -134,6 +134,9 @@
     <details class="panel source-panel" id="sources" hidden>
       <summary>Sources and assumptions</summary>
       <p>Reach estimates count bank and credit union branches. ATMs are excluded. Drive times use posted or assumed road speeds under free-flow conditions, without traffic delays.</p>
+      <p>Travel times were checked against an independent routing engine (OSRM, on the free public FOSSGIS server) at 240 blocks sampled by population. The median gap was under one minute for both driving and walking, and 93% of those blocks fell on the same side of the 10-minute drive standard.</p>
+      <p>Routes are unknown where a block's starting point did not connect to the road network, shown when a block has no drive route at all, or no walking route although its drive is only a few minutes. Those residents are left out of the counts rather than counted as beyond reach.</p>
+      <p>± is the survey margin of error at 90% confidence.</p>
       <ul id="source-list"></ul><p id="sensitivity-note"></p>
     </details>
     <section class="panel scenario-panel" id="whatif" aria-labelledby="whatif-heading" hidden>

@@ -1048,10 +1048,10 @@ function renderSources() {
   const osm = element("li");
   const link = element("a", "OpenStreetMap place names and major roads");
   link.href = "https://www.openstreetmap.org/copyright";
-  osm.append(link, document.createTextNode(" · © OpenStreetMap contributors, ODbL"));
+  osm.append(link, document.createTextNode(" · place names December 2026 · © OpenStreetMap contributors, ODbL"));
   $("source-list").append(osm);
   const gate = summary.gate_sensitivity.filter(row => row.network === "cpb" && row.mode === "drive");
-  $("sensitivity-note").textContent = `Gate exit sensitivity at the drive standard for Central Pacific Bank: ${gate.map(row =>
+  $("sensitivity-note").textContent = `Military gate delay: residents of a military installation must drive out through a gate. Share within the drive standard of a Central Pacific Bank branch, by minutes added at the gate: ${gate.map(row =>
     `${row.gate_delay_minutes} min = ${pct(row.coverage)}${row.primary ? " (primary)" : ""}`).join(", ")}.`;
 }
 
