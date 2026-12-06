@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import shutil
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
@@ -394,7 +395,8 @@ def run_access(args):
         "cpb_geocode_audit": locations, "cpb_fdic_reconciliation": reconciliation,
         "locations": destinations, "sensitivity": sensitivity,
     }
-    with TemporaryDirectory(prefix=".access-dashboard-", dir=output.parent) as temporary:
+    # Staged outside the repository and copied into place: see dashboard_export.export_dashboard.
+    with TemporaryDirectory(prefix="cpb-access-dashboard-") as temporary:
         staging = Path(temporary)
         for name, frame in frames.items():
             frame.to_csv(staging / f"{name}.csv", index=False)
@@ -414,9 +416,9 @@ def run_access(args):
         output.mkdir(exist_ok=True)
         for name in frames:
             filename = f"{name}.csv"
-            (staging / filename).replace(output / filename)
-        (staging / "cpb_branch_times.npz").replace(output / "cpb_branch_times.npz")
-        (staging / "run_metadata.json").replace(output / "run_metadata.json")
+            shutil.copyfile(staging / filename, output / filename)
+        shutil.copyfile(staging / "cpb_branch_times.npz", output / "cpb_branch_times.npz")
+        shutil.copyfile(staging / "run_metadata.json", output / "run_metadata.json")
     status = "Wrote provisional results" if ffiec_error else "Completed"
     print(f"{status} in {metadata['runtime_seconds']:.1f} seconds. See {output / 'run_metadata.json'}", flush=True)
     if ffiec_error:

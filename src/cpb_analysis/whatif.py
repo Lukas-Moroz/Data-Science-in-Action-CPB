@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from math import atan, degrees, sinh, radians
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -267,7 +268,8 @@ def export_whatif(root, rebuild=False):
                  "mccully": f"remove-{MCCULLY}"}
         fixture = _fixture_scenarios(index, routes, groups, summary["standards"])
         output.mkdir(exist_ok=True)
-        with TemporaryDirectory(dir=dashboard, prefix=".whatif-") as directory:
+        # Staged outside the repository and copied into place; see export_dashboard.
+        with TemporaryDirectory(prefix="cpb-whatif-") as directory:
             staging = Path(directory)
             _write(staging, "groups.json", groups)
             _write(staging, "territory.geojson", _territories(root, blocks, routes, bank_features, land))
@@ -293,10 +295,10 @@ def export_whatif(root, rebuild=False):
                 target = output / name
                 candidate = staging / name
                 if not target.is_file() or target.read_bytes() != candidate.read_bytes():
-                    candidate.replace(target)
+                    shutil.copyfile(candidate, target)
             target = data_dir / "blocks.json"
             if target.read_bytes() != (staging / "blocks.json").read_bytes():
-                (staging / "blocks.json").replace(target)
+                shutil.copyfile(staging / "blocks.json", target)
 
     tests = dashboard / "tests"
     tests.mkdir(exist_ok=True)

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from collections import defaultdict
@@ -408,7 +409,9 @@ def export_dashboard(root):
         "blocks.json": restore_whatif_blocks(root, _blocks_data(blocks)),
         "summary.json": summary, "tract_coverage.json": _tract_coverage(blocks, summary["dot_groups"], summary["minutes"]),
     }
-    with TemporaryDirectory(dir=output.parent, prefix=".dashboard-export-") as temporary:
+    # Stage outside the repository and copy into place: the repository may sit in an iCloud-synced folder, and
+    # moving files out of a staging folder that is then deleted has made iCloud delete the moved files too.
+    with TemporaryDirectory(prefix="cpb-dashboard-export-") as temporary:
         staging = Path(temporary)
         for name, asset in assets.items():
             _write(staging, name, asset)
@@ -418,5 +421,5 @@ def export_dashboard(root):
             raise ValueError(f"Initial dashboard data exceed the {DATA_LIMIT:,}-byte budget: {required:,}")
         output.mkdir(exist_ok=True)
         for name in assets:
-            (staging / name).replace(output / name)
+            shutil.copyfile(staging / name, output / name)
     print(f"Exported dashboard data ({size:,} bytes) to {output}", flush=True)
