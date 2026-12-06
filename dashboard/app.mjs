@@ -1,6 +1,7 @@
-import {curveLookup, needFactorText, needScore, orderedRepresentation, reachMinute, selectedGroupReach,
-  tractReached} from "./model.mjs";
-import {desertStyle, dotStyles, institutions, makeMap, needColors, optionStyles, scenarioStyles} from "./map.mjs";
+import {blockGeometry, curveLookup, dotStatus, gapsByHex, groupBlockCounts, hexClass, hexKey, hexPolygon, HEX_BREAKS,
+  needClass, needFactorText, needScore, orderedRepresentation, reachMinute, selectedGroupReach, tractReached} from "./model.mjs";
+import {anyReachLabels, desertStyle, hexColors, institutions, makeMap, needColors, needUnknownColor, reachStyles,
+  scenarioStyles, territoryStyle} from "./map.mjs";
 import {optionsForBlock, territoryId} from "./whatif-model.mjs";
 import {createWhatifPanel} from "./whatif-panel.mjs";
 
@@ -13,19 +14,28 @@ const statusText = {
   show: "Shown", too_few_to_measure: "Too few residents to measure reliably",
   no_residents: "No residents estimated", unavailable: "Estimate unavailable",
 };
-const titles = {people: "People", need: "Need lens", deserts: "Banking deserts", reach: "Central Pacific Bank reach",
-  institutions: "Institutions"};
+// Three questions, one map view each. Area fills are never stacked.
+const views = {
+  reach: {label: "Who can reach a branch?", table: "people"},
+  need: {label: "Where is need highest?", table: "need"},
+  territory: {label: "Which branch serves where?", table: "territory"},
+};
+const overlays = {others: "Other banks and credit unions", deserts: "Banking deserts (outline)"};
+// Tract tables, independent of the map view.
+const titles = {people: "Who can reach a branch", need: "Need factors", deserts: "Banking deserts",
+  reach: "Central Pacific Bank reach", institutions: "Branches and offices"};
 const state = {
-  mode: "drive", network: "cpb", group: "all_residents", tract: "", active: "people", times: {},
-  ratioOrder: "ascending",
-  layers: {people: true, need: false, deserts: true, reach: false, institutions: true},
-  categories: new Set(["cpb_branch", "cpb_atm"]),
+  view: "reach", gaps: false, others: false, deserts: false,
+  mode: "drive", network: "cpb", group: "all_residents", tract: "", times: {},
+  ratioOrder: "ascending", allGroups: false, table: "people", about: false,
   need: new Set(),
 };
 let summary, getCurves, mapView, tracts, data, explanations, selectedCoverage;
-let reachTask, coverageTask, territoryTask, renderingError, whatif;
+let coverageTask, renderingError, whatif;
 let scenarioMarkers = {sites: []};
 let mapReady = false;
+let blockIds, blockTracts, blockAreas, blockHexes;
+const countCache = new Map();
 
 function element(tag, txt = "", className) {
   const node = document.createElement(tag);
@@ -44,15 +54,17 @@ function choices(select, items) {
   select.replaceChildren(...Object.entries(items).map(([key, label]) => option(key, label)));
 }
 
-function toggle(container, id, label, checked, onUpdate, className) {
-  const row = element("label", "", className);
+function toggle(container, id, label, checked, onUpdate, type = "checkbox", name) {
+  const row = element("label");
   const box = element("input");
-  box.type = "checkbox";
+  box.type = type;
   box.id = id;
+  if (name) box.name = name;
   box.checked = checked;
   box.addEventListener("change", () => onUpdate(box.checked));
   row.append(box, element("span", label));
   container.append(row);
+  return box;
 }
 
 const load = async (path, bytes = false) => {
@@ -60,27 +72,48 @@ const load = async (path, bytes = false) => {
   if (!response.ok) throw new Error(`${path} returned ${response.status}`);
   return bytes ? response.arrayBuffer() : response.json();
 };
-const getReach = () => reachTask ??= load("./data/reach.geojson");
 const getTractCoverage = () => coverageTask ??= load("./data/tract_coverage.json");
-const getTerritory = () => territoryTask ??= load("./data/whatif/territory.geojson");
 const time = () => state.times[state.mode];
 const titleForGroup = key => summary.groups[key]?.label ?? key;
 const censusTerm = value => value == null ? "Unknown" : value.charAt(0).toUpperCase() + value.slice(1);
 const number = value => value == null ? "Unavailable" : whole.format(value);
 const pct = value => value == null ? "Unavailable" : percent.format(value);
+const unitFor = key => summary.groups[key]?.unit === "households" ? "households" : "residents";
+const showOthers = () => state.others || state.network === "any";
 
-function activate(layer) {
-  state.active = layer;
-  $("about-layer").value = layer;
-  $("table-layer").value = layer;
-  renderExplainer();
-  if (!$("map-table").hidden) renderMapTable();
+function groupCounts(key) {
+  if (!countCache.has(key)) {
+    const counts = groupBlockCounts(data.blocks, data.groups, key === "population" ? "all_residents" : key)
+      ?? groupBlockCounts(data.blocks, data.groups, "all_residents");
+    countCache.set(key, {counts, densities: counts.map((count, i) => count / Math.max(blockAreas[i], .005))});
+  }
+  return countCache.get(key);
+}
+
+function setView(view) {
+  state.view = views[view] ? view : "reach";
+  state.table = views[state.view].table;
+  $("table-layer").value = state.table;
+  for (const box of $("view-options").querySelectorAll("input")) box.checked = box.value === state.view;
 }
 
 function controls() {
+  for (const [key, {label}] of Object.entries(views)) {
+    if (key === "territory" && !titles.territory) continue;
+    toggle($("view-options"), `view-${key}`, label, state.view === key, () => {
+      setView(key);
+      update();
+    }, "radio", "view").value = key;
+  }
+  $("gaps-only").addEventListener("change", event => { state.gaps = event.target.checked; update(); });
+  for (const [key, label] of Object.entries(overlays)) {
+    toggle($("overlay-options"), `show-${key}`, label, state[key], value => {
+      state[key] = value;
+      update();
+    });
+  }
   choices($("network"), summary.network_labels);
   choices($("group"), Object.fromEntries(summary.dot_groups.map(key => [key, titleForGroup(key)])));
-  choices($("about-layer"), titles);
   choices($("table-layer"), titles);
   $("network").value = state.network;
   $("group").value = state.group;
@@ -127,57 +160,21 @@ function controls() {
     row.append(labelNode, input, tick, note);
     $("sliders").append(row);
   }
-
-  for (const [key, label] of Object.entries(titles)) {
-    const id = key === "options" ? "layer-options-view" : `layer-${key}`;
-    toggle($("layer-options"), id, label, state.layers[key], value => {
-      state.layers[key] = value;
-      if (value && (key === "territory" || key === "options")) {
-        state.layers.people = false;
-        $("layer-people").checked = false;
-      }
-      if (value && key === "people" && state.layers.options) {
-        state.layers.options = false;
-        $("layer-options-view").checked = false;
-      }
-      activate(key);
-      update();
-    });
-    if (key === "institutions") {
-      for (const [category, {label: name}] of Object.entries(institutions)) {
-        toggle($("layer-options"), `category-${category}`, name, state.categories.has(category), enabled => {
-          if (enabled) state.categories.add(category);
-          else state.categories.delete(category);
-          state.layers.institutions = true;
-          $("layer-institutions").checked = true;
-          activate("institutions");
-          update();
-        }, "sub-option");
-      }
-    }
-  }
   for (const [key, label] of Object.entries(summary.need_factors)) {
     state.need.add(key);
     toggle($("need-options"), `factor-${key}`, label, true, enabled => {
       if (enabled) state.need.add(key);
       else state.need.delete(key);
-      state.layers.need = true;
-      $("layer-need").checked = true;
-      activate("need");
       update();
     });
   }
-  $("network").addEventListener("change", event => { state.network = event.target.value; update(); });
-  $("group").addEventListener("change", event => {
-    state.group = event.target.value;
-    state.layers.people = true;
-    $("layer-people").checked = true;
-    activate("people");
+  $("network").addEventListener("change", event => {
+    state.network = event.target.value;
     update();
   });
-  $("about-layer").addEventListener("change", event => activate(event.target.value));
-  $("table-layer").addEventListener("change", event => activate(event.target.value));
-  if (Object.hasOwn(state.layers, "territory")) {
+  $("group").addEventListener("change", event => { state.group = event.target.value; update(); });
+  $("table-layer").addEventListener("change", event => { state.table = event.target.value; renderMapTable(); recordView(); });
+  if (titles.territory) {
     const select = $("territory-branch");
     const branches = data.institutions.features.filter(({properties}) => properties.category === "cpb_branch")
       .sort((a, b) => a.properties.name.localeCompare(b.properties.name));
@@ -188,6 +185,10 @@ function controls() {
   }
   $("ratio-sort").addEventListener("click", () => {
     state.ratioOrder = state.ratioOrder === "ascending" ? "descending" : "ascending";
+    renderRepresentation(getCurves(state.mode, state.network, time()));
+  });
+  $("ratio-all").addEventListener("click", () => {
+    state.allGroups = !state.allGroups;
     renderRepresentation(getCurves(state.mode, state.network, time()));
   });
   $("copy-map").addEventListener("click", async () => {
@@ -205,65 +206,96 @@ function controls() {
       $("copy-status").textContent = "Copy the selected map link.";
     }
   });
-  $("people-only").addEventListener("click", () => {
-    for (const key of Object.keys(state.layers)) {
-      state.layers[key] = key === "people";
-      $(key === "options" ? "layer-options-view" : `layer-${key}`).checked = state.layers[key];
-    }
-    activate("people");
-    update();
-    recordView();
-    $("copy-map").focus();
-  });
   $("rank-measure").addEventListener("change", () => { renderMapTable(); recordView(); });
   $("map-table-button").addEventListener("click", () => {
-    const table = $("map-table");
-    table.hidden = !table.hidden;
+    showTable($("map-table").hidden);
     recordView();
-    $("map-table-button").setAttribute("aria-expanded", String(!table.hidden));
-    $("map-table-button").textContent = table.hidden ? "View as table" : "Hide map table";
-    if (!table.hidden) {
-      renderMapTable();
-      $("rank-measure").focus();
-      table.scrollIntoView({block: "start"});
-    }
+    if (!$("map-table").hidden) $("rank-measure").focus();
   });
-  $("tract").append(option("", "Select a tract"), ...Array.from(tracts.values(), tract =>
-    option(tract.geoid, `${tract.name}${tract.banking_desert ? " · banking desert" : ""}`)));
+  $("about-map").addEventListener("click", () => {
+    state.about = !state.about;
+    renderDrawer();
+    if (state.about) $("about-heading").focus?.();
+  });
+  $("close-drawer").addEventListener("click", closeDrawer);
+  $("tract").append(option("", "Select a tract"), ...Array.from(tracts.values())
+    .sort((a, b) => a.name.localeCompare(b.name, "en", {numeric: true}))
+    .map(tract => option(tract.geoid, `${tract.name}${tract.banking_desert ? " · banking desert" : ""}`)));
   $("tract").value = state.tract;
   $("tract").addEventListener("change", event => selectTract(event.target.value));
+}
+
+function showTable(open) {
+  $("map-table").hidden = !open;
+  $("workspace").classList.toggle("table-view", open);
+  $("map-table-button").setAttribute("aria-expanded", String(open));
+  $("map-table-button").textContent = open ? "Back to the map" : "View as table";
+  if (open) renderMapTable();
+  else mapView?.map.resize();
+}
+
+function pointInRing([x, y], ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function tractAt(point) {
+  for (const {id, geometry} of data.tracts.features) {
+    const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+    if (polygons.some(([outer, ...holes]) => pointInRing(point, outer) && !holes.some(hole => pointInRing(point, hole)))) return id;
+  }
+  return "";
 }
 
 function placeSearch() {
   const input = $("place-search");
   const matches = $("place-matches");
   const fold = text => text.normalize("NFD").replace(/\p{M}|[ʻ‘’']/gu, "").toLowerCase().trim();
-  const offices = data.institutions.features.filter(({properties}) => properties.category !== "cpb_atm" && tracts.has(properties.tract));
+  const kinds = {city: "City", town: "Town", village: "Village", suburb: "Neighborhood", quarter: "Neighborhood",
+    neighbourhood: "Neighborhood", hamlet: "Place"};
+  const places = data.places.features.map(({properties, geometry}) => ({
+    name: properties.name, detail: kinds[properties.kind] ?? "Place", search: fold(properties.name),
+    coordinates: geometry.coordinates, tract: null,
+  }));
+  const offices = data.institutions.features.filter(({properties}) => properties.category !== "cpb_atm" && tracts.has(properties.tract))
+    .map(({properties, geometry}) => ({
+      name: properties.name, detail: `${institutions[properties.category].label} · ${properties.address}`,
+      search: fold(`${properties.name} ${properties.address}`), coordinates: geometry.coordinates, tract: properties.tract,
+    }));
   input.addEventListener("input", () => {
     matches.replaceChildren();
     const query = fold(input.value);
     if (!query) return;
-    const results = offices.filter(({properties: {name, address}}) => fold(`${name} ${address}`).includes(query));
+    const starts = item => item.search.startsWith(query) ? 0 : 1;
+    const results = [...places, ...offices].filter(item => item.search.includes(query))
+      .sort((a, b) => starts(a) - starts(b));
     const list = element("ul");
-    for (const {properties, geometry} of results.slice(0, 12)) {
-      const item = element("li");
-      const button = element("button", `${properties.name} · ${institutions[properties.category].label} · ${properties.address}`, "secondary");
+    for (const item of results.slice(0, 8)) {
+      const row = element("li");
+      const button = element("button", item.name);
       button.type = "button";
+      button.append(element("small", item.detail));
       button.addEventListener("click", () => {
         input.value = "";
         matches.replaceChildren();
-        selectTract(properties.tract, false);
-        if (mapReady) mapView.map.jumpTo({center: geometry.coordinates, zoom: 13});
+        selectTract(item.tract ?? tractAt(item.coordinates), false);
+        if (mapReady) {
+          mapView.map.jumpTo({center: item.coordinates, zoom: 13});
+          revealPoint(item.coordinates, true);
+        }
         recordView();
-        $("tract").focus({preventScroll: true});
       });
-      item.append(button);
-      list.append(item);
+      row.append(button);
+      list.append(row);
     }
     const count = results.length;
-    const status = element("p", count ? `Showing ${Math.min(12, count)} of ${count} matching offices. Choose one to view its census tract.` : "No matching office. Try a branch name or street.");
+    const status = element("p", count ? `${Math.min(8, count)} of ${count} matches. Choose one to open its census tract.` : "No match. Try a neighborhood, town, branch name or street.");
     status.setAttribute("role", "status");
-    matches.append(status, list);
+    matches.append(list, status);
   });
 }
 
@@ -272,18 +304,37 @@ function selectTract(id, record = true) {
   $("tract").value = state.tract;
   if (mapReady) mapView.selectTract(state.tract);
   renderPlace();
+  renderDrawer();
   if (record) recordView();
 }
 
-// Keep section anchors available for navigation. Map settings use the existing query URL.
+function closeDrawer() {
+  state.about = false;
+  if (state.tract) selectTract("");
+  else renderDrawer();
+  $("about-map").focus();
+}
+
+function renderDrawer() {
+  $("place-panel").hidden = !state.tract;
+  $("about-panel").hidden = !state.about;
+  $("drawer").hidden = !state.tract && !state.about;
+  const frame = document.querySelector(".map-frame");
+  frame.classList.toggle("drawer-open", !$("drawer").hidden);
+  frame.classList.toggle("crowded", frame.clientWidth < 1000);
+  $("about-map").setAttribute("aria-expanded", String(state.about));
+  $("about-map").textContent = state.about ? "Hide about" : "About this map";
+  if (state.about) renderExplainer();
+}
+
+// Map settings live in the query string, so Back steps through them and links reproduce a view.
 let defaults, camera, restoring = false, lastSearch;
 function viewSettings() {
   return {
+    view: state.view, gaps: state.gaps ? "1" : "", others: state.others ? "1" : "", deserts: state.deserts ? "1" : "",
     mode: state.mode, network: state.network, group: state.group, tract: state.tract,
-    ...state.times, active: state.active,
-    layers: Object.keys(state.layers).filter(key => state.layers[key]).join(","),
-    categories: [...state.categories].sort().join(","), need: [...state.need].sort().join(","),
-    table: $("map-table").hidden ? "" : "open", rank: $("rank-measure").value,
+    ...state.times, need: [...state.need].sort().join(","),
+    table: $("map-table").hidden ? "" : "open", tablelayer: state.table, rank: $("rank-measure").value,
     camera: camera?.join(",") ?? "",
   };
 }
@@ -307,11 +358,39 @@ function recordCamera() {
   recordView();
 }
 
+// The map area left uncovered by the claim/legend column and the drawer.
+function mapInsets() {
+  const frame = document.querySelector(".map-frame").getBoundingClientRect();
+  const overlays = $("map-overlays"), drawer = $("drawer");
+  const floating = element => element.offsetParent && getComputedStyle(element).position === "absolute";
+  const left = floating(overlays) ? overlays.getBoundingClientRect().right - frame.left + 8 : 0;
+  const right = !drawer.hidden && floating(drawer) ? drawer.getBoundingClientRect().width + 8 : 0;
+  return {left, right, width: frame.width};
+}
+
+function fitIsland() {
+  const {left, right} = mapInsets();
+  // Keep at least half the map for the island; on narrow screens the overlays may cover the coast.
+  const width = mapView.map.getContainer().clientWidth;
+  const side = Math.min(left, width / 2);
+  mapView.map.fitBounds(summary.bounds, {padding: {top: 24, bottom: 30, left: Math.max(24, side), right: Math.max(56, right)}, duration: 0});
+}
+
+// Pan so a point is not hidden under the drawer or the claim/legend column.
+function revealPoint(lngLat, always = false) {
+  if (!mapReady || !lngLat) return;
+  const map = mapView.map;
+  const {left, right, width} = mapInsets();
+  const x = map.project(lngLat).x;
+  if (!always && x > left + 24 && x < width - right - 24) return;
+  map.panBy([x - (left + width - right) / 2, 0], {duration: 0});
+}
+
 function restoreCamera() {
   if (!mapReady) return;
   const map = mapView.map;
   if (camera) map.jumpTo({center: camera.slice(0, 2), zoom: camera[2]});
-  else map.fitBounds(summary.bounds, {padding: 34, duration: 0});
+  else fitIsland();
 }
 
 function restoreView(params) {
@@ -320,6 +399,10 @@ function restoreView(params) {
   $("place-matches").replaceChildren();
   const read = key => params.get(key) ?? defaults[key];
   const allowed = (key, choices) => choices.includes(read(key)) ? read(key) : defaults[key];
+  setView(allowed("view", Object.keys(views).filter(key => key !== "territory" || titles.territory)));
+  for (const key of ["gaps", "others", "deserts"]) state[key] = read(key) === "1";
+  $("gaps-only").checked = state.gaps;
+  for (const key of Object.keys(overlays)) $(`show-${key}`).checked = state[key];
   state.mode = allowed("mode", Object.keys(summary.mode_labels));
   state.network = allowed("network", Object.keys(summary.network_labels));
   state.group = allowed("group", summary.dot_groups);
@@ -331,25 +414,17 @@ function restoreView(params) {
   for (const box of $("mode-options").querySelectorAll("input")) box.checked = box.value === state.mode;
   $("network").value = state.network;
   $("group").value = state.group;
-  const layers = read("layers").split(",");
-  for (const key of Object.keys(state.layers)) {
-    state.layers[key] = layers.includes(key);
-    $(key === "options" ? "layer-options-view" : `layer-${key}`).checked = state.layers[key];
-  }
-  for (const [key, prefix, choices] of [["categories", "category", institutions], ["need", "factor", summary.need_factors]]) {
-    state[key] = new Set(read(key).split(",").filter(value => Object.hasOwn(choices, value)));
-    for (const value of Object.keys(choices)) $(`${prefix}-${value}`).checked = state[key].has(value);
-  }
+  state.need = new Set(read("need").split(",").filter(value => Object.hasOwn(summary.need_factors, value)));
+  for (const value of Object.keys(summary.need_factors)) $(`factor-${value}`).checked = state.need.has(value);
   const coordinates = read("camera").split(",").map(Number);
   camera = coordinates.length === 3 && coordinates.every(Number.isFinite) && Math.abs(coordinates[0]) <= 180
     && Math.abs(coordinates[1]) < 85 && coordinates[2] >= 8 && coordinates[2] <= 16 ? coordinates : null;
   restoreCamera();
   selectTract(read("tract"), false);
-  $("map-table").hidden = read("table") !== "open";
-  $("map-table-button").setAttribute("aria-expanded", String(!$("map-table").hidden));
-  $("map-table-button").textContent = $("map-table").hidden ? "View as table" : "Hide map table";
+  state.table = allowed("tablelayer", Object.keys(titles));
+  $("table-layer").value = state.table;
   $("rank-measure").value = allowed("rank", ["count", "share"]);
-  activate(allowed("active", Object.keys(titles)));
+  showTable(read("table") === "open");
   update();
   restoring = false;
 }
@@ -358,16 +433,18 @@ function initializeMapHistory() {
   defaults = viewSettings();
   lastSearch = location.search;
   restoreView(new URLSearchParams(lastSearch));
-  for (const id of ["filters", "about-layer", "table-layer"]) $(id).addEventListener("change", recordView);
+  $("filters").addEventListener("change", recordView);
   window.addEventListener("popstate", () => {
     if (location.search !== lastSearch) restoreView(new URLSearchParams(location.search));
     lastSearch = location.search;
   });
-  $("clear-tract").addEventListener("click", () => { selectTract(""); $("tract").focus(); });
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && state.tract) selectTract("");
+    if (event.key !== "Escape") return;
+    if (scenarioMarkers.picking) whatif?.cancelPicking();
+    else if (state.tract || state.about) closeDrawer();
   });
   $("reset-map").addEventListener("click", () => {
+    state.about = false;
     restoreView(new URLSearchParams());
     $("territory-branch").value = "";
     recordView();
@@ -395,18 +472,17 @@ function addPairs(container, values) {
 function renderPlace() {
   const node = $("place-content");
   node.replaceChildren();
-  $("clear-tract").hidden = !state.tract;
   const tract = tracts.get(state.tract);
-  if (!tract) {
-    node.append(element("p", "Select a tract on the map or use the list above to see its population, banking access and need factors.", "muted"));
-    return;
-  }
+  if (!tract) return;
   node.append(element("h3", tract.name));
+  const landmark = data.places.features.find(({geometry}) => tractAt(geometry.coordinates) === tract.geoid);
+  if (landmark) node.append(element("p", `Includes ${landmark.properties.name}`, "muted"));
   if (tract.banking_desert) node.append(element("p", "Banking desert", "tag"));
+  node.append(element("p", "± is the survey margin of error at 90% confidence.", "muted"));
   addPairs(node, [
     ["Population", estimate(tract.population, number)], ["Community type", censusTerm(tract.community_type)],
-    ["Income level", censusTerm(tract.lmi_status)], ["Teller reliance · income", estimate(tract.teller_reliance.income)],
-    ["Teller reliance · age", estimate(tract.teller_reliance.age)],
+    ["Income level", censusTerm(tract.lmi_status)], ["Rely on tellers (by income)", estimate(tract.teller_reliance.income)],
+    ["Rely on tellers (by age)", estimate(tract.teller_reliance.age)],
   ]);
 
   const need = element("details");
@@ -434,8 +510,18 @@ function renderPlace() {
   node.append(groups);
 }
 
+function explainerList(content) {
+  const out = element("dl");
+  fillExplainer(out, content);
+  return out;
+}
+
 function renderExplainer() {
-  fillExplainer($("explanation"), explanations[state.active]);
+  const sections = [[views[state.view].label, explanations[state.view === "reach" ? (state.gaps ? "gaps" : "people") : state.view]]];
+  if (state.deserts) sections.push(["Banking deserts", explanations.deserts]);
+  sections.push(["Branches and offices", explanations.institutions], ["Place names and roads", explanations.places]);
+  $("explanation").replaceChildren(...sections.filter(([, content]) => content).flatMap(([title, content]) =>
+    [element("h3", title), explainerList(content)]));
 }
 
 function fillExplainer(out, content) {
@@ -467,37 +553,41 @@ function legendItem(label, {color = "transparent", shape = "square"}) {
 function updateLegend() {
   const list = $("legend");
   list.replaceChildren();
-  const row = (title, cells) => {
+  const row = (title, cells, note) => {
     const line = element("div", "", "legend-row");
     line.append(element("strong", title), ...cells);
+    if (note) line.append(element("span", note, "legend-note"));
     list.append(line);
   };
-  const selectedGroup = summary.groups[state.group];
-  const dotUnit = selectedGroup?.unit === "households" ? "households" : "residents";
-  if (state.layers.people && !state.layers.options) {
-    const reach = state.network === "cpb" ? "Central Pacific Bank reached" : "Any branch reached";
-    const labels = {reached: reach, alternate: "Other branch only", outside: "Outside reach", unknown: "Route unknown"};
-    const active = state.network === "cpb" ? Object.keys(dotStyles) : ["reached", "outside", "unknown"];
-    row(`People · each dot ≈ ${number(summary.people_per_dot)} ${dotUnit}`,
-      active.map(key => legendItem(labels[key], dotStyles[key])));
+  const trip = `${summary.mode_labels[state.mode].toLowerCase()} · ${time()} min`;
+  const unit = unitFor(state.group);
+  if (state.view === "reach" && state.gaps) {
+    const labels = HEX_BREAKS.map((limit, i) => HEX_BREAKS[i + 1] ? `${number(limit)}–${number(HEX_BREAKS[i + 1] - 1)}` : `${number(limit)}+`);
+    row(`${titleForGroup(state.group)} beyond reach (${trip})`,
+      labels.map((label, i) => legendItem(label, {color: hexColors[i], shape: "hex"})),
+      `Each hexagon is about 1 km across and counts ${unit} who can't reach ${state.network === "cpb" ? "a CPB branch" : "any branch"}. Blank means no one, or everyone is within reach.`);
+  } else if (state.view === "reach") {
+    const keys = state.network === "cpb" ? Object.keys(reachStyles) : ["reached", "outside", "unknown"];
+    row(`Can people reach a branch? (${trip})`, [
+      ...keys.map(key => legendItem(state.network === "cpb" ? reachStyles[key].label : anyReachLabels[key], reachStyles[key])),
+      legendItem("Paler: fewer people live there", {color: reachStyles.reached.color, shape: "fade"}),
+    ]);
+  } else if (state.view === "need") {
+    const levels = Math.min(state.need.size, 3);
+    row("Need factors flagged in the tract", [
+      ...needColors.slice(0, levels + 1).map((color, i) => legendItem(i === 3 ? "3 or more" : String(i), {color})),
+      legendItem("Some unknown", {color: needUnknownColor}),
+    ], "Painted only where people live; paler where fewer live.");
+  } else if (state.view === "territory") {
+    row(`Nearest CPB branch (${trip})`, [
+      legendItem("Area served by one branch", {color: territoryStyle.fill}),
+      legendItem("Beyond the time limit or route unknown", {color: territoryStyle.beyond}),
+    ], "White lines separate neighboring branches. Point at an area to see its branch.");
   }
-  if (state.layers.territory) row("Nearest Central Pacific Bank branch", [
-    legendItem("Branch territory", {color: "#9bd5c4"}), legendItem("Beyond the limit or route unknown", {color: "#c2c6c5"}),
-  ]);
-  if (state.layers.options) {
-    const labels = ["0 branches", "1 branch · would lose access if this branch closed", "2 branches", "3+ branches"];
-    row(`${summary.network_labels[state.network]} options · each dot ≈ ${number(summary.people_per_dot)} ${dotUnit}`,
-      [...labels.map((label, i) => legendItem(label, optionStyles[i])), legendItem("Route unknown", dotStyles.unknown)]);
-  }
-  if (state.layers.need) row("Need factors flagged",
-    [...needColors.slice(0, state.need.size + 1).map((color, score) => legendItem(String(score), {color})),
-      legendItem("Some factors unknown", {color: "#dedbeb"})]);
-  if (state.layers.deserts) row("Banking deserts", [legendItem("Desert tract", desertStyle)]);
-  if (state.layers.reach) row("Branch reach", [
-    legendItem(`${summary.mode_labels[state.mode]} · ${reachMinute(summary.reach_minutes, time())} min`, {shape: "line", color: "#145fd5"}),
-  ]);
-  if (state.layers.institutions) row("Institutions", Object.entries(institutions).filter(([key]) => state.categories.has(key))
-    .map(([, values]) => legendItem(values.label, values)));
+  const marks = [legendItem("CPB branch", institutions.cpb_branch), legendItem("CPB ATM (zoom in)", institutions.cpb_atm)];
+  if (showOthers()) marks.push(legendItem("Other bank", institutions.bank), legendItem("Credit union", institutions.credit_union));
+  if (state.deserts) marks.push(legendItem("Banking desert tract", desertStyle));
+  row("On the map", marks);
   if (scenarioMarkers.sites.length) {
     const {action, picking, sites} = scenarioMarkers;
     const entries = action === "remove" ? [legendItem(picking ? "Selectable branch closure" : "Selected closure", scenarioStyles.remove)]
@@ -509,42 +599,35 @@ function updateLegend() {
 }
 
 function renderStats(rows) {
-  const all = rows.get("all_residents");
   const label = titleForGroup(state.group);
   const group = selectedGroupReach(rows, state.group, label);
-  const {label: acs, vintage} = summary.sources.acs;
-  const source = `${acs.split(", ")[1]} ${vintage}`;
-  const groupReach = group.displayStatus && group.displayStatus !== "show"
-    ? statusText[group.displayStatus] : number(group.reached);
   const row = rows.get(state.group);
   const counts = [row?.group_total, row?.group_reached, row?.group_unknown_routing];
+  const travel = {drive: "drive", walk: "walk", bus: "bus or walk trip"}[state.mode];
+  const branch = state.network === "cpb" ? "a CPB branch" : "any bank or credit union branch";
   if (counts.every(Number.isFinite) && (!row.display_status || row.display_status === "show")) {
     const outside = Math.max(0, row.group_total - row.group_reached - row.group_unknown_routing);
-    const population = state.group === "all_residents" ? "Oʻahu residents" : summary.groups[state.group].unit === "households" ? "households" : "residents";
-    const subject = state.group === "all_residents" ? population : `${population} in the “${label}” group`;
-    const branch = state.network === "cpb" ? "a CPB branch" : "any bank or credit union branch";
-    const travel = {drive: "drive", walk: "walk", bus: "bus or walk trip"}[state.mode];
-    $("gap-claim").textContent = `An estimated ${number(outside)} ${subject} are beyond a ${time()}-minute ${travel} to ${branch}. The estimate excludes ${number(row.group_unknown_routing)} with unknown routes.`;
+    const population = state.group === "all_residents" ? "Oʻahu residents" : `${unitFor(state.group)} in the “${label}” group`;
+    $("claim-number").textContent = number(outside);
+    $("claim-text").textContent = `${population} are beyond a ${time()}-minute ${travel} to ${branch}.`;
+    $("claim-detail").textContent = `${pct(group.share)} within reach. Excludes ${number(row.group_unknown_routing)} with unknown routes.`;
   } else {
-    $("gap-claim").textContent = `${label} outside reach: ${statusText[row?.display_status] ?? statusText.unavailable}.`;
+    $("claim-number").textContent = "";
+    $("claim-text").textContent = `${label} beyond a ${time()}-minute ${travel} to ${branch}: ${statusText[row?.display_status] ?? statusText.unavailable}.`;
+    $("claim-detail").textContent = "";
   }
-  const triples = [[pct(group.share), group.coverageLabel, source],
-    [groupReach, state.group === "all_residents" ? "Residents reached" : `${label} reached`, source],
-    [number(all?.group_unknown_routing), "Residents with unknown routes (all Oʻahu)", `${summary.mode_labels[state.mode]} model`]];
-  $("stats").replaceChildren(...triples.map(([value, label, foot]) => {
-    const card = element("div", "", "stat");
-    card.append(element("strong", value), element("span", label), element("small", foot));
-    return card;
-  }));
 }
 
 function renderRepresentation(rows) {
-  const groups = orderedRepresentation(rows, state.ratioOrder, titleForGroup);
-  const span = Math.max(summary.ratio_reference,
-    ...groups.filter(row => row.display_status === "show" && Number.isFinite(row.representation_ratio))
-      .map(row => row.ratio_high_90 ?? row.representation_ratio));
+  const headline = new Set(summary.dot_groups);
+  const all = orderedRepresentation(rows, state.ratioOrder, titleForGroup);
+  const groups = state.allGroups ? all : all.filter(row => headline.has(row.group));
+  const span = Math.max(1.5, ...groups.filter(row => row.display_status === "show" && Number.isFinite(row.representation_ratio))
+    .map(row => row.ratio_high_90 ?? row.representation_ratio));
   $("ratio-heading").setAttribute("aria-sort", state.ratioOrder);
   $("ratio-sort").textContent = state.ratioOrder === "ascending" ? "Sort highest first" : "Sort lowest first";
+  $("ratio-all").textContent = state.allGroups ? "Show the main groups only" : `Show all ${all.length} groups`;
+  $("ratio-all").setAttribute("aria-pressed", String(state.allGroups));
   $("interval-heading").textContent = `${summary.moe_confidence}% interval`;
   $("representation-context").textContent = `${summary.mode_labels[state.mode]} · ${time()} min · ${summary.network_labels[state.network]}`;
   $("ratio-rows").replaceChildren(...groups.map(row => {
@@ -564,6 +647,8 @@ function renderRepresentation(rows) {
         reading = `The ${summary.moe_confidence}% interval includes equal reach with ${reference}.`;
       }
       name.append(element("p", reading, "muted"));
+    } else {
+      name.append(element("p", statusText[row.display_status] ?? statusText.unavailable, "muted"));
     }
     if (row.lmi_unknown_as_lmi_ratio != null && visible) {
       name.append(element("p", `All unknown income tracts treated as low or moderate income: ${decimal.format(row.lmi_unknown_as_lmi_ratio)}. ${number(row.lmi_unknown_population)} residents in unknown tracts.`, "muted"));
@@ -571,6 +656,11 @@ function renderRepresentation(rows) {
     const chart = element("div", "", "plot");
     chart.setAttribute("aria-hidden", "true");
     const position = value => `${100 * value / span}%`;
+    for (const value of [.5, 1, 1.5].filter(value => value <= span)) {
+      const tick = element("i", `${value}×`, "tick");
+      tick.style.left = position(value);
+      chart.append(tick);
+    }
     const parity = element("i", "", "parity");
     parity.style.left = position(summary.ratio_reference);
     chart.append(parity);
@@ -590,7 +680,7 @@ function renderRepresentation(rows) {
     tr.append(name, element("td", visible ? decimal.format(row.representation_ratio) : "—"),
       element("td", visible && row.ratio_low_90 != null
         ? `${decimal.format(row.ratio_low_90)}–${decimal.format(row.ratio_high_90)}` : "—"),
-      chartCell, element("td", visible ? statusText.show : statusText[row.display_status] ?? statusText.unavailable));
+      chartCell);
     return tr;
   }));
 }
@@ -625,9 +715,13 @@ function renderRanking(route, minute) {
     }
   }
   const landmarks = new Map();
+  for (const {properties: place, geometry} of data.places.features) {
+    const tract = tractAt(geometry.coordinates);
+    if (tract && !landmarks.has(tract)) landmarks.set(tract, place.name);
+  }
   for (const {properties: office} of data.institutions.features) {
-    if (office.category === "cpb_atm") continue;
-    if (!landmarks.has(office.tract)) landmarks.set(office.tract, office.name);
+    if (office.category === "cpb_atm" || landmarks.has(office.tract)) continue;
+    landmarks.set(office.tract, office.name);
   }
   const ranked = [];
   for (const tract of tracts.values()) {
@@ -641,8 +735,8 @@ function renderRanking(route, minute) {
   const measure = $("rank-measure").value;
   ranked.sort((a, b) => b[measure] - a[measure] || a.tract.geoid.localeCompare(b.tract.geoid));
   const context = [summary.mode_labels[state.mode], `${minute} min`, summary.network_labels[state.network], "All residents", `ACS ${summary.sources.acs.vintage}`];
-  $("rank-context").textContent = context.join(" · ") + ". Residents with unknown routes are counted separately. Each office name is a landmark inside its tract.";
-  const header = ["Rank", "Census tract", "Office landmark", "Residents beyond reach", "Share of all residents", "Unknown routes"];
+  $("rank-context").textContent = context.join(" · ") + ". Residents with unknown routes are counted separately. The place name is a neighborhood, town or office inside the tract.";
+  const header = ["Rank", "Census tract", "Place in the tract", "Residents beyond reach", "Share of all residents", "Unknown routes"];
   const rows = ranked.slice(0, 10).map(({tract, count, share, unclassified}, i) =>
     [i + 1, tract.name, landmarks.get(tract.geoid) ?? "—", Math.round(count), pct(share), Math.round(unclassified)]);
   const table = element("table");
@@ -660,7 +754,7 @@ function renderRanking(route, minute) {
     const csv = [[...header, "Mode", "Time limit", "Network", "Group", "Population source", "Rank measure"],
       ...rows.map(row => [...row, ...context, $("rank-measure").selectedOptions[0].text])];
     const content = csv.map(row => row.map(cell => '"' + String(cell).replaceAll('"', '""') + '"').join(",")).join("\r\n");
-    const url = URL.createObjectURL(new Blob(["\uFEFF", content], {type: "text/csv;charset=utf-8"}));
+    const url = URL.createObjectURL(new Blob(["﻿", content], {type: "text/csv;charset=utf-8"}));
     const link = element("a");
     link.href = url;
     link.download = `oahu-top-10-${state.mode}-${minute}min-${state.network}.csv`;
@@ -670,9 +764,10 @@ function renderRanking(route, minute) {
 }
 
 async function renderMapTable() {
+  if ($("map-table").hidden) return;
   const version = ++tableVersion;
   const out = $("map-table-content");
-  const layer = state.active;
+  const layer = state.table;
   const group = state.group;
   const mode = state.mode;
   const minute = time();
@@ -696,7 +791,7 @@ async function renderMapTable() {
   const columns = {
     people: [`${titleForGroup(group)} reached`, "Estimate in tract"],
     need: ["Flagged factors", "Factors with unknown status"], deserts: ["Banking desert", "Community type"],
-    reach: ["Reachable blocks", "Nearest branch time"], institutions: ["Visible institutions"],
+    reach: ["Reachable blocks", "Nearest branch time"], institutions: ["Branches and offices"],
     territory: ["Nearest CPB branches across populated blocks"],
     options: ["No branch", "One branch", "Two branches", "Three or more", "Unknown routes"],
   };
@@ -714,7 +809,7 @@ async function renderMapTable() {
     address.scope = "row";
     const control = element("button", tract.name, "secondary");
     control.type = "button";
-    control.addEventListener("click", () => { selectTract(tract.geoid); $("tract").focus(); });
+    control.addEventListener("click", () => { showTable(false); selectTract(tract.geoid); });
     address.append(control);
     row.append(address);
     let values;
@@ -735,8 +830,9 @@ async function renderMapTable() {
     } else if (layer === "options") {
       values = (branchRows.get(tract.geoid) ?? [0, 0, 0, 0, 0]).map(number);
     } else {
+      const categories = showOthers() ? ["cpb_branch", "bank", "credit_union"] : ["cpb_branch"];
       const matches = data.institutions.features.filter(feature =>
-        feature.properties.tract === tract.geoid && state.categories.has(feature.properties.category));
+        feature.properties.tract === tract.geoid && categories.includes(feature.properties.category));
       values = [matches.map(({properties}) => properties.name).join(", ") || "None"];
     }
     row.append(...values.map(value => element("td", value)));
@@ -750,34 +846,87 @@ function showMapError(message) {
   $("map-message").textContent = `Map unavailable. The tract selector and tables are available. ${message}`;
 }
 
-let mapFrame, mapVersion = 0, lastDots, lastNeed, lastReach, lastVisibility, lastTerritory, lastMarkers;
+let mapFrame, lastView, lastReach, lastHexes, lastNeed, lastDensity, lastOverlays, lastTerritory, lastMarkers;
+let statusCache = {key: "", statuses: null};
 let firstDrawStarted = false;
+
+function blockStatuses() {
+  const key = [state.mode, state.network, time()].join("/");
+  if (statusCache.key !== key) {
+    const rows = data.blocks.rows;
+    statusCache = {key, statuses: blockIds.map(id => dotStatus(rows[id], data.blocks.routes, state.mode, state.network, time()))};
+  }
+  return statusCache.statuses;
+}
+
+function hexFeatures(statuses, counts) {
+  const unit = unitFor(state.group);
+  return Array.from(gapsByHex(statuses, counts, blockHexes), ([key, count], i) => ({
+    type: "Feature", id: i, geometry: hexPolygon(key),
+    properties: {count: Math.round(count), class: hexClass(count),
+      name: `About ${number(Math.max(1, Math.round(count)))} ${unit} beyond reach`},
+  }));
+}
+
 function renderMap() {
   if (!mapReady || renderingError) return;
   cancelAnimationFrame(mapFrame);
-  mapFrame = requestAnimationFrame(async () => {
-    const version = ++mapVersion;
-    const dots = [state.group, state.mode, state.network, time(), state.layers.options === true];
-    const dotKey = dots.join("/");
-    if ((state.layers.people || state.layers.options) && dotKey !== lastDots) {
-      mapView.showDots(...dots);
-      lastDots = dotKey;
+  mapFrame = requestAnimationFrame(() => {
+    const viewKey = `${state.view}/${state.gaps}`;
+    if (viewKey !== lastView) {
+      mapView.setView(state.view, state.gaps);
+      lastView = viewKey;
     }
-    const needKey = [...state.need].join("/");
-    if (state.layers.need && needKey !== lastNeed) {
-      mapView.showNeed(state.need);
-      lastNeed = needKey;
+    const {counts, densities} = groupCounts(state.group);
+    if (state.view === "reach") {
+      const statuses = blockStatuses();
+      if (state.gaps) {
+        const key = `${statusCache.key}/${state.group}`;
+        if (key !== lastHexes) {
+          mapView.showHexes(hexFeatures(statuses, counts));
+          lastHexes = key;
+        }
+      } else {
+        const key = `${statusCache.key}/${state.group}`;
+        if (key !== lastReach) {
+          mapView.showReach(statuses, densities);
+          lastReach = key;
+          lastDensity = state.group;
+        }
+      }
     }
-    const visibility = JSON.stringify([state.layers, [...state.categories]]);
-    if (visibility !== lastVisibility) {
-      mapView.showLayers(state.layers, [...state.categories]);
-      if (!state.layers.territory) mapView.focusTerritory("");
-      lastVisibility = visibility;
+    if (state.view === "need") {
+      const key = [...state.need].sort().join("/");
+      if (key !== lastNeed) {
+        const scores = new Map(Array.from(tracts.values(), tract => {
+          const score = needScore(tract.need_flags, state.need);
+          return [tract.geoid, {level: needClass(score.flagged), unknown: score.unknown > 0}];
+        }));
+        mapView.showNeed(blockTracts, scores);
+        lastNeed = key;
+      }
+      if (lastDensity !== state.group) {
+        mapView.showDensity(densities);
+        lastDensity = state.group;
+        lastReach = undefined;
+      }
+    }
+    const overlayKey = `${showOthers()}/${state.deserts}`;
+    if (overlayKey !== lastOverlays) {
+      mapView.showOverlays({others: showOthers(), deserts: state.deserts});
+      lastOverlays = overlayKey;
     }
     if (lastMarkers !== scenarioMarkers) {
       const {sites, action, selected} = scenarioMarkers;
       mapView.showScenarioSites(sites, action, selected);
       lastMarkers = scenarioMarkers;
+    }
+    const territoryKey = `${state.mode}/${time()}`;
+    if (state.view === "territory" && lastTerritory !== territoryKey) {
+      mapView.showTerritory(data.territory, state.mode, time());
+      const select = $("territory-branch");
+      if (document.activeElement === select) mapView.focusTerritory(select.value);
+      lastTerritory = territoryKey;
     }
     if (!firstDrawStarted) {
       firstDrawStarted = true;
@@ -785,32 +934,6 @@ function renderMap() {
         performance.mark("access-map-drawn");
         document.body.dataset.mapDrawn = "true";
       });
-    }
-    const reachKey = `${state.mode}/${reachMinute(summary.reach_minutes, time())}`;
-    if (state.layers.reach && reachKey !== lastReach) {
-      try {
-        const geometry = await getReach();
-        if (version === mapVersion && state.layers.reach) {
-          mapView.showReach(geometry, state.mode, time());
-          lastReach = reachKey;
-        }
-      } catch (error) {
-        showMapError(error.message);
-      }
-    }
-    const territoryKey = `${state.mode}/${time()}`;
-    if (state.layers.territory && lastTerritory !== territoryKey) {
-      try {
-        const geometry = await getTerritory();
-        if (version === mapVersion && state.layers.territory) {
-          mapView.showTerritory(geometry, state.mode, time());
-          const select = $("territory-branch");
-          if (document.activeElement === select) mapView.focusTerritory(select.value);
-          lastTerritory = territoryKey;
-        }
-      } catch (error) {
-        showMapError(error.message);
-      }
     }
   });
 }
@@ -823,24 +946,28 @@ function update() {
     $(`minutes-${mode}`).textContent = `${current} min`;
     $(`time-${mode}`).setAttribute("aria-valuetext", `${current} minutes${standard}`);
   }
-  $("map-caption").textContent = `${summary.mode_labels[state.mode]} · ${time()} min · ${summary.network_labels[state.network]}`;
-  $("map-view-context").textContent = `Oʻahu · ${$("map-caption").textContent} · ${titleForGroup(state.group)} · ACS ${summary.sources.acs.vintage}`;
-  const overlays = Object.keys(titles).filter(key => state.layers[key]).map(key => {
-    if (key === "institutions") return [...state.categories].map(id => institutions[id].label).join(", ");
-    return titles[key];
-  }).filter(Boolean);
-  $("visible-layers").textContent = `Layers: ${overlays.join(" · ") || "None"}`;
-  $("people-only").hidden = !Object.keys(state.layers).some(key => key !== "people" && state.layers[key]);
+  $("gaps-control").hidden = state.view !== "reach";
+  $("need-control").hidden = state.view !== "need";
+  $("territory-control").hidden = state.view !== "territory";
+  const others = $("show-others");
+  others.checked = showOthers();
+  others.disabled = state.network === "any";
+  others.title = others.disabled ? "Shown because they count toward reach" : "";
+  const settings = `${summary.mode_labels[state.mode]} · ${time()} min · ${summary.network_labels[state.network]} · ${titleForGroup(state.group)}`;
+  $("map-view-context").textContent = `${views[state.view].label}${state.view === "reach" && state.gaps ? " Gaps only" : ""}`;
+  const extras = [showOthers() && "other banks and credit unions", state.deserts && "banking deserts"].filter(Boolean);
+  $("visible-layers").textContent = `Oʻahu · ${settings} · ACS ${summary.sources.acs.vintage}${extras.length ? ` · Also: ${extras.join(", ")}` : ""}`;
+  $("map-footnote").textContent = `Shading shows where people lived in the 2020 Census, so neighborhoods built since may look empty. Counts are American Community Survey ${summary.sources.acs.vintage} estimates for census tracts, spread across blocks by 2020 population. Travel times start from one point per block.`;
   $("copy-status").textContent = "";
   $("map-url").hidden = true;
-  $("territory-control").hidden = !state.layers.territory;
   const rows = getCurves(state.mode, state.network, time());
   renderStats(rows);
   updateLegend();
   renderRepresentation(rows);
+  if (state.about) renderExplainer();
   whatif?.update();
   renderMap();
-  if (!$("map-table").hidden) renderMapTable();
+  renderMapTable();
 }
 
 function renderSources() {
@@ -855,34 +982,56 @@ function renderSources() {
     row.append(link, document.createTextNode(` · ${vintage}`));
     $("source-list").append(row);
   }
+  const osm = element("li");
+  const link = element("a", "OpenStreetMap place names and major roads");
+  link.href = "https://www.openstreetmap.org/copyright";
+  osm.append(link, document.createTextNode(" · © OpenStreetMap contributors, ODbL"));
+  $("source-list").append(osm);
   const gate = summary.gate_sensitivity.filter(row => row.network === "cpb" && row.mode === "drive");
   $("sensitivity-note").textContent = `Gate exit sensitivity at the drive standard for Central Pacific Bank: ${gate.map(row =>
     `${row.gate_delay_minutes} min = ${pct(row.coverage)}${row.primary ? " (primary)" : ""}`).join(", ")}.`;
 }
 
+function prepareBlocks(territory) {
+  blockIds = Object.keys(data.blocks.rows);
+  blockTracts = blockIds.map(id => id.slice(0, 11));
+  const shapes = territory.features.filter(({properties}) => properties.kind === "block");
+  if (shapes.length !== blockIds.length) throw new Error("Block shapes do not match the block table.");
+  const geometry = shapes.map(feature => blockGeometry(feature.geometry));
+  blockAreas = geometry.map(item => item.areaKm2);
+  blockHexes = geometry.map(item => hexKey(item.centroid));
+  data.blockShapes = {type: "FeatureCollection", features: shapes.map((feature, id) =>
+    ({type: "Feature", id, geometry: feature.geometry, properties: {}}))};
+}
+
 async function start() {
-  const [summaryData, blockData, dots, tractData, deserts, bankData, content] = await Promise.all([
-    load("./data/summary.json"), load("./data/blocks.json"), load("./data/dots.json"), load("./data/tracts.geojson"),
+  const [summaryData, blockData, tractData, deserts, bankData, content, territory, groups, places, roads] = await Promise.all([
+    load("./data/summary.json"), load("./data/blocks.json"), load("./data/tracts.geojson"),
     load("./data/deserts.geojson"), load("./data/institutions.geojson"), load("./content/explainers.json"),
+    load("./data/whatif/territory.geojson"), load("./data/whatif/groups.json"),
+    load("./data/places.geojson"), load("./data/roads.geojson"),
   ]);
   summary = summaryData;
   explanations = content;
-  data = {summary, blocks: blockData, dots, tracts: tractData, deserts, institutions: bankData};
+  data = {summary, blocks: blockData, tracts: tractData, deserts, institutions: bankData, territory, groups, places, roads};
   tracts = new Map(tractData.features.map(({id, properties}) => [id, properties]));
   getCurves = curveLookup(summary);
   state.times = {...summary.standards};
+  prepareBlocks(territory);
   if (blockData.whatif_version) {
     data.branchNames = new Map(bankData.features.map(feature => [feature.id, feature.properties.name]));
     Object.assign(titles, {territory: "Branch territory", options: "Branch options"});
-    Object.assign(state.layers, {territory: false, options: false});
     $("whatif").hidden = $("whatif-nav").hidden = false;
     fillExplainer($("scenario-explainer"), explanations.whatif);
     whatif = createWhatifPanel({blocks: blockData, summary, fetchData: load, readTimes: () => ({times: state.times, mode: state.mode}),
       onMarkers(sites, action, selected, picking) {
         scenarioMarkers = {sites, action, selected, picking};
+        $("pick-banner").hidden = !picking;
+        if (picking) $("access-map").scrollIntoView({block: "start"});
         updateLegend();
         renderMap();
       }});
+    $("cancel-pick").addEventListener("click", () => whatif.cancelPicking());
   }
   controls();
   placeSearch();
@@ -893,7 +1042,10 @@ async function start() {
   $("load-status").hidden = true;
   update();
   try {
-    mapView = makeMap(data, id => selectTract(String(id) === state.tract ? "" : id), showMapError, id => whatif?.chooseOnMap(id));
+    mapView = makeMap(data, (id, lngLat) => {
+      selectTract(String(id) === state.tract ? "" : id);
+      if (state.tract) revealPoint(lngLat);
+    }, showMapError, id => whatif?.chooseOnMap(id));
     mapView.map.once("load", () => {
       mapReady = true;
       restoreCamera();

@@ -10,55 +10,85 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <a class="skip" href="#lens">Skip to the access controls</a>
+  <a class="skip" href="#lens">Skip to the map settings</a>
   <header class="masthead">
     <div class="masthead-inner">
-      <div class="title-block">
-        <span class="map-mark" aria-hidden="true"><b></b><b></b><b></b></span>
-        <div><h1>Oʻahu Bank Access</h1><p>UH Data in Action · Central Pacific Bank</p></div>
-      </div>
-      <nav aria-label="Dashboard sections"><a href="#access-map">Map</a><a href="#representation">Representation</a><a id="whatif-nav" href="#whatif" hidden>What-if</a><a href="#sources">Sources</a></nav>
+      <div class="title-block"><h1>Oʻahu Bank Access</h1><p>UH Data in Action · Central Pacific Bank</p></div>
+      <nav aria-label="Dashboard sections"><a href="#access-map">Map</a><a href="#representation">Who is within reach</a><a id="whatif-nav" href="#whatif" hidden>What-if</a><a href="#sources">Sources</a></nav>
     </div>
   </header>
   <main>
     <p id="load-status" class="load-status" role="status">Loading Oʻahu access data…</p>
     <div class="workspace" id="workspace" hidden>
       <aside class="panel lens" id="lens" aria-labelledby="lens-heading">
-        <div class="section-heading"><h2 id="lens-heading">Access lens</h2><button type="button" class="secondary" id="reset-map">Reset map</button></div>
+        <h2 id="lens-heading" class="sr-only">Map settings</h2>
+        <div class="field find">
+          <label for="place-search">Find a place or branch</label>
+          <input id="place-search" type="search" placeholder="e.g. Kalihi or McCully" autocomplete="off" aria-controls="place-matches">
+          <div id="place-matches"></div>
+        </div>
         <form id="filters">
           <fieldset>
-            <legend>Travel mode</legend>
+            <legend>What do you want to see?</legend>
+            <div id="view-options" class="view-options"></div>
+          </fieldset>
+          <label class="switch" id="gaps-control"><input type="checkbox" id="gaps-only"><span>Gaps only: show just the people beyond reach</span></label>
+          <fieldset id="need-control" hidden><legend>Need factors counted</legend><div id="need-options" class="check-grid"></div></fieldset>
+          <label class="field" id="territory-control" hidden>Find a branch’s area<select id="territory-branch" aria-controls="map"></select></label>
+          <fieldset class="section-rule">
+            <legend>Travel</legend>
             <div id="mode-options" class="segments"></div>
             <div id="sliders"></div>
           </fieldset>
-          <label class="field">Branch network<select id="network"></select></label>
-          <label class="field">People on the map<select id="group"></select></label>
-          <fieldset class="section-rule"><legend>Map layers</legend><div id="layer-options" class="check-grid"></div></fieldset>
-          <fieldset class="section-rule"><legend>Need factors</legend><div id="need-options" class="check-grid"></div></fieldset>
+          <label class="field">Branches that count<select id="network"></select></label>
+          <label class="field">People<select id="group"></select></label>
+          <fieldset class="section-rule"><legend>Also show</legend><div id="overlay-options" class="check-grid"></div></fieldset>
+          <details class="tract-pick"><summary>Pick a census tract from a list</summary>
+            <label class="field">Census tract<select id="tract"></select></label>
+          </details>
         </form>
       </aside>
       <section class="map-workspace" id="access-map" aria-labelledby="map-heading">
-        <div class="map-header">
-          <div><h2 id="map-heading">Branch reach across Oʻahu</h2><p id="map-caption"></p></div>
-          <button class="secondary" id="map-table-button" type="button" aria-expanded="false" aria-controls="map-table">View as table</button>
-        </div>
-        <div class="access-claim"><p id="gap-claim" aria-live="polite"></p><a href="#sources">Sources and assumptions</a></div>
-        <div id="stats" class="stats" aria-live="polite"></div>
+        <h2 id="map-heading" class="sr-only">Branch reach across Oʻahu</h2>
         <div class="map-shell">
-          <div class="map-key"><strong id="map-view-context"></strong><span id="visible-layers"></span></div>
-          <div id="map" aria-label="Map of branch access by census tract on Oʻahu. Use the place card selector to select a tract without using the map."></div>
+          <div class="map-key"><div><strong id="map-view-context"></strong> <span id="visible-layers"></span></div>
+            <div class="map-tools">
+              <button type="button" class="tool" id="reset-map">Reset map</button>
+              <button type="button" class="tool" id="about-map" aria-controls="drawer" aria-expanded="false">About this map</button>
+            </div>
+          </div>
+          <div class="map-frame">
+          <div id="map" aria-label="Map of branch access on Oʻahu. Use Find a place, or the census tract list, to select a place without the map."></div>
+          <div class="map-overlays" id="map-overlays">
+            <div class="claim-card" aria-live="polite">
+              <p id="gap-claim"><strong id="claim-number"></strong> <span id="claim-text"></span></p>
+              <p id="claim-detail" class="claim-detail"></p>
+            </div>
+            <details class="legend-box" open><summary>Legend</summary><div class="legend" id="legend" aria-label="Map legend"></div></details>
+          </div>
+          <aside class="drawer" id="drawer" hidden aria-label="Place and map details">
+            <button type="button" class="tool close" id="close-drawer" aria-label="Close details">Close ✕</button>
+            <section class="place" id="place-panel" aria-labelledby="place-heading" hidden>
+              <h2 id="place-heading">Place card</h2>
+              <div id="place-content" aria-live="polite"></div>
+            </section>
+            <section class="about" id="about-panel" aria-labelledby="about-heading" hidden>
+              <h2 id="about-heading">About this map</h2>
+              <div id="explanation"></div>
+            </section>
+          </aside>
+          <div class="pick-banner" id="pick-banner" hidden role="status"><span>Select a highlighted site on the map.</span><button type="button" class="tool" id="cancel-pick">Cancel</button></div>
           <div id="map-message" hidden></div>
-          <div class="legend" id="legend" aria-label="Map legend"></div>
+          </div>
         </div>
+        <p class="map-footnote" id="map-footnote"></p>
         <div class="map-actions">
+          <button class="secondary" id="map-table-button" type="button" aria-expanded="false" aria-controls="map-table">View as table</button>
           <button class="secondary" id="copy-map" type="button">Copy map link</button>
-          <button class="secondary" id="people-only" type="button" hidden>Show people only</button>
+          <a href="#sources">Sources and assumptions</a>
           <span role="status" id="copy-status"></span>
           <input id="map-url" aria-label="Map link to copy" readonly hidden>
         </div>
-        <label class="field territory-control" id="territory-control" hidden>Find a branch territory
-          <select id="territory-branch" aria-controls="map"></select>
-        </label>
         <div class="map-table panel" id="map-table" hidden>
           <section aria-labelledby="rank-title">
             <h3 id="rank-title">Top 10 census tracts outside branch reach</h3>
@@ -71,32 +101,17 @@
           <div id="map-table-content" class="table-scroll" tabindex="0" aria-label="Tract table"></div>
         </div>
       </section>
-      <aside class="details" aria-label="Place and layer details">
-        <section class="panel place" aria-labelledby="place-heading">
-          <h2 id="place-heading">Place card</h2>
-          <label class="field">Find a branch or neighborhood landmark<input id="place-search" type="search" placeholder="e.g. Kalihi or McCully" aria-controls="place-matches"></label>
-          <div id="place-matches"></div>
-          <label class="field">Census tract<select id="tract"></select></label>
-          <button id="clear-tract" class="secondary" type="button" hidden>Clear selection</button>
-          <div id="place-content" aria-live="polite"></div>
-        </section>
-        <section class="panel about" aria-labelledby="about-heading">
-          <h2 id="about-heading">About this layer</h2>
-          <label class="field">Layer<select id="about-layer"></select></label>
-          <dl id="explanation"></dl>
-        </section>
-      </aside>
     </div>
     <section class="panel evidence" id="representation" hidden aria-labelledby="representation-heading">
       <div class="section-heading">
         <div><h2 id="representation-heading">Who is within reach?</h2><p id="representation-context"></p></div>
-        <button class="secondary" id="ratio-sort" type="button" aria-controls="ratio-rows">Sort highest first</button>
+        <div class="scenario-actions"><button class="secondary" id="ratio-all" type="button" aria-controls="ratio-rows" aria-pressed="false">Show all groups</button><button class="secondary" id="ratio-sort" type="button" aria-controls="ratio-rows">Sort highest first</button></div>
       </div>
       <p class="muted">The representation ratio compares a group’s share of people within reach with its share of Oʻahu. A ratio of 1 means equal reach. The line marks that point, and the interval gives a range around the survey estimate.</p>
       <div class="table-scroll" tabindex="0" aria-label="Representation ratios">
         <table>
           <caption class="sr-only">Representation ratios and confidence intervals by group</caption>
-          <thead><tr><th scope="col">Group</th><th scope="col" id="ratio-heading" aria-sort="ascending">Ratio</th><th scope="col" id="interval-heading">Interval</th><th scope="col">Ratio and interval</th><th scope="col">Display status</th></tr></thead>
+          <thead><tr><th scope="col">Group</th><th scope="col" id="ratio-heading" aria-sort="ascending">Ratio</th><th scope="col" id="interval-heading">Interval</th><th scope="col">Ratio and interval</th></tr></thead>
           <tbody id="ratio-rows"></tbody>
         </table>
       </div>

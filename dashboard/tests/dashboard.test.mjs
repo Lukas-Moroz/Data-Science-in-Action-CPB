@@ -1,15 +1,16 @@
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {curveLookup, dotStatus, needFactorText, needScore, orderedRepresentation, reachMinute,
-  selectedGroupReach} from "../model.mjs";
+import {blockGeometry, curveLookup, dotStatus, gapsByHex, groupBlockCounts, hexClass, hexKey, hexPolygon, needClass,
+  needFactorText, needScore, orderedRepresentation, reachMinute, selectedGroupReach} from "../model.mjs";
 
 const read = url => readFileSync(new URL(url, import.meta.url), "utf8");
 const json = url => JSON.parse(read(url));
 const summary = json("../data/summary.json");
 const blocks = json("../data/blocks.json");
 const tracts = json("../data/tracts.geojson");
-const dots = json("../data/dots.json");
+const groups = json("../data/whatif/groups.json");
+const blockShapes = json("../data/whatif/territory.geojson").features.filter(({properties}) => properties.kind === "block");
 const curves = curveLookup(summary);
 const parseRow = line => line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)
   .map(text => text.startsWith('"') ? text.slice(1, -1).replaceAll('""', '"') : text);
@@ -40,9 +41,9 @@ test("default and selected slider coverage match the Python access curves", () =
   }
 });
 
-test("sliders recolour dot blocks at exactly the exported reach thresholds", () => {
-  assert.ok(dots.groups.all_residents.length > 0);
-  for (const [, , id] of dots.groups.all_residents) assert.ok(blocks.rows[dots.block_ids[id]]);
+test("sliders recolour blocks at exactly the exported reach thresholds", () => {
+  assert.equal(blockShapes.length, Object.keys(blocks.rows).length);
+  assert.equal(groups.block_tract.length, Object.keys(blocks.rows).length);
   const total = Object.values(blocks.rows).reduce((sum, row) => sum + row[0], 0);
   for (const mode of Object.keys(summary.standards)) {
     for (const network of Object.keys(summary.network_labels)) {
@@ -137,4 +138,33 @@ test("number-card share and count follow the selected group's access curve", () 
     assert.equal(overall.share, rows.get("all_residents").share_reached);
     assert.equal(overall.coverageLabel, "All residents within reach");
   }
+});
+
+test("gap hexagons add up to the headline count for every mode, network and a subgroup", () => {
+  const hexes = blockShapes.map(feature => hexKey(blockGeometry(feature.geometry).centroid));
+  for (const [mode, minute] of Object.entries(summary.standards)) {
+    for (const network of Object.keys(summary.network_labels)) {
+      const statuses = Object.values(blocks.rows).map(row => dotStatus(row, blocks.routes, mode, network, minute));
+      for (const group of ["all_residents", "age65_plus"]) {
+        const counts = groupBlockCounts(blocks, groups, group);
+        const total = [...gapsByHex(statuses, counts, hexes).values()].reduce((sum, value) => sum + value, 0);
+        const row = curves(mode, network, minute).get(group);
+        const headline = row.group_total - row.group_reached - row.group_unknown_routing;
+        assert.ok(Math.abs(total - headline) <= 1e-6 * headline, `${mode}/${network}/${group}`);
+      }
+    }
+  }
+});
+
+test("hexagon keys, shapes and classes are consistent", () => {
+  const key = hexKey([-157.86, 21.33]);
+  const ring = hexPolygon(key).coordinates[0];
+  assert.equal(ring.length, 7);
+  const centre = ring.slice(0, 6).reduce(([x, y], [lon, lat]) => [x + lon / 6, y + lat / 6], [0, 0]);
+  assert.equal(hexKey(centre), key);
+  assert.deepEqual([0.5, 1, 49, 50, 999, 1000].map(hexClass), [-1, 0, 0, 1, 3, 4]);
+  assert.deepEqual([0, 1, 2, 3, 5].map(needClass), [0, 1, 2, 3, 3]);
+  const square = blockGeometry({type: "Polygon", coordinates: [[[-157.9, 21.3], [-157.89, 21.3], [-157.89, 21.31], [-157.9, 21.31], [-157.9, 21.3]]]});
+  assert.ok(Math.abs(square.areaKm2 - 1.15) < .02);
+  assert.ok(Math.abs(square.centroid[0] + 157.895) < 1e-6 && Math.abs(square.centroid[1] - 21.305) < 1e-6);
 });

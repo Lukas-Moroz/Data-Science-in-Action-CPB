@@ -1,41 +1,47 @@
 import * as maplibre from "./vendor/maplibre-gl.mjs";
-import {dotStatus, needScore, reachMinute} from "./model.mjs";
-import {optionsForBlock, scenarioSiteTitle, territoryLabelFits, TIME_TICKS} from "./whatif-model.mjs";
+import {HEX_BREAKS} from "./model.mjs";
+import {scenarioSiteTitle, territoryLabelFits, TIME_TICKS} from "./whatif-model.mjs";
 
-export const dotStyles = {
-  reached: {color: "#006fa6", shape: "circle"},
-  alternate: {color: "#4c5362", shape: "ring"},
-  outside: {color: "#ac4b10", shape: "square"},
-  unknown: {color: "#591e58", shape: "cross"},
+// One color rule across the map: blue = CPB reaches, orange = CPB doesn't
+// (darker = no bank at all), green = need only, near-black = branches.
+export const reachStyles = {
+  reached: {color: "#3b8cc4", label: "Reaches a CPB branch"},
+  alternate: {color: "#eba66c", label: "Other bank or credit union only"},
+  outside: {color: "#a4532b", label: "No branch within reach"},
+  unknown: {color: "#cdc9de", label: "Route unknown"},
 };
-export const desertStyle = {color: "#303735", shape: "hatch"};
-export const optionStyles = [
-  {color: "#89a7bc", shape: "ring"}, {color: "#58839f", shape: "circle"},
-  {color: "#345e82", shape: "circle"}, {color: "#173955", shape: "circle"},
-];
+export const anyReachLabels = {reached: "Reaches a bank or credit union", outside: "No branch within reach", unknown: "Route unknown"};
+export const needColors = ["#e3e8cf", "#b5d6b0", "#74b394", "#33806a"];
+export const needUnknownColor = "#dedbeb";
+export const hexColors = ["#fde0c5", "#f9ae74", "#ec7a3a", "#c4501a", "#85300c"];
+export const territoryStyle = {fill: "#b7d5ca", border: "#ffffff", beyond: "#e3dbc9"};
+export const desertStyle = {color: "#2f3533", shape: "dash"};
 export const scenarioStyles = {
   existing_site: {color: "#006884", shape: "diamond"},
   exploratory: {color: "#713e95", shape: "triangle"},
   remove: {color: "#a3314d", shape: "cross"},
 };
 export const institutions = {
-  cpb_branch: {label: "Central Pacific Bank branch", color: "#0059b5", shape: "diamond"},
-  cpb_atm: {label: "Central Pacific Bank ATM", color: "#007092", shape: "triangle"},
-  bank: {label: "Other bank", color: "#535b5b", shape: "square"},
-  credit_union: {label: "Credit union", color: "#69397d", shape: "circle"},
+  cpb_branch: {label: "Central Pacific Bank branch", color: "#15191b", shape: "diamond"},
+  cpb_atm: {label: "Central Pacific Bank ATM (zoom in)", color: "#15191b", shape: "ring"},
+  bank: {label: "Other bank", color: "#5d6468", shape: "square"},
+  credit_union: {label: "Credit union", color: "#6b3c7d", shape: "circle"},
 };
-export const needColors = ["#fcf6dd", "#e5edd0", "#b6dcb7", "#86c8a4", "#5aa88f", "#387b71"];
 const asCollection = features => ({type: "FeatureCollection", features});
-// MapLibre's symbol index is bounded per source tile. Dense tracts can put
-// most of the island's dots in one tile at the initial zoom.
-const dotLayers = Array.from({length: 4}, (_, index) => `dots-${index}`);
 export const territoryLabelStyle = {size: 14, weight: 700, color: "#142c25", halo: "#fffdf4", haloWidth: 3};
+const placeStyles = [
+  {size: 15, weight: 700, color: "#2b3532"}, {size: 14, weight: 700, color: "#2b3532"},
+  {size: 13, weight: 600, color: "#36423e"}, {size: 12.5, weight: 600, color: "#3d4a45"},
+  {size: 12, weight: 500, color: "#4a5752"},
+];
+const PLACE_MINZOOMS = [8, 8, 9, 10.5, 12];
+const FONT = 'system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
 function icon(style, size, outline = "#fff") {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 64;
   const ctx = canvas.getContext("2d");
-  const radius = size === "branch" ? 24 : 21;
+  const radius = size === "branch" ? 22 : 19;
   ctx.lineJoin = "round";
   ctx.beginPath();
   if (style.shape === "circle" || style.shape === "ring") {
@@ -56,12 +62,16 @@ function icon(style, size, outline = "#fff") {
     ctx.closePath();
   }
   if (style.shape === "ring" || style.shape === "cross") {
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 15;
+    ctx.stroke();
     ctx.strokeStyle = style.color;
-    ctx.lineWidth = 9;
+    ctx.lineWidth = 8;
     ctx.stroke();
   } else {
+    // A white halo keeps branches readable on every fill (WCAG 1.4.11).
     ctx.strokeStyle = outline;
-    ctx.lineWidth = size === "branch" ? 7 : 4;
+    ctx.lineWidth = size === "branch" ? 10 : 6;
     ctx.stroke();
     ctx.fillStyle = style.color;
     ctx.fill();
@@ -69,35 +79,17 @@ function icon(style, size, outline = "#fff") {
   return ctx.getImageData(0, 0, 64, 64);
 }
 
-function hatching() {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 16;
-  const ctx = canvas.getContext("2d");
-  ctx.strokeStyle = desertStyle.color;
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  for (const offset of [-16, 0, 16]) {
-    ctx.moveTo(offset, 16);
-    ctx.lineTo(offset + 16, 0);
-  }
-  ctx.stroke();
-  return ctx.getImageData(0, 0, 16, 16);
-}
-
-function branchLabel(name, pixelRatio) {
+function textImage(name, {size, weight, color, halo = "#fffdf4", haloWidth = 3}, pixelRatio) {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
-  const {size, weight, color, halo, haloWidth} = territoryLabelStyle;
-  const font = `${weight} ${size}px system-ui`;
+  const font = `${weight} ${size}px ${FONT}`;
   ctx.font = font;
-  ctx.textAlign = "left";
   const {actualBoundingBoxLeft: left, actualBoundingBoxRight: right,
     actualBoundingBoxAscent: ascent, actualBoundingBoxDescent: descent} = ctx.measureText(name);
   canvas.width = Math.ceil((left + right + 2 * haloWidth) * pixelRatio);
   canvas.height = Math.ceil((Math.max(size, ascent + descent) + 2 * haloWidth) * pixelRatio);
   ctx.scale(pixelRatio, pixelRatio);
   ctx.font = font;
-  ctx.textAlign = "left";
   ctx.strokeStyle = halo;
   ctx.lineWidth = 2 * haloWidth;
   ctx.lineJoin = "round";
@@ -109,13 +101,19 @@ function branchLabel(name, pixelRatio) {
   return ctx.getImageData(0, 0, canvas.width, canvas.height);
 }
 
+const reachColor = ["match", ["coalesce", ["feature-state", "status"], "none"],
+  ...Object.entries(reachStyles).flatMap(([key, {color}]) => [key, color]), "rgba(0,0,0,0)"];
+// Fade blocks where few people (of the selected group) live, so large, nearly
+// empty rural blocks don't carry the heaviest ink.
+const densityOpacity = ["interpolate", ["linear"], ["coalesce", ["feature-state", "density"], 0],
+  0, .1, 50, .28, 500, .62, 3000, .86, 10000, .95];
+
 export function makeMap(data, onTract, showError, onScenario = () => {}) {
   const map = new maplibre.Map({
     container: "map",
     style: {version: 8, sources: {}, layers: [{id: "ocean", type: "background", paint: {"background-color": "#d9ecee"}}]},
     bounds: data.summary.bounds,
-    fitBoundsOptions: {padding: 34, duration: 0},
-    attributionControl: {customAttribution: '<a href="https://www.openstreetmap.org/copyright">Routing © OpenStreetMap contributors</a>'},
+    attributionControl: {customAttribution: '<a href="https://www.openstreetmap.org/copyright">Place names, roads and routing © OpenStreetMap contributors</a>'},
     renderWorldCopies: false,
     minZoom: 8,
     maxZoom: 16,
@@ -124,12 +122,12 @@ export function makeMap(data, onTract, showError, onScenario = () => {}) {
   });
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibre.NavigationControl({showCompass: false}), "top-right");
-  map.addControl(new maplibre.ScaleControl({unit: "imperial"}), "bottom-left");
+  map.addControl(new maplibre.ScaleControl({unit: "imperial"}), "bottom-right");
   map.on("error", event => showError(event.error?.message ?? "The map could not load."));
   const hover = new maplibre.Popup({closeButton: false, closeOnClick: false, offset: 10});
   const focus = new maplibre.Popup({closeButton: false, closeOnClick: false, offset: 10});
   let current = null;
-  let territoryData, territoryMode, territoryLabels, labelPixelRatio;
+  let territoryData, territoryMode, territoryLabels, labelPixelRatio, placePixelRatio;
   const labelSizes = new Map();
   const labelImage = branch => `territory-label-${branch}`;
   const territoryFilter = (kind, mode) => ["all", ["==", ["get", "kind"], kind], ["==", ["get", "mode"], mode]];
@@ -140,12 +138,22 @@ export function makeMap(data, onTract, showError, onScenario = () => {}) {
     for (const {properties: {branch, name}} of territoryLabels) {
       if (labelSizes.has(branch)) continue;
       const id = labelImage(branch);
-      const image = branchLabel(name, pixelRatio);
+      const image = textImage(name, territoryLabelStyle, pixelRatio);
       if (map.hasImage(id)) map.removeImage(id);
       map.addImage(id, image, {pixelRatio});
       labelSizes.set(branch, [image.width / pixelRatio, image.height / pixelRatio]);
     }
     labelPixelRatio = pixelRatio;
+  }
+  function refreshPlaceImages() {
+    const pixelRatio = map.getPixelRatio();
+    if (pixelRatio === placePixelRatio) return;
+    for (const {id, properties: {name, rank}} of data.places.features) {
+      const key = `place-${id}`;
+      if (map.hasImage(key)) map.removeImage(key);
+      map.addImage(key, textImage(name, placeStyles[rank], pixelRatio), {pixelRatio});
+    }
+    placePixelRatio = pixelRatio;
   }
   function fitTerritoryLabels() {
     if (!territoryMode) return;
@@ -158,69 +166,94 @@ export function makeMap(data, onTract, showError, onScenario = () => {}) {
   }
   const blank = asCollection([]);
   const saveState = () => { document.body.dataset.mapReady = "true"; };
+  const viewLayers = {
+    reach: ["reach-blocks"],
+    gaps: ["hexes"],
+    need: ["need-blocks"],
+    territory: ["territory", "territory-beyond", "territory-outline", "territory-label"],
+  };
   map.once("load", () => {
-    for (const [key, design] of Object.entries(dotStyles)) map.addImage(`dot-${key}`, icon(design, "dot"), {pixelRatio: 2});
-    for (const [key, design] of optionStyles.entries()) map.addImage(`dot-option-${key}`, icon(design, "dot"), {pixelRatio: 2});
-    for (const [key, design] of Object.entries(institutions)) map.addImage(key, icon(design, "branch"), {pixelRatio: 2});
+    for (const [key, design] of Object.entries(institutions)) map.addImage(key, icon(design, key === "cpb_branch" ? "branch" : "dot"), {pixelRatio: 2});
     for (const [key, design] of Object.entries(scenarioStyles)) map.addImage(`scenario-${key}`, icon(design, "branch"), {pixelRatio: 2});
-    map.addImage("desert-hatch", hatching(), {pixelRatio: 2});
+    refreshPlaceImages();
     map.addSource("tracts", {type: "geojson", data: data.tracts});
-    for (const id of dotLayers) map.addSource(id, {type: "geojson", data: blank});
+    map.addSource("blocks", {type: "geojson", data: data.blockShapes});
+    map.addSource("hexes", {type: "geojson", data: blank});
     map.addSource("deserts", {type: "geojson", data: data.deserts});
-    map.addSource("reach", {type: "geojson", data: blank});
     map.addSource("institutions", {type: "geojson", data: data.institutions});
     map.addSource("territory", {type: "geojson", data: blank});
     map.addSource("scenario-sites", {type: "geojson", data: blank});
-    map.addLayer({id: "land", type: "fill", source: "tracts",
-      paint: {"fill-color": "#faf6e8", "fill-outline-color": "#b3baad"}});
-    map.addLayer({id: "need", type: "fill", source: "tracts", paint: {
-      "fill-color": ["case", ["boolean", ["feature-state", "needUnknown"], false], "#dedbeb",
-        ["match", ["coalesce", ["feature-state", "need"], 0],
-          ...needColors.flatMap((color, index) => [index, color]), needColors[0]]],
-      "fill-opacity": .78,
+    map.addSource("roads", {type: "geojson", data: data.roads});
+    map.addSource("places", {type: "geojson", data: data.places});
+    map.addLayer({id: "land", type: "fill", source: "tracts", paint: {"fill-color": "#faf6e8"}});
+    map.addLayer({id: "reach-blocks", type: "fill", source: "blocks",
+      paint: {"fill-color": reachColor, "fill-opacity": densityOpacity}});
+    map.addLayer({id: "need-blocks", type: "fill", source: "blocks", layout: {visibility: "none"}, paint: {
+      "fill-color": ["case", ["boolean", ["feature-state", "needUnknown"], false], needUnknownColor,
+        ["match", ["coalesce", ["feature-state", "need"], 0], ...needColors.flatMap((color, index) => [index, color]), needColors[0]]],
+      "fill-opacity": densityOpacity,
     }});
     map.addLayer({id: "territory", type: "fill", source: "territory", filter: ["==", ["get", "kind"], "area"],
-      paint: {"fill-color": ["get", "color"], "fill-opacity": .83}});
+      layout: {visibility: "none"}, paint: {"fill-color": territoryStyle.fill, "fill-opacity": .95}});
     map.addLayer({id: "territory-beyond", type: "fill", source: "territory", filter: ["==", ["get", "kind"], "block"],
-      paint: {"fill-color": "#c2c6c5", "fill-opacity": .95}});
+      layout: {visibility: "none"}, paint: {"fill-color": territoryStyle.beyond, "fill-opacity": .95}});
     map.addLayer({id: "territory-outline", type: "line", source: "territory", filter: ["==", ["get", "kind"], "area"],
-      paint: {"line-color": "#4b5f59", "line-width": 1.05}});
-    for (const id of dotLayers) map.addLayer({id, type: "symbol", source: id, layout: {
-      "icon-image": ["concat", "dot-", ["get", "status"]], "icon-overlap": "always",
-      "icon-size": ["interpolate", ["linear"], ["zoom"], 8, .105, 11, .17, 15, .30],
+      layout: {visibility: "none"}, paint: {"line-color": territoryStyle.border, "line-width": 2.4}});
+    map.addLayer({id: "hexes", type: "fill", source: "hexes", layout: {visibility: "none"}, paint: {
+      "fill-color": ["step", ["get", "count"], hexColors[0], ...HEX_BREAKS.slice(1).flatMap((limit, i) => [limit, hexColors[i + 1]])],
+      "fill-opacity": .92, "fill-outline-color": "#fffdf4",
     }});
-    map.addLayer({id: "deserts", type: "fill", source: "deserts",
-      paint: {"fill-pattern": "desert-hatch", "fill-opacity": .78}});
-    map.addLayer({id: "desert-outline", type: "line", source: "deserts",
-      paint: {"line-color": desertStyle.color, "line-width": 1.35}});
-    map.addLayer({id: "reach", type: "line", source: "reach", paint: {
-      "line-color": "#145fd5", "line-width": 1.25, "line-opacity": .55,
+    map.addLayer({id: "tract-lines", type: "line", source: "tracts", minzoom: 11,
+      paint: {"line-color": "#a9b0a3", "line-width": .6, "line-opacity": .7}});
+    map.addLayer({id: "roads-minor", type: "line", source: "roads", minzoom: 10.5, filter: ["==", ["get", "kind"], "minor"],
+      layout: {"line-join": "round", "line-cap": "round"},
+      paint: {"line-color": "#b9ad92", "line-width": ["interpolate", ["linear"], ["zoom"], 10.5, .5, 14, 1.6], "line-opacity": .7}});
+    map.addLayer({id: "roads-major", type: "line", source: "roads", filter: ["==", ["get", "kind"], "major"],
+      layout: {"line-join": "round", "line-cap": "round"},
+      paint: {"line-color": "#a99c7d", "line-width": ["interpolate", ["linear"], ["zoom"], 8, .7, 12, 2, 15, 3.5], "line-opacity": .75}});
+    map.addLayer({id: "desert-outline", type: "line", source: "deserts", layout: {visibility: "none"},
+      paint: {"line-color": desertStyle.color, "line-width": 1.8, "line-dasharray": [3, 2]}});
+    map.addLayer({id: "selected", type: "line", source: "tracts", paint: {
+      "line-color": "#0f1b17", "line-width": ["case", ["boolean", ["feature-state", "selected"], false], 3, 0],
     }});
-    map.addLayer({id: "institutions", type: "symbol", source: "institutions", layout: {
-      "icon-image": ["get", "category"], "icon-overlap": "always", "icon-ignore-placement": true,
-      "icon-size": ["match", ["get", "category"], "cpb_branch", .65, "cpb_atm", .47, .50],
-    }});
+    // MapLibre places symbols from the top layer down, so the biggest places go on top to win
+    // collisions, and Honolulu wins within its layer. Names sit just above their point, so branch
+    // markers (drawn over them, never hiding them) mostly fall below the text.
+    for (const [rank, minzoom] of [...PLACE_MINZOOMS.entries()].reverse()) {
+      map.addLayer({id: `places-${rank}`, type: "symbol", source: "places", minzoom,
+        filter: ["==", ["get", "rank"], rank],
+        layout: {"icon-image": ["concat", "place-", ["to-string", ["id"]]], "icon-overlap": "never",
+          "icon-anchor": "bottom", "icon-offset": [0, -4], "icon-padding": 3,
+          "symbol-sort-key": ["case", ["==", ["get", "name"], "Honolulu"], 0, 1]}});
+    }
+    map.addLayer({id: "atms", type: "symbol", source: "institutions", minzoom: 12,
+      filter: ["==", ["get", "category"], "cpb_atm"],
+      layout: {"icon-image": "cpb_atm", "icon-overlap": "always", "icon-ignore-placement": true, "icon-size": .38}});
+    map.addLayer({id: "institutions", type: "symbol", source: "institutions",
+      filter: ["in", ["get", "category"], ["literal", ["cpb_branch"]]], layout: {
+        "icon-image": ["get", "category"], "icon-overlap": "always", "icon-ignore-placement": true,
+        "icon-size": ["interpolate", ["linear"], ["zoom"],
+          8, ["match", ["get", "category"], "cpb_branch", .5, .36], 12, ["match", ["get", "category"], "cpb_branch", .72, .44]],
+        "symbol-sort-key": ["match", ["get", "category"], "cpb_branch", 2, 1],
+      }});
     map.addLayer({id: "territory-label", type: "symbol", source: "territory", filter: ["==", ["get", "kind"], "label"],
-      layout: {"icon-image": ["concat", "territory-label-", ["get", "branch"]], "icon-overlap": "never"}});
+      layout: {"icon-image": ["concat", "territory-label-", ["get", "branch"]], "icon-overlap": "never", visibility: "none"}});
     map.addLayer({id: "scenario-sites", type: "symbol", source: "scenario-sites", layout: {
       "icon-image": ["concat", "scenario-", ["get", "kind"]], "icon-overlap": "always",
       "icon-size": ["case", ["boolean", ["get", "selected"], false], .94, .48],
       "symbol-sort-key": ["case", ["boolean", ["get", "selected"], false], 1, 0],
     }});
-    map.addLayer({id: "selected", type: "line", source: "tracts", paint: {
-      "line-color": "#163228", "line-width": ["case", ["boolean", ["feature-state", "selected"], false], 2.5, 0],
-    }});
     map.on("click", event => {
       const site = map.queryRenderedFeatures(event.point, {layers: ["scenario-sites"]})[0];
       if (site && onScenario(site.properties.site)) return;
       const land = map.queryRenderedFeatures(event.point, {layers: ["land"]})[0];
-      onTract(land?.id ?? "");
+      onTract(land?.id ?? "", event.lngLat);
     });
     map.on("mouseenter", "land", () => { map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", "land", () => { map.getCanvas().style.cursor = ""; });
-    const hoverLayers = ["scenario-sites", "institutions", "territory"];
+    const hoverLayers = ["scenario-sites", "institutions", "atms", "hexes", "territory"];
     map.on("mousemove", event => {
-      const features = map.queryRenderedFeatures(event.point, {layers: hoverLayers});
+      const features = map.queryRenderedFeatures(event.point, {layers: hoverLayers.filter(id => map.getLayoutProperty(id, "visibility") !== "none")});
       const feature = hoverLayers.reduce((match, id) => match ?? features.find(item => item.layer.id === id), undefined);
       if (!feature) {
         hover.remove();
@@ -228,17 +261,13 @@ export function makeMap(data, onTract, showError, onScenario = () => {}) {
       }
       const container = document.createElement("div");
       const title = document.createElement("strong");
-      title.textContent = feature.properties.name;
+      title.textContent = feature.properties.name ?? feature.properties.label;
       container.append(title);
-      if (feature.properties.address) {
-        const address = document.createElement("div");
-        address.textContent = feature.properties.address;
-        container.append(address);
-      }
-      if (feature.properties.source) {
-        const source = document.createElement("small");
-        source.textContent = feature.properties.source;
-        container.append(source);
+      for (const key of ["address", "source"]) {
+        if (!feature.properties[key]) continue;
+        const line = document.createElement(key === "source" ? "small" : "div");
+        line.textContent = feature.properties[key];
+        container.append(line);
       }
       const where = feature.geometry.type === "Point" ? feature.geometry.coordinates : event.lngLat;
       hover.setLngLat(where).setDOMContent(container).addTo(map);
@@ -247,39 +276,35 @@ export function makeMap(data, onTract, showError, onScenario = () => {}) {
     map.on("zoomend", fitTerritoryLabels);
     map.on("resize", () => {
       refreshTerritoryLabelImages();
+      refreshPlaceImages();
       fitTerritoryLabels();
     });
     saveState();
   });
+  const setState = (id, values) => map.setFeatureState({source: "blocks", id}, values);
   return {
     map,
-    showDots(key, mode, network, minute, options) {
-      const dots = data.dots.groups[key] ?? [];
-      const batches = dotLayers.map(() => []);
-      for (const [index, [lon, lat, id]] of dots.entries()) {
-        const block = data.blocks.rows[data.dots.block_ids[id]];
-        const value = options ? optionsForBlock(block, data.blocks, mode, network, minute) : null;
-        const status = options ? (value == null ? "unknown" : `option-${value}`) :
-          dotStatus(block, data.blocks.routes, mode, network, minute);
-        batches[index % dotLayers.length].push({
-          type: "Feature", geometry: {type: "Point", coordinates: [lon, lat]},
-          properties: {status},
-        });
+    setView(view, gaps) {
+      const active = new Set(view === "reach" ? viewLayers[gaps ? "gaps" : "reach"] : viewLayers[view]);
+      for (const ids of Object.values(viewLayers)) {
+        for (const id of ids) map.setLayoutProperty(id, "visibility", active.has(id) ? "visible" : "none");
       }
-      dotLayers.forEach((id, index) => map.getSource(id).setData(asCollection(batches[index])));
+      if (view !== "territory") focus.remove();
     },
-    showNeed(enabled) {
-      for (const {id, properties} of data.tracts.features) {
-        const score = needScore(properties.need_flags, enabled);
-        map.setFeatureState({source: "tracts", id}, {need: score.flagged, needUnknown: score.unknown > 0});
+    showReach(statuses, densities) {
+      for (let i = 0; i < statuses.length; i++) setState(i, {status: statuses[i], density: densities[i]});
+    },
+    showDensity(densities) {
+      for (let i = 0; i < densities.length; i++) setState(i, {density: densities[i]});
+    },
+    showNeed(blockTracts, scores) {
+      for (let i = 0; i < blockTracts.length; i++) {
+        const score = scores.get(blockTracts[i]);
+        setState(i, {need: score?.level ?? 0, needUnknown: score?.unknown ?? false});
       }
     },
-    showReach(geojson, mode, minute) {
-      const cutoff = reachMinute(data.summary.reach_minutes, minute);
-      const cases = new Set(data.summary.reach_cases.flatMap(([, caseMode, minutes], i) =>
-        caseMode === mode && minutes === cutoff ? [i] : []));
-      map.getSource("reach").setData(asCollection(geojson.features.filter(feature =>
-        data.summary.reach_memberships[feature.properties.membership].some(value => cases.has(value)))));
+    showHexes(features) {
+      map.getSource("hexes").setData(asCollection(features));
     },
     showTerritory(geojson, mode, minute) {
       if (territoryData !== geojson) {
@@ -312,18 +337,10 @@ export function makeMap(data, onTract, showError, onScenario = () => {}) {
           site: site.id, selected: site.id === selected},
       }))));
     },
-    showLayers(layers, categories) {
-      for (const [layer, enabled] of Object.entries(layers)) {
-        if (layer === "options" || layer === "territory") continue;
-        for (const id of layer === "people" ? dotLayers : [layer]) {
-          map.setLayoutProperty(id, "visibility", (enabled || (layer === "people" && layers.options)) ? "visible" : "none");
-        }
-      }
-      for (const id of ["territory", "territory-beyond", "territory-outline", "territory-label"]) {
-        map.setLayoutProperty(id, "visibility", layers.territory ? "visible" : "none");
-      }
-      map.setLayoutProperty("desert-outline", "visibility", layers.deserts ? "visible" : "none");
-      map.setFilter("institutions", ["in", ["get", "category"], ["literal", categories]]);
+    showOverlays({others, deserts}) {
+      map.setLayoutProperty("desert-outline", "visibility", deserts ? "visible" : "none");
+      map.setFilter("institutions", ["in", ["get", "category"],
+        ["literal", others ? ["cpb_branch", "bank", "credit_union"] : ["cpb_branch"]]]);
     },
     selectTract(id) {
       if (current) map.removeFeatureState({source: "tracts", id: current}, "selected");

@@ -311,6 +311,12 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
       chooseSite(active, id);
       return true;
     },
+    cancelPicking() {
+      if (!picking) return;
+      highlight(active, false);
+      notice.textContent = "Choosing on the map was cancelled.";
+      active?.mapButton.focus();
+    },
     update() { for (const scenario of scenarios) render(scenario); },
   };
 }
