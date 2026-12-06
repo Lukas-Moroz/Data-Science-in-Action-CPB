@@ -1,4 +1,4 @@
-import {computeScenario, decodeSite, SCENARIO_MODES, scenarioMapSites, scenarioSiteName} from "./whatif-model.mjs";
+import {computeScenario, decodeSite, nearestSite, SCENARIO_MODES, scenarioMapSites, scenarioSiteName} from "./whatif-model.mjs";
 
 const number = new Intl.NumberFormat("en-US", {maximumFractionDigits: 0});
 const decimal = new Intl.NumberFormat("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -75,6 +75,14 @@ function sortableTable(caption, columns, rows, sort) {
   return container;
 }
 
+// Pins farther than this from every modeled site are refused; past PIN_ROUGH_KM results are flagged as rough.
+const PIN_LIMIT_KM = 3;
+const PIN_ROUGH_KM = 1;
+const distanceText = km => {
+  const miles = km / 1.609344;
+  return miles < .1 ? `about ${Math.max(50, Math.round(miles * 5280 / 50) * 50)} feet` : `${miles.toFixed(1)} miles`;
+};
+
 const lowReliability = (pair, data) => pair[0] != null && pair[1] != null &&
   pair[1] > data.relative_error_limit * data.moe_z * Math.abs(pair[0]);
 
@@ -96,8 +104,29 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
     active = scenario;
     picking = chooseOnMap;
     active?.mapButton.setAttribute("aria-pressed", String(picking));
-    onMarkers(scenarioMapSites(scenario ? sites(scenario) : [], scenario?.site, picking),
-      scenario?.action, scenario?.site, picking);
+    // Adding drops a pin anywhere, so the cloud of modeled sites stays hidden while picking.
+    const pinning = picking && scenario?.action === "add";
+    onMarkers(pinning ? [] : scenarioMapSites(scenario ? sites(scenario) : [], scenario?.site, picking),
+      scenario?.action, scenario?.site, picking, scenario?.pin?.coordinates ?? null);
+  }
+
+  function labelControls(scenario) {
+    const adding = scenario.action === "add";
+    scenario.mapButton.textContent = adding ? "Drop a pin on the map" : "Choose on map";
+    scenario.siteLabel.firstChild.textContent = adding ? "Or choose a modeled site from the list" : "Branch to remove";
+  }
+
+  function placePin(scenario, coordinates) {
+    if (!scenario || scenario.action !== "add") return false;
+    const match = nearestSite(sites(scenario), coordinates);
+    if (!match || match.km > PIN_LIMIT_KM) {
+      notice.textContent = "That spot is too far from any modeled site. Drop the pin nearer a road or town.";
+      return true;
+    }
+    scenario.pin = {coordinates, km: match.km, place: placeNear(coordinates)};
+    chooseSite(scenario, match.site.id, true);
+    notice.textContent = `Pin dropped${scenario.pin.place ? ` near ${scenario.pin.place}` : ""}. Drag it to try another spot.`;
+    return true;
   }
 
   function fillSites(scenario) {
@@ -213,7 +242,11 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
       const travel = {drive: "drive", walk: "walk", bus: "bus or walk trip"}[selectedMode];
       const change = adding ? "gain access to their first branch" : "have no bank or credit union branch left within reach";
       const claim = `Within a ${current.minutes}-minute ${travel}, an estimated ${number.format(affected[0])} Oʻahu residents would ${action} CPB access, and ${number.format(no_branch[0])} would ${change}.`;
-      scenario.result.replaceChildren(node("h4", siteTitle(site)), node("p", claim, "scenario-claim"),
+      const pin = scenario.pin;
+      const heading = pin ? `New branch at the pin${pin.place ? `, near ${pin.place}` : ""}` : siteTitle(site);
+      const match = pin ? [node("p", `Travel times come from the nearest modeled site, ${distanceText(pin.km)} from the pin: ${siteTitle(site)}.${
+        pin.km > PIN_ROUGH_KM ? " That is far from the pin, so treat these results as rough." : ""}`, "muted")] : [];
+      scenario.result.replaceChildren(node("h4", heading), ...match, node("p", claim, "scenario-claim"),
         node("p", `Routes are unknown for ${formatted(route_unknown)} residents island-wide. The ± figures give survey margins of error.`, "muted"),
         headlines, ...answers.map(({mode, minutes, result}) => renderMode(scenario, mode, minutes, result, population)));
       if (!picking) notice.textContent = "Scenario results updated.";
@@ -222,8 +255,9 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
     }
   }
 
-  function chooseSite(scenario, id) {
+  function chooseSite(scenario, id, keepPin = false) {
     if (!scenario || (id && !sites(scenario).some(item => item.id === id))) return;
+    if (!keepPin) scenario.pin = null;
     scenario.select.value = id;
     scenario.site = id;
     highlight(scenario);
@@ -238,7 +272,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
     if (scenarios.length >= sources.index.scenario_limit) return;
     const card = node("article", null, "scenario-card");
     const action = node("select"), select = node("select");
-    const scenario = {card, select, action: "add", site: "", request: 0,
+    const scenario = {card, select, action: "add", site: "", pin: null, request: 0,
       sorts: {}, cache: new Map(), expanded: new Set()};
     for (const [value, label] of [["add", "Add a branch"], ["remove", "Remove a branch"]]) {
       const option = node("option", label);
@@ -251,11 +285,12 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
       return wrapper;
     };
     const actions = node("div", null, "scenario-actions");
-    scenario.mapButton = button("Choose on map", () => {
+    scenario.mapButton = button("Drop a pin on the map", () => {
       const selecting = active !== scenario || !picking;
       highlight(scenario, selecting);
       if (selecting) document.getElementById("access-map").scrollIntoView();
-      notice.textContent = selecting ? "Select a highlighted marker to set this scenario’s site." : "";
+      notice.textContent = !selecting ? "" : scenario.action === "add"
+        ? "Click the map where the new branch would go." : "Select a highlighted branch to close.";
     });
     scenario.mapButton.setAttribute("aria-pressed", "false");
     scenario.mapButton.setAttribute("aria-controls", "map");
@@ -272,12 +307,13 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
     action.addEventListener("change", () => {
       scenario.action = action.value;
       scenario.site = "";
+      labelControls(scenario);
       fillSites(scenario);
       chooseSite(scenario, "");
     });
     select.addEventListener("change", () => chooseSite(scenario, select.value));
-    card.append(node("h3", "Branch scenario"), field("Action", action), field("Site or branch", select),
-      actions, scenario.result);
+    scenario.siteLabel = field("Or choose a modeled site from the list", select);
+    card.append(node("h3", "Branch scenario"), field("Action", action), actions, scenario.siteLabel, scenario.result);
     scenarios.push(scenario);
     grid.append(card);
     startButton.textContent = "Add another scenario";
@@ -310,8 +346,13 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
   });
 
   return {
+    dropPin(coordinates) {
+      if (!picking || active?.action !== "add") return false;
+      return placePin(active, coordinates);
+    },
+    movePin(coordinates) { placePin(active, coordinates); },
     chooseOnMap(id) {
-      if (!picking) return false;
+      if (!picking || active?.action === "add") return false;
       chooseSite(active, id);
       return true;
     },

@@ -1,7 +1,7 @@
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {computeScenario, decodeSite, optionsForBlock, SCENARIO_MODES, scenarioMapSites, scenarioSiteName, scenarioSiteTitle,
+import {computeScenario, decodeSite, nearestSite, optionsForBlock, SCENARIO_MODES, scenarioMapSites, scenarioSiteName, scenarioSiteTitle,
   territoryId, territoryLabelFits} from "../whatif-model.mjs";
 import {territoryLabelStyle} from "../map.mjs";
 
@@ -79,6 +79,18 @@ test("site names lead exploratory points with a place and keep the source title 
   assert.equal(scenarioSiteName(point, "Hawaiʻi Kai"), `Near Hawaiʻi Kai · ${point.name}`);
   assert.equal(scenarioSiteName(site, "Waiʻanae"), "Existing bank site · 86-020 Farrington Hwy · Waiʻanae");
   assert.equal(scenarioSiteName(site, null), scenarioSiteTitle(site));
+});
+
+test("a dropped pin matches the closest modeled site and reports the distance", () => {
+  const site = index.additions[42];
+  const exact = nearestSite(index.additions, site.coordinates);
+  assert.equal(exact.site.id, site.id);
+  assert.ok(exact.km < 1e-9);
+  // About 0.01° of latitude north of the site is about 1.1 km.
+  const [lng, lat] = site.coordinates;
+  const moved = nearestSite([site], [lng, lat + .01]);
+  assert.ok(Math.abs(moved.km - 1.113) < .01, moved.km);
+  assert.equal(nearestSite([], [lng, lat]), null);
 });
 
 test("scenario modes default to drive, walk, bus", () => {

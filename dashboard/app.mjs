@@ -606,7 +606,7 @@ function updateLegend() {
     const entries = action === "remove" ? [legendItem(picking ? "Selectable branch closure" : "Selected closure", scenarioStyles.remove)]
       : picking ? [legendItem("Existing financial-service site", scenarioStyles.existing_site),
         legendItem("Exploratory point", scenarioStyles.exploratory)]
-      : [legendItem("Selected site", scenarioStyles[sites[0].type])];
+      : [legendItem(scenarioMarkers.pin ? "Modeled site used for the pin" : "Selected site", scenarioStyles[sites[0].type])];
     row("Scenario sites", entries);
   }
 }
@@ -944,8 +944,9 @@ function renderMap() {
       lastOverlays = overlayKey;
     }
     if (lastMarkers !== scenarioMarkers) {
-      const {sites, action, selected} = scenarioMarkers;
+      const {sites, action, selected, pin} = scenarioMarkers;
       mapView.showScenarioSites(sites, action, selected, nearestPlace);
+      mapView.showPin(pin, coordinates => whatif?.movePin(coordinates));
       lastMarkers = scenarioMarkers;
     }
     const territoryKey = `${state.mode}/${time()}`;
@@ -1052,9 +1053,12 @@ async function start() {
     fillExplainer($("scenario-explainer"), explanations.whatif);
     whatif = createWhatifPanel({blocks: blockData, summary, fetchData: load, readTimes: () => ({times: state.times, mode: state.mode}),
       placeNear: nearestPlace,
-      onMarkers(sites, action, selected, picking) {
-        scenarioMarkers = {sites, action, selected, picking};
+      onMarkers(sites, action, selected, picking, pin) {
+        scenarioMarkers = {sites, action, selected, picking, pin};
         $("pick-banner").hidden = !picking;
+        $("pick-banner").querySelector("span").textContent = action === "add"
+          ? "Click the map where the new branch would go." : "Select a highlighted branch on the map.";
+        $("map").classList.toggle("pinning", picking && action === "add");
         if (picking) $("access-map").scrollIntoView({block: "start"});
         updateLegend();
         renderMap();
@@ -1078,7 +1082,7 @@ async function start() {
       lastPick = {id: String(id), at};
       selectTract(String(id) === state.tract ? "" : id);
       if (state.tract) revealPoint(lngLat);
-    }, showMapError, id => whatif?.chooseOnMap(id));
+    }, showMapError, id => whatif?.chooseOnMap(id), coordinates => whatif?.dropPin(coordinates) ?? false);
     mapView.map.once("load", () => {
       mapReady = true;
       restoreCamera();

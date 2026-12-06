@@ -108,7 +108,7 @@ const reachColor = ["match", ["coalesce", ["feature-state", "status"], "none"],
 const densityOpacity = ["interpolate", ["linear"], ["coalesce", ["feature-state", "density"], 0],
   0, .1, 50, .28, 500, .62, 3000, .86, 10000, .95];
 
-export function makeMap(data, onTract, showError, onScenario = () => {}) {
+export function makeMap(data, onTract, showError, onScenario = () => {}, onPin = () => false) {
   const map = new maplibre.Map({
     container: "map",
     style: {version: 8, sources: {}, layers: [{id: "ocean", type: "background", paint: {"background-color": "#d9ecee"}}]},
@@ -128,7 +128,7 @@ export function makeMap(data, onTract, showError, onScenario = () => {}) {
   map.on("error", event => showError(event.error?.message ?? "The map could not load."));
   const hover = new maplibre.Popup({closeButton: false, closeOnClick: false, offset: 10});
   const focus = new maplibre.Popup({closeButton: false, closeOnClick: false, offset: 10});
-  let current = null;
+  let current = null, pin = null, pinMove = null;
   let territoryData, territoryMode, territoryLabels, labelPixelRatio, placePixelRatio;
   const labelSizes = new Map();
   const labelImage = branch => `territory-label-${branch}`;
@@ -248,6 +248,7 @@ export function makeMap(data, onTract, showError, onScenario = () => {}) {
     map.on("click", event => {
       const site = map.queryRenderedFeatures(event.point, {layers: ["scenario-sites"]})[0];
       if (site && onScenario(site.properties.site)) return;
+      if (onPin([event.lngLat.lng, event.lngLat.lat])) return;
       const land = map.queryRenderedFeatures(event.point, {layers: ["land"]})[0];
       onTract(land?.id ?? "", event.lngLat);
     });
@@ -338,6 +339,26 @@ export function makeMap(data, onTract, showError, onScenario = () => {}) {
         properties: {kind: action === "remove" ? "remove" : site.type, name: scenarioSiteName(site, placeNear(site.coordinates)),
           site: site.id, selected: site.id === selected},
       }))));
+    },
+    // A draggable pin for a proposed branch; dragging it calls onMove with the new coordinates.
+    showPin(coordinates, onMove) {
+      if (!coordinates) {
+        pin?.remove();
+        pin = null;
+        return;
+      }
+      if (!pin) {
+        const element = document.createElement("div");
+        element.className = "branch-pin";
+        element.setAttribute("aria-label", "Proposed branch pin. Drag to move it.");
+        element.innerHTML = '<svg viewBox="0 0 28 40" width="28" height="40" aria-hidden="true"><path d="M14 1C7 1 1.5 6.5 1.5 13.5 1.5 23 14 39 14 39s12.5-16 12.5-25.5C26.5 6.5 21 1 14 1z" fill="#1f2b29" stroke="#fff" stroke-width="2"/><circle cx="14" cy="13.5" r="4.5" fill="#fff"/></svg>';
+        pin = new maplibre.Marker({element, anchor: "bottom", draggable: true}).setLngLat(coordinates).addTo(map);
+        pin.on("dragend", () => {
+          const {lng, lat} = pin.getLngLat();
+          pinMove?.([lng, lat]);
+        });
+      } else pin.setLngLat(coordinates);
+      pinMove = onMove;
     },
     showOverlays({others, deserts}) {
       map.setLayoutProperty("desert-outline", "visibility", deserts ? "visible" : "none");

@@ -13,6 +13,19 @@ export function scenarioSiteName(site, place) {
   return site.type === "exploratory" ? `Near ${place} · ${site.name}` : `${scenarioSiteTitle(site)} · ${place}`;
 }
 
+// The modeled site nearest a dropped pin, with its distance in kilometers. Results for a pin come
+// from this site's precomputed travel times, so the distance tells the reader how close the match is.
+export function nearestSite(sites, [lng, lat]) {
+  const scale = Math.cos(lat * Math.PI / 180);
+  let best = null, squared = Infinity;
+  for (const site of sites) {
+    const [x, y] = site.coordinates;
+    const d = ((x - lng) * scale) ** 2 + (y - lat) ** 2;
+    if (d < squared) [best, squared] = [site, d];
+  }
+  return best && {site: best, km: Math.sqrt(squared) * 111.32};
+}
+
 export function scenarioMapSites(sites, selected, picking) {
   return picking ? sites : sites.filter(site => site.id === selected);
 }
