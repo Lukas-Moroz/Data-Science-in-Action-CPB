@@ -86,11 +86,12 @@ const distanceText = km => {
 const lowReliability = (pair, data) => pair[0] != null && pair[1] != null &&
   pair[1] > data.relative_error_limit * data.moe_z * Math.abs(pair[0]);
 
-export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTimes, placeNear = () => null}) {
+export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPickError, readTimes, placeNear = () => null}) {
   const siteTitle = site => scenarioSiteName(site, placeNear(site.coordinates));
   const grid = document.getElementById("scenario-grid");
   const startButton = document.getElementById("scenario-add");
   const notice = document.getElementById("scenario-status");
+  const resetButton = document.getElementById("scenario-reset");
   const scenarios = [];
   const binary = new Map();
   let sources, active, picking = false;
@@ -107,7 +108,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
     // Adding drops a pin anywhere, so the cloud of modeled sites stays hidden while picking.
     const pinning = picking && scenario?.action === "add";
     onMarkers(pinning ? [] : scenarioMapSites(scenario ? sites(scenario) : [], scenario?.site, picking),
-      scenario?.action, scenario?.site, picking, scenario?.pin?.coordinates ?? null);
+      scenario?.action, scenario?.site, picking, scenario?.pin?.coordinates ?? null, !!scenario?.fromMap);
   }
 
   function labelControls(scenario) {
@@ -120,9 +121,12 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
     if (!scenario || scenario.action !== "add") return false;
     const match = nearestSite(sites(scenario), coordinates);
     if (!match || match.km > PIN_LIMIT_KM) {
-      notice.textContent = "That spot is too far from any modeled site. Drop the pin nearer a road or town.";
-      return true;
+      const message = "That spot is too far from any modeled site. Try nearer a road or town.";
+      notice.textContent = message;
+      onPickError(message);
+      return false;
     }
+    scenario.fromMap = true;
     scenario.pin = {coordinates, km: match.km, place: placeNear(coordinates)};
     chooseSite(scenario, match.site.id, true);
     notice.textContent = `Pin dropped${scenario.pin.place ? ` near ${scenario.pin.place}` : ""}. Drag it to try another spot.`;
@@ -299,29 +303,47 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
       card.remove();
       if (active === scenario) highlight(scenarios.findLast(item => item.site));
       startButton.disabled = false;
+      resetButton.hidden = !scenarios.length;
       startButton.textContent = scenarios.length ? "Add another scenario" : "Start a scenario";
       startButton.focus();
       notice.textContent = "Scenario discarded.";
     }));
     scenario.result = node("div", null, "scenario-result");
+    scenario.result.tabIndex = -1;
     action.addEventListener("change", () => {
       scenario.action = action.value;
       scenario.site = "";
+      scenario.fromMap = false;
       labelControls(scenario);
       fillSites(scenario);
       chooseSite(scenario, "");
     });
-    select.addEventListener("change", () => chooseSite(scenario, select.value));
+    select.addEventListener("change", () => {
+      scenario.fromMap = false;
+      chooseSite(scenario, select.value);
+    });
     scenario.siteLabel = field("Or choose a modeled site from the list", select);
     card.append(node("h3", "Branch scenario"), field("Action", action), actions, scenario.siteLabel, scenario.result);
     scenarios.push(scenario);
     grid.append(card);
+    resetButton.hidden = false;
     startButton.textContent = "Add another scenario";
     fillSites(scenario);
     highlight(active);
     startButton.disabled = scenarios.length >= sources.index.scenario_limit;
     action.focus();
   }
+
+  resetButton.addEventListener("click", () => {
+    scenarios.length = 0;
+    grid.replaceChildren();
+    highlight(null);
+    resetButton.hidden = true;
+    startButton.disabled = false;
+    startButton.textContent = "Start a scenario";
+    notice.textContent = "All scenarios cleared.";
+    startButton.focus();
+  });
 
   startButton.addEventListener("click", async () => {
     if (!sources) {
@@ -348,20 +370,24 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
   return {
     dropPin(coordinates) {
       if (!picking || active?.action !== "add") return false;
-      return placePin(active, coordinates);
+      placePin(active, coordinates);
+      return true;
     },
-    movePin(coordinates) { placePin(active, coordinates); },
+    movePin(coordinates) { return placePin(active, coordinates); },
     chooseOnMap(id) {
       if (!picking || active?.action === "add") return false;
+      active.fromMap = true;
       chooseSite(active, id);
       return true;
     },
-    cancelPicking() {
+    cancelPicking(focus = "button") {
       if (!picking) return;
       highlight(active, false);
       notice.textContent = "Choosing on the map was cancelled.";
-      active?.mapButton.focus();
+      if (focus === "list") active?.select.focus();
+      if (focus === "button") active?.mapButton.focus();
     },
+    showResults() { active?.result.focus(); },
     update() { for (const scenario of scenarios) render(scenario); },
   };
 }

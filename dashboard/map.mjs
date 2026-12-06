@@ -128,7 +128,7 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
   map.on("error", event => showError(event.error?.message ?? "The map could not load."));
   const hover = new maplibre.Popup({closeButton: false, closeOnClick: false, offset: 10});
   const focus = new maplibre.Popup({closeButton: false, closeOnClick: false, offset: 10});
-  let current = null, pin = null, pinMove = null;
+  let current = null, pin = null, pinMove = null, pinPosition = null;
   let territoryData, territoryMode, territoryLabels, labelPixelRatio, placePixelRatio;
   const labelSizes = new Map();
   const labelImage = branch => `territory-label-${branch}`;
@@ -350,15 +350,27 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
       if (!pin) {
         const element = document.createElement("div");
         element.className = "branch-pin";
-        element.setAttribute("aria-label", "Proposed branch pin. Drag to move it.");
+        element.tabIndex = 0;
+        element.setAttribute("role", "group");
+        element.setAttribute("aria-label", "Proposed branch pin. Drag or use the arrow keys to move it.");
+        element.addEventListener("keydown", event => {
+          const nudge = {ArrowUp: [0, -12], ArrowDown: [0, 12], ArrowLeft: [-12, 0], ArrowRight: [12, 0]}[event.key];
+          if (!nudge) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const pixel = map.project(pinPosition);
+          const {lng, lat} = map.unproject([pixel.x + nudge[0], pixel.y + nudge[1]]);
+          if (pinMove?.([lng, lat])) pin.setLngLat([lng, lat]);
+        });
         element.innerHTML = '<svg viewBox="0 0 28 40" width="28" height="40" aria-hidden="true"><path d="M14 1C7 1 1.5 6.5 1.5 13.5 1.5 23 14 39 14 39s12.5-16 12.5-25.5C26.5 6.5 21 1 14 1z" fill="#1f2b29" stroke="#fff" stroke-width="2"/><circle cx="14" cy="13.5" r="4.5" fill="#fff"/></svg>';
         pin = new maplibre.Marker({element, anchor: "bottom", draggable: true}).setLngLat(coordinates).addTo(map);
         pin.on("dragend", () => {
           const {lng, lat} = pin.getLngLat();
-          pinMove?.([lng, lat]);
+          if (!pinMove?.([lng, lat])) pin.setLngLat(pinPosition);
         });
       } else pin.setLngLat(coordinates);
       pinMove = onMove;
+      pinPosition = coordinates;
     },
     showOverlays({others, deserts}) {
       map.setLayoutProperty("desert-outline", "visibility", deserts ? "visible" : "none");

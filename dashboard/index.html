@@ -27,6 +27,7 @@
           <input id="place-search" type="search" placeholder="e.g. Kalihi or McCully" autocomplete="off" aria-controls="place-matches">
           <div id="place-matches"></div>
         </div>
+        <button type="button" class="tool" id="toggle-filters" aria-controls="filters" aria-expanded="false">Map filters</button>
         <form id="filters">
           <fieldset>
             <legend>What do you want to see?</legend>
@@ -42,7 +43,9 @@
           </fieldset>
           <label class="field">Branches that count<select id="network"></select></label>
           <label class="field">People<select id="group"></select></label>
-          <fieldset class="section-rule"><legend>Also show</legend><div id="overlay-options" class="check-grid"></div></fieldset>
+          <fieldset class="section-rule"><legend>Also show</legend><div id="overlay-options" class="check-grid"></div>
+            <p class="standard-note" id="others-note" hidden>Other bank and credit union markers stay visible because these branches count toward reach.</p>
+          </fieldset>
           <details class="tract-pick"><summary>Pick a census tract from a list</summary>
             <label class="field">Census tract<select id="tract"></select></label>
           </details>
@@ -53,32 +56,44 @@
         <div class="map-shell">
           <div class="map-key"><div><strong id="map-view-context"></strong> <span id="visible-layers"></span></div>
             <div class="map-tools">
-              <button type="button" class="tool" id="reset-map">Reset map</button>
+              <button type="button" class="tool" id="reset-map">Reset map view</button>
               <button type="button" class="tool" id="about-map" aria-controls="drawer" aria-expanded="false">About this map</button>
             </div>
           </div>
-          <div class="map-frame">
-          <div id="map" aria-label="Map of branch access on Oʻahu. Use Find a place, or the census tract list, to select a place without the map."></div>
-          <div class="map-overlays" id="map-overlays">
-            <div class="claim-card" aria-live="polite">
-              <p id="gap-claim"><strong id="claim-number"></strong> <span id="claim-text"></span></p>
-              <p id="claim-detail" class="claim-detail"></p>
-            </div>
-            <details class="legend-box" open><summary>Legend</summary><div class="legend" id="legend" aria-label="Map legend"></div></details>
+          <div class="claim-card" aria-live="polite">
+            <p id="gap-claim"><strong id="claim-number"></strong> <span id="claim-text"></span></p>
+            <p id="claim-detail" class="claim-detail"></p>
           </div>
-          <aside class="drawer" id="drawer" hidden aria-label="Place and map details">
-            <button type="button" class="tool close" id="close-drawer" aria-label="Close details">Close ✕</button>
-            <section class="place" id="place-panel" aria-labelledby="place-heading" hidden>
-              <h2 id="place-heading">Place card</h2>
-              <div id="place-content" aria-live="polite"></div>
-            </section>
-            <section class="about" id="about-panel" aria-labelledby="about-heading" hidden>
-              <h2 id="about-heading">About this map</h2>
-              <div id="explanation"></div>
-            </section>
-          </aside>
-          <div class="pick-banner" id="pick-banner" hidden role="status"><span>Select a highlighted site on the map.</span><button type="button" class="tool" id="cancel-pick">Cancel</button></div>
-          <div id="map-message" hidden></div>
+          <div class="pick-banner" id="pick-banner" hidden>
+            <span role="status">Select a highlighted site on the map.</span>
+            <button type="button" class="tool" id="drop-center">Place pin at map center</button>
+            <button type="button" class="tool" id="pick-list">Choose from site list</button>
+            <button type="button" class="tool" id="cancel-pick">Cancel (Esc)</button>
+            <button type="button" class="tool" id="jump-results" hidden>View scenario results</button>
+          </div>
+          <div class="map-frame">
+            <div class="map-stage">
+              <div id="map" aria-label="Map of branch access on Oʻahu. Use Find a place, or the census tract list, to select a place without the map."></div>
+              <div id="pin-center" hidden aria-hidden="true">+</div>
+              <div id="map-message" hidden></div>
+              <details class="legend-box" open><summary>Legend</summary><div class="legend" id="legend" aria-label="Map legend"></div></details>
+            </div>
+            <aside class="drawer" id="drawer" hidden aria-label="Place and map details">
+              <section class="place" id="place-panel" aria-labelledby="place-heading" hidden>
+                <div class="drawer-heading">
+                  <h2 id="place-heading" tabindex="-1">Place card</h2>
+                  <button type="button" class="tool" id="close-place">Clear selection</button>
+                </div>
+                <div id="place-content" aria-live="polite"></div>
+              </section>
+              <section class="about" id="about-panel" aria-labelledby="about-heading" hidden>
+                <div class="drawer-heading">
+                  <h2 id="about-heading" tabindex="-1">About this map</h2>
+                  <button type="button" class="tool" id="close-drawer">Close About</button>
+                </div>
+                <div id="explanation"></div>
+              </section>
+            </aside>
           </div>
         </div>
         <p class="map-footnote" id="map-footnote"></p>
@@ -90,14 +105,14 @@
           <input id="map-url" aria-label="Map link to copy" readonly hidden>
         </div>
         <div class="map-table panel" id="map-table" hidden>
-          <section aria-labelledby="rank-title">
+          <label class="field">Layer in table<select id="table-layer"></select></label>
+          <section id="rank-panel" aria-labelledby="rank-title">
             <h3 id="rank-title">Top 10 census tracts outside branch reach</h3>
             <p id="rank-context"></p>
             <label class="field">Rank by<select id="rank-measure"><option value="count">Number of people beyond reach</option><option value="share">Share of the tract’s people beyond reach</option></select></label>
             <div class="table-scroll" id="rank-results" tabindex="0" aria-label="Ranked tracts"></div>
             <button type="button" class="secondary" id="rank-download" disabled>Download top 10 as CSV</button>
           </section>
-          <label class="field">Layer in table<select id="table-layer"></select></label>
           <div id="map-table-content" class="table-scroll" tabindex="0" aria-label="Tract table"></div>
         </div>
       </section>
@@ -123,7 +138,7 @@
       <div class="section-heading">
         <div><h2 id="whatif-heading">What if Central Pacific Bank added or removed a branch?</h2>
           <p>Compare changes at the current drive, walk, and bus time limits.</p></div>
-        <button class="secondary" id="scenario-add" type="button">Start a scenario</button>
+        <div class="scenario-actions"><button class="secondary" id="scenario-reset" type="button" hidden>Clear all scenarios</button><button class="secondary" id="scenario-add" type="button">Start a scenario</button></div>
       </div>
       <p id="scenario-status" role="status"></p>
       <div id="scenario-grid" class="scenario-grid"></div>

@@ -98,6 +98,10 @@ function setView(view) {
 }
 
 function controls() {
+  const filterToggle = $("toggle-filters");
+  const showFilters = open => filterToggle.setAttribute("aria-expanded", String(open));
+  filterToggle.addEventListener("click", () => showFilters(filterToggle.getAttribute("aria-expanded") !== "true"));
+  document.querySelector('.skip[href="#lens"]').addEventListener("click", () => showFilters(true));
   for (const [key, {label}] of Object.entries(views)) {
     if (key === "territory" && !titles.territory) continue;
     toggle($("view-options"), `view-${key}`, label, state.view === key, () => {
@@ -112,6 +116,7 @@ function controls() {
       update();
     });
   }
+  $("show-others").setAttribute("aria-describedby", "others-note");
   choices($("network"), summary.network_labels);
   choices($("group"), Object.fromEntries(summary.dot_groups.map(key => [key, titleForGroup(key)])));
   choices($("table-layer"), titles);
@@ -210,19 +215,26 @@ function controls() {
   $("map-table-button").addEventListener("click", () => {
     showTable($("map-table").hidden);
     recordView();
-    if (!$("map-table").hidden) $("rank-measure").focus();
+    if (!$("map-table").hidden) $("table-layer").focus();
   });
   $("about-map").addEventListener("click", () => {
-    state.about = !state.about;
-    renderDrawer();
-    if (state.about) $("about-heading").focus?.();
+    if (state.about) closeAbout();
+    else {
+      state.about = true;
+      renderDrawer();
+      $("about-heading").focus();
+    }
   });
-  $("close-drawer").addEventListener("click", closeDrawer);
+  $("close-drawer").addEventListener("click", closeAbout);
+  $("close-place").addEventListener("click", closePlace);
   $("tract").append(option("", "Select a tract"), ...Array.from(tracts.values())
     .sort((a, b) => a.name.localeCompare(b.name, "en", {numeric: true}))
     .map(tract => option(tract.geoid, `${tract.name}${tract.banking_desert ? " · banking desert" : ""}`)));
   $("tract").value = state.tract;
-  $("tract").addEventListener("change", event => selectTract(event.target.value));
+  $("tract").addEventListener("change", event => {
+    selectTract(event.target.value);
+    if (state.tract) placeOpener = $("tract");
+  });
 }
 
 function showTable(open) {
@@ -283,12 +295,14 @@ function placeSearch() {
       button.addEventListener("click", () => {
         input.value = "";
         matches.replaceChildren();
+        if (!$("map-table").hidden) showTable(false);
         selectTract(item.tract ?? tractAt(item.coordinates), false);
         if (mapReady) {
           mapView.map.jumpTo({center: item.coordinates, zoom: 13});
-          revealPoint(item.coordinates, true);
         }
         recordView();
+        placeOpener = input;
+        (state.tract ? $("place-heading") : input).focus();
       });
       row.append(button);
       list.append(row);
@@ -320,10 +334,17 @@ function selectTract(id, record = true) {
   if (record) recordView();
 }
 
-function closeDrawer() {
+let placeOpener;
+
+function closePlace() {
+  selectTract("");
+  const opener = placeOpener?.getClientRects().length ? placeOpener : $("place-search");
+  opener.focus();
+}
+
+function closeAbout() {
   state.about = false;
-  if (state.tract) selectTract("");
-  else renderDrawer();
+  renderDrawer();
   $("about-map").focus();
 }
 
@@ -332,8 +353,10 @@ function renderDrawer() {
   $("about-panel").hidden = !state.about;
   $("drawer").hidden = !state.tract && !state.about;
   const frame = document.querySelector(".map-frame");
-  frame.classList.toggle("drawer-open", !$("drawer").hidden);
-  frame.classList.toggle("crowded", frame.clientWidth < 1000);
+  const drawerWasOpen = frame.classList.contains("drawer-open");
+  if (frame.classList.toggle("drawer-open", !$("drawer").hidden) !== drawerWasOpen && mapReady) {
+    mapView.map.resize({layoutResize: true});
+  }
   $("about-map").setAttribute("aria-expanded", String(state.about));
   $("about-map").textContent = state.about ? "Hide about" : "About this map";
   if (state.about) renderExplainer();
@@ -362,40 +385,16 @@ function recordView() {
   lastSearch = url.search;
 }
 
-function recordCamera() {
-  if (restoring) return;
+function recordCamera(event) {
+  if (restoring || event?.layoutResize) return;
   const map = mapView.map;
   const {lng, lat} = map.getCenter();
   camera = [lng, lat, map.getZoom()].map(n => Number(n.toFixed(6)));
   recordView();
 }
 
-// The map area left uncovered by the claim/legend column and the drawer.
-function mapInsets() {
-  const frame = document.querySelector(".map-frame").getBoundingClientRect();
-  const overlays = $("map-overlays"), drawer = $("drawer");
-  const floating = element => element.offsetParent && getComputedStyle(element).position === "absolute";
-  const left = floating(overlays) ? overlays.getBoundingClientRect().right - frame.left + 8 : 0;
-  const right = !drawer.hidden && floating(drawer) ? drawer.getBoundingClientRect().width + 8 : 0;
-  return {left, right, width: frame.width};
-}
-
 function fitIsland() {
-  const {left, right} = mapInsets();
-  // Keep at least half the map for the island; on narrow screens the overlays may cover the coast.
-  const width = mapView.map.getContainer().clientWidth;
-  const side = Math.min(left, width / 2);
-  mapView.map.fitBounds(summary.bounds, {padding: {top: 24, bottom: 30, left: Math.max(24, side), right: Math.max(56, right)}, duration: 0});
-}
-
-// Pan so a point is not hidden under the drawer or the claim/legend column.
-function revealPoint(lngLat, always = false) {
-  if (!mapReady || !lngLat) return;
-  const map = mapView.map;
-  const {left, right, width} = mapInsets();
-  const x = map.project(lngLat).x;
-  if (!always && x > left + 24 && x < width - right - 24) return;
-  map.panBy([x - (left + width - right) / 2, 0], {duration: 0});
+  mapView.map.fitBounds(summary.bounds, {padding: {top: 24, bottom: 30, left: 24, right: 56}, duration: 0});
 }
 
 function restoreCamera() {
@@ -453,9 +452,11 @@ function initializeMapHistory() {
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape") return;
     if (scenarioMarkers.picking) whatif?.cancelPicking();
-    else if (state.tract || state.about) closeDrawer();
+    else if (state.about && ($("about-panel").contains(document.activeElement) || !state.tract)) closeAbout();
+    else if (state.tract) closePlace();
   });
   $("reset-map").addEventListener("click", () => {
+    whatif?.cancelPicking("none");
     state.about = false;
     restoreView(new URLSearchParams());
     $("territory-branch").value = "";
@@ -610,12 +611,32 @@ function updateLegend() {
   }
 }
 
-function renderStats(rows) {
+function renderMapClaim(rows) {
+  const travel = {drive: "drive", walk: "walk", bus: "bus or walk trip"}[state.mode];
+  if (state.view === "need") {
+    let high = 0, unknown = 0;
+    for (const tract of tracts.values()) {
+      const score = needScore(tract.need_flags, state.need);
+      if (score.unknown) unknown++;
+      else if (needClass(score.flagged) === 3) high++;
+    }
+    $("claim-number").textContent = state.need.size >= 3 ? number(high) : "";
+    $("claim-text").textContent = state.need.size >= 3
+      ? "census tracts flag three or more of the selected need factors."
+      : "Select at least three need factors to see the highest need category.";
+    $("claim-detail").textContent = `${number(unknown)} tracts have an unknown value for at least one selected factor and are shown separately.`;
+    return;
+  }
+  if (state.view === "territory") {
+    $("claim-number").textContent = "";
+    $("claim-text").textContent = `See which CPB branch is nearest within a ${time()}-minute ${travel}.`;
+    $("claim-detail").textContent = "Gray areas are beyond the time limit or have unknown routes.";
+    return;
+  }
   const label = titleForGroup(state.group);
   const group = selectedGroupReach(rows, state.group, label);
   const row = rows.get(state.group);
   const counts = [row?.group_total, row?.group_reached, row?.group_unknown_routing];
-  const travel = {drive: "drive", walk: "walk", bus: "bus or walk trip"}[state.mode];
   const branch = state.network === "cpb" ? "a CPB branch" : "any bank or credit union branch";
   if (counts.every(Number.isFinite) && (!row.display_status || row.display_status === "show")) {
     const outside = Math.max(0, row.group_total - row.group_reached - row.group_unknown_routing);
@@ -798,20 +819,21 @@ async function renderMapTable() {
   const mode = state.mode;
   const minute = time();
   const route = `${mode}_${state.network}_minutes`;
-  try {
-    selectedCoverage ??= await getTractCoverage();
-  } catch (error) {
-    if (tableVersion !== version) return;
-    coverageTask = undefined;
-    $("rank-download").disabled = true;
-    $("rank-results").textContent = `Ranked estimates unavailable. ${error.message}`;
-    if (layer === "people") {
+  $("rank-panel").hidden = layer !== "people";
+  if (layer === "people") {
+    try {
+      selectedCoverage ??= await getTractCoverage();
+    } catch (error) {
+      if (tableVersion !== version) return;
+      coverageTask = undefined;
+      $("rank-download").disabled = true;
+      $("rank-results").textContent = `Ranked estimates unavailable. ${error.message}`;
       out.textContent = error.message;
       return;
     }
+    if (tableVersion !== version) return;
+    renderRanking(route, minute);
   }
-  if (tableVersion !== version) return;
-  if (selectedCoverage) renderRanking(route, minute);
   const tbl = element("table");
   tbl.append(element("caption", `${titles[layer]} by census tract`, "sr-only"));
   const columns = {
@@ -835,7 +857,12 @@ async function renderMapTable() {
     address.scope = "row";
     const control = element("button", tract.name, "secondary");
     control.type = "button";
-    control.addEventListener("click", () => { showTable(false); selectTract(tract.geoid); });
+    control.addEventListener("click", () => {
+      showTable(false);
+      selectTract(tract.geoid);
+      placeOpener = $("map-table-button");
+      $("place-heading").focus();
+    });
     address.append(control);
     row.append(address);
     let values;
@@ -979,8 +1006,14 @@ function update() {
   const others = $("show-others");
   others.checked = showOthers();
   others.disabled = state.network === "any";
-  others.title = others.disabled ? "Shown because they count toward reach" : "";
-  const settings = `${summary.mode_labels[state.mode]} · ${time()} min · ${summary.network_labels[state.network]} · ${titleForGroup(state.group)}`;
+  $("others-note").hidden = !others.disabled;
+  const trip = `${summary.mode_labels[state.mode]} · ${time()} min`;
+  const group = titleForGroup(state.group);
+  const settings = {
+    reach: `${trip} · ${summary.network_labels[state.network]} · ${group}`,
+    need: group,
+    territory: `${trip} · Central Pacific Bank`,
+  }[state.view];
   $("map-view-context").textContent = `${views[state.view].label}${state.view === "reach" && state.gaps ? " Gaps only" : ""}`;
   const extras = [showOthers() && "other banks and credit unions", state.deserts && "banking deserts"].filter(Boolean);
   $("visible-layers").textContent = `Oʻahu · ${settings} · ACS ${summary.sources.acs.vintage}${extras.length ? ` · Also: ${extras.join(", ")}` : ""}`;
@@ -988,7 +1021,7 @@ function update() {
   $("copy-status").textContent = "";
   $("map-url").hidden = true;
   const rows = getCurves(state.mode, state.network, time());
-  renderStats(rows);
+  renderMapClaim(rows);
   updateLegend();
   renderRepresentation(rows);
   if (state.about) renderExplainer();
@@ -1052,17 +1085,49 @@ async function start() {
     fillExplainer($("scenario-explainer"), explanations.whatif);
     whatif = createWhatifPanel({blocks: blockData, summary, fetchData: load, readTimes: () => ({times: state.times, mode: state.mode}),
       placeNear: nearestPlace,
-      onMarkers(sites, action, selected, picking, pin) {
+      onPickError(message) { $("pick-banner").querySelector("[role=status]").textContent = message; },
+      onMarkers(sites, action, selected, picking, pin, fromMap) {
         scenarioMarkers = {sites, action, selected, picking, pin};
-        $("pick-banner").hidden = !picking;
-        $("pick-banner").querySelector("span").textContent = action === "add"
-          ? "Click the map where the new branch would go." : "Select a highlighted branch on the map.";
-        $("map").classList.toggle("pinning", picking && action === "add");
-        if (picking) $("access-map").scrollIntoView({block: "start"});
+        const pinning = picking && action === "add";
+        const results = !picking && fromMap && !!selected;
+        const banner = $("pick-banner");
+        banner.hidden = !picking && !results;
+        banner.querySelector("[role=status]").textContent = pinning
+          ? "Click the map, or use the arrow keys on the map and place the pin at its center."
+          : picking ? "Select a highlighted branch on the map."
+            : pin ? "Pin placed. Focus the pin and use the arrow keys to move it." : "Branch selected.";
+        $("drop-center").hidden = $("pin-center").hidden = !pinning;
+        $("pick-list").hidden = $("cancel-pick").hidden = !picking;
+        $("jump-results").hidden = !results;
+        $("map").classList.toggle("pinning", pinning);
+        if (picking) {
+          if (!$("map-table").hidden) {
+            showTable(false);
+            recordView();
+          }
+          $("access-map").scrollIntoView({block: "start"});
+          if (pinning && mapReady) mapView.map.getCanvas().focus({preventScroll: true});
+          else $("pick-list").focus({preventScroll: true});
+        }
         updateLegend();
         renderMap();
       }});
+    const dropAtCenter = () => {
+      if (!mapReady || !scenarioMarkers.picking || scenarioMarkers.action !== "add") return;
+      const {lng, lat} = mapView.map.getCenter();
+      whatif.dropPin([lng, lat]);
+      if (!$("jump-results").hidden) $("jump-results").focus();
+    };
+    $("drop-center").addEventListener("click", dropAtCenter);
+    $("map").addEventListener("keydown", event => {
+      if (event.key === "Enter" && scenarioMarkers.picking && scenarioMarkers.action === "add") {
+        event.preventDefault();
+        dropAtCenter();
+      }
+    });
+    $("pick-list").addEventListener("click", () => whatif.cancelPicking("list"));
     $("cancel-pick").addEventListener("click", () => whatif.cancelPicking());
+    $("jump-results").addEventListener("click", () => whatif.showResults());
   }
   controls();
   placeSearch();
@@ -1075,12 +1140,12 @@ async function start() {
   try {
     // A double-click arrives as two clicks; ignore the second so it doesn't undo the first.
     let lastPick = {id: null, at: 0};
-    mapView = makeMap(data, (id, lngLat) => {
+    mapView = makeMap(data, id => {
       const at = performance.now();
       if (String(id) === lastPick.id && at - lastPick.at < 500) return;
       lastPick = {id: String(id), at};
       selectTract(String(id) === state.tract ? "" : id);
-      if (state.tract) revealPoint(lngLat);
+      if (state.tract) placeOpener = mapView.map.getCanvas();
     }, showMapError, id => whatif?.chooseOnMap(id), coordinates => whatif?.dropPin(coordinates) ?? false);
     mapView.map.once("load", () => {
       mapReady = true;
