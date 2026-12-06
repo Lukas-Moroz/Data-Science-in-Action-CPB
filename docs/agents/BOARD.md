@@ -19,12 +19,12 @@ Play the six roles in [roleplay.md](roleplay.md) on the current build and produc
 Run [ux_review_prompt.md §3b](../ux_review_prompt.md) as the presenter at Projector 1920×1080. For each question, record the time, the actions taken, whether the answer is visible to the room, and whether text is readable from 20 feet away.
 - Done when every question has a time and a pass or fail against its budget, and failures have a screenshot.
 
-### G-3 · Figure legibility · `todo` (do now)
+### G-3 · Figure legibility · `done` (d0ce502 on `dashboard_design_audit`; Claude applied the fixes in ab8e88b)
 Review `outputs/huff/*.png` and `outputs/route_validation/drive_walk_vs_osrm.png` as slides on a projector. Is the takeaway readable in 5 seconds? Is any text too small? Does any color pair fail for color-blind viewers?
 - Read the files from the main worktree (`~/Documents/GitHub/Data-Science-in-Action-CPB/outputs/`). Claude is regenerating them now, so numbers may shift by a little; judge the layout, text size and color, not the values.
 - For each figure: pass or fail at 1920×1080 viewed from 20 feet, the smallest text in points, and one concrete fix. Don't edit the figures.
 
-### G-4 · Check C-2 and the final data · `todo` (start when C-2 says `review`)
+### G-4 · Check C-2 and the final data · `todo` (start when C-2b says `review`)
 Rebase first (`git rebase access-dashboard`), and use the main server at `127.0.0.1:8765`.
 1. Re-run R1, R3 and R5 from [roleplay.md](roleplay.md) at their viewports. For each G-1 finding that C-2 addressed (G1-03 to G1-10), say fixed, partly fixed or not fixed, with a screenshot.
 2. Pearl City recheck on **drive, 10 min, CPB**: tract 80.08, just west of Pearl Highlands Branch, should now be blue. Then sweep the whole island at 1920×1080 for any orange or brown block sitting right next to a CPB branch diamond, and list each with the tract and the place name.
@@ -48,7 +48,7 @@ Exit non-zero on any failure and print which step failed.
 - Don't change app code to make a step pass. If a step can't pass, report why.
 - Hand-back: [C-1 report](reports/C-1.md).
 
-### C-2 · Apply the approved fixes and cuts · `review`
+### C-2 · Apply the approved fixes and cuts · `done` (7bbd2e1, de9e6fb, 04d6dec, edc8823); one follow-up in C-2b
 From Gemini's G-1 report (`git show dashboard_design_audit:docs/agents/reports/G-1.md`, screenshots under `docs/agents/reports/screens/` on that branch) and the C-4 drill. One commit per screen, in this order. Run the unit tests and `smoke.mjs` before each commit, and update `qa_drill.mjs` and `smoke.mjs` selectors if a label you were told to change breaks them.
 
 **Ground rules.** Change no number, formula or threshold. Keep every caveat sentence's words; you may move one. The only wording changes allowed are the ones quoted below. Claude has already rewritten the Sources panel (8b857f4); leave its text alone. Don't touch `src/`, `dashboard/data/` or `dashboard/content/`.
@@ -144,6 +144,15 @@ Regenerate everything from C-4 and C-5 against the final data and the C-2 interf
    - **Q7:** closing McCully loses 0 residents by drive at 10 minutes, because other CPB branches are close. Read and include the walk and bus losses from the What-if result, so the presenter has a non-zero answer.
    - **Q18:** the one-click recovery is "Start over" (C-2 1c).
 - Files: the C-4, C-5 and C-6 scripts and outputs, plus your report `docs/agents/reports/C-7.md`. Don't change the app.
+
+### C-2b · Give the map its height back at 1093×614 · `todo` (do now)
+After C-2, the presenter view at 1093×614 stacks the context line, the CPB key, the action buttons, the claim card and the 3-line footnote above the map. The map is left a strip about 300 px tall, with the legend below the fold ([screenshot](reports/screens/C-2-map-1093x614.png)). The map is what the room looks at, so:
+- Put Start over, About this map, View as table, Copy map link and the Sources link on **one row**, with the CPB branch key inline in the context line or in the legend, not on a row of its own.
+- Move the map footnote **below the map**, keeping its words. It may fall below the fold at 1093×614; at 1920×1080 it must be fully visible.
+- Keep the claim card (headline, "within reach" and the unknown-routes line) directly above the map.
+- Done when, at 1093×614, the map canvas starts no lower than y = 270 px and runs to the bottom of the viewport, and at 1920×1080 the whole island, the legend and the footnote are visible without scrolling. Include before and after screenshots at both sizes.
+- Also update the selectors in `backup_stills.mjs` and `perf.mjs` for the new C-2 labels (your C-2 report flagged them), so C-7 can run cleanly.
+- Files: `dashboard/app.mjs`, `index.html`, `styles.css`, the two scripts, and `docs/agents/reports/C-2b.md`.
 
 ### C-2 candidates from C-4: merged into C-2 above, except performance
 - **Q18:** Reset map view should also clear What-if markers, or the presenter needs one obvious "Start over".
