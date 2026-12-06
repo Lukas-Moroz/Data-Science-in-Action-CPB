@@ -53,6 +53,13 @@
           <select id="territory-branch" aria-controls="map"></select>
         </label>
         <div class="map-table panel" id="map-table" hidden>
+          <section aria-labelledby="rank-title">
+            <h3 id="rank-title">Top 10 census tracts outside branch reach</h3>
+            <p id="rank-context"></p>
+            <label class="field">Rank by<select id="rank-measure"><option value="count">Number of residents beyond reach</option><option value="share">Share of all tract residents beyond reach</option></select></label>
+            <div class="table-scroll" id="rank-results" tabindex="0" aria-label="Ranked tracts"></div>
+            <button type="button" class="secondary" id="rank-download" disabled>Download top 10 as CSV</button>
+          </section>
           <label class="field">Layer in table<select id="table-layer"></select></label>
           <div id="map-table-content" class="table-scroll" tabindex="0" aria-label="Tract table"></div>
         </div>

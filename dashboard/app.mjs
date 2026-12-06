@@ -190,12 +190,17 @@ function controls() {
     state.ratioOrder = state.ratioOrder === "ascending" ? "descending" : "ascending";
     renderRepresentation(getCurves(state.mode, state.network, time()));
   });
+  $("rank-measure").addEventListener("change", renderMapTable);
   $("map-table-button").addEventListener("click", () => {
     const table = $("map-table");
     table.hidden = !table.hidden;
     $("map-table-button").setAttribute("aria-expanded", String(!table.hidden));
     $("map-table-button").textContent = table.hidden ? "View as table" : "Hide map table";
-    if (!table.hidden) renderMapTable();
+    if (!table.hidden) {
+      renderMapTable();
+      $("rank-measure").focus();
+      table.scrollIntoView({block: "start"});
+    }
   });
   $("tract").append(option("", "Select a tract"), ...Array.from(tracts.values(), tract =>
     option(tract.geoid, `${tract.name}${tract.banking_desert ? " · banking desert" : ""}`)));
@@ -565,6 +570,62 @@ function districtBranchTable(layer, mode, network, minute) {
   return rows;
 }
 
+function renderRanking(route, minute) {
+  const coverage = selectedCoverage.all_residents;
+  const unknown = new Map();
+  const mask = 1 << data.blocks.routes.indexOf(route);
+  for (const [block, [population, , flags]] of Object.entries(data.blocks.rows)) {
+    if (flags & mask) {
+      const tract = block.slice(0, 11);
+      unknown.set(tract, (unknown.get(tract) ?? 0) + population);
+    }
+  }
+  const landmarks = new Map();
+  for (const {properties: office} of data.institutions.features) {
+    if (office.category === "cpb_atm") continue;
+    if (!landmarks.has(office.tract)) landmarks.set(office.tract, new Set());
+    landmarks.get(office.tract).add(office.name);
+  }
+  const ranked = [];
+  for (const tract of tracts.values()) {
+    const total = coverage.totals[tract.geoid];
+    if (!(total > 0)) continue;
+    const unclassified = unknown.get(tract.geoid) ?? 0;
+    const reached = tractReached(coverage.routes[route][tract.geoid], minute);
+    const count = Math.max(0, total - reached - unclassified);
+    ranked.push({tract, count, share: count / total, unclassified});
+  }
+  const measure = $("rank-measure").value;
+  ranked.sort((a, b) => b[measure] - a[measure] || a.tract.geoid.localeCompare(b.tract.geoid));
+  const context = [summary.mode_labels[state.mode], `${minute} min`, summary.network_labels[state.network], "All residents", `ACS ${summary.sources.acs.vintage}`];
+  $("rank-context").textContent = context.join(" · ") + ". Residents with unknown routes are counted separately. Each office name is a landmark inside its tract.";
+  const header = ["Rank", "Census tract", "Office landmark", "Residents beyond reach", "Share of all residents", "Unknown routes"];
+  const rows = ranked.slice(0, 10).map(({tract, count, share, unclassified}, i) =>
+    [i + 1, tract.name, landmarks.get(tract.geoid)?.values().next().value ?? "—", Math.round(count), pct(share), Math.round(unclassified)]);
+  const table = element("table");
+  const heading = table.createTHead().insertRow();
+  for (const label of header) heading.append(element("th", label));
+  const body = table.createTBody();
+  for (const values of rows) {
+    const row = body.insertRow();
+    for (const value of values) row.append(element("td", typeof value === "number" ? number(value) : value));
+  }
+  $("rank-results").replaceChildren(table);
+  const download = $("rank-download");
+  download.disabled = false;
+  download.onclick = () => {
+    const csv = [[...header, "Mode", "Time limit", "Network", "Group", "Population source", "Rank measure"],
+      ...rows.map(row => [...row, ...context, $("rank-measure").selectedOptions[0].text])];
+    const content = csv.map(row => row.map(cell => '"' + String(cell).replaceAll('"', '""') + '"').join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF", content], {type: "text/csv;charset=utf-8"}));
+    const link = element("a");
+    link.href = url;
+    link.download = `oahu-top-10-${state.mode}-${minute}min-${state.network}.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+}
+
 async function renderMapTable() {
   const version = ++tableVersion;
   const out = $("map-table-content");
@@ -573,15 +634,14 @@ async function renderMapTable() {
   const mode = state.mode;
   const minute = time();
   const route = `${mode}_${state.network}_minutes`;
-  if (layer === "people") {
-    try {
-      selectedCoverage ??= await getTractCoverage();
-    } catch (error) {
-      out.textContent = error.message;
-      return;
-    }
+  try {
+    selectedCoverage ??= await getTractCoverage();
+  } catch (error) {
+    if (tableVersion === version) out.textContent = error.message;
+    return;
   }
   if (tableVersion !== version) return;
+  renderRanking(route, minute);
   const tbl = element("table");
   tbl.append(element("caption", `${titles[layer]} by census tract`, "sr-only"));
   const columns = {
