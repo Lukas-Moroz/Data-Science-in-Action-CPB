@@ -623,7 +623,14 @@ function renderStats(rows) {
     const population = state.group === "all_residents" ? "Oʻahu residents" : `${unitFor(state.group)} in the “${label}” group`;
     $("claim-number").textContent = number(outside);
     $("claim-text").textContent = `${population} are beyond a ${time()}-minute ${travel} to ${branch}.`;
-    $("claim-detail").textContent = `${pct(group.share)} within reach. Excludes ${number(row.group_unknown_routing)} with unknown routes.`;
+    let detail = `${pct(group.share)} within reach. Excludes ${number(row.group_unknown_routing)} with unknown routes.`;
+    // With every bank counted, keep the CPB-only figure in view so the two can be compared without switching back.
+    const cpb = state.network === "any" ? getCurves(state.mode, "cpb", time()).get(state.group) : null;
+    if (cpb && [cpb.group_total, cpb.group_reached, cpb.group_unknown_routing].every(Number.isFinite)
+      && (!cpb.display_status || cpb.display_status === "show")) {
+      detail += ` Counting CPB branches only: ${number(Math.max(0, cpb.group_total - cpb.group_reached - cpb.group_unknown_routing))} beyond reach.`;
+    }
+    $("claim-detail").textContent = detail;
   } else {
     $("claim-number").textContent = "";
     $("claim-text").textContent = `${label} beyond a ${time()}-minute ${travel} to ${branch}: ${statusText[row?.display_status] ?? statusText.unavailable}.`;
