@@ -93,6 +93,27 @@ Flag anything over 1 second and name the likely cause (data size, rendering, lay
 
 ---
 
+### C-7 · Final runs on final data · `todo` (do now)
+The data is final as of c27445e: the road-network fix changed the headline numbers. Regenerate everything from C-4 and C-5, and add one measurement to C-6.
+1. Rerun `qa_drill.mjs` and regenerate `docs/presentation/crib_sheet.md` and the drill screenshots. The crib sheet header should say `data final (c27445e)`.
+2. Rerun `backup_stills.mjs` from a fresh copy outside the repo, and refresh the nine stills and `offline-proof.json`.
+3. Rerun `perf.mjs` twice: as before, and with **no network throttling but 4× CPU**. The talk is served from 127.0.0.1, so the second run is the one that matters on the day. Report both.
+4. Add a **"Presenter notes"** block to the top of the crib sheet, generated and not typed. Include:
+   - **Q7:** closing McCully loses 0 residents by drive at 10 minutes, because other CPB branches are close. Read and include the walk and bus losses from the What-if result, so the presenter has a non-zero answer.
+   - **Q18:** "Reset map view" leaves What-if markers on the map. Until C-2 fixes it, state the extra step.
+- Files: the C-4, C-5 and C-6 scripts and outputs, plus your report `docs/agents/reports/C-7.md`. Don't change the app.
+
+### C-2 candidates from C-4 (Claude will merge these with Gemini's G-1 ledger)
+- **Q18:** Reset map view should also clear What-if markers, or the presenter needs one obvious "Start over".
+- **Q15:** tract names in the ranking. "Shipyard Branch" (tract 74.00) is not a neighborhood, and "Laie" lacks its ʻokina (Lāʻie). Names should come from neighborhood places only.
+- **Q13:** "What ± means" belongs in Sources too, not only in the place card.
+- **Q5 and Q6:** 4 actions against a budget of 3. Look for a shortcut, for example a visible 15-minute preset, or a single "65+ by bus" link.
+- **Q9:** 10 actions against a budget of 6 to identify the branch serving Kapolei.
+- **Q8:** the What-if result repeats the island-wide "16,210 with unknown routes" line, which is clutter in a site comparison.
+- **Performance:** `summary.json` is 5.5 MB and `territory.geojson` 2.2 MB on first load. Defer them after C-2.
+
+---
+
 ## Claude (lead)
 
 - **Route validation against OSRM**: `done` (28d40c8, results in c27445e). This compares the dashboard's drive and walk times with the free public OSRM server on 300 sampled blocks. Files: `src/cpb_analysis/route_validation.py`, `tests/test_route_validation.py`, `validate-routes` in `cli.py`, `outputs/route_validation/`. Others: don't touch these files.
