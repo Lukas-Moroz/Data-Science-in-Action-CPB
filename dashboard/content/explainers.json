@@ -114,7 +114,7 @@
         "url": "https://www.census.gov/programs-surveys/acs/data.html"
       }
     ],
-    "how": "Each scenario compares one opening or closure with the mapped branch network. Check who gains or loses Central Pacific Bank access and how many of those residents would have no other branch within reach.",
+    "how": "Each scenario compares one opening or closure with the mapped branch network. A relocation is a closure plus an opening, so read the two scenarios together. Check who gains or loses Central Pacific Bank access and how many of those residents would have no other branch within reach.",
     "watch": "Existing financial-service locations show what kinds of places are plausible. Property availability remains unverified. Exploratory points represent block-group population centers without an identified branch site."
   },
   "territory": {

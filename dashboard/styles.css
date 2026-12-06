@@ -166,8 +166,6 @@ tr.unavailable { color: var(--muted); background: #f5f6f5; }
 .plot .point { position: absolute; top: .2rem; width: .6rem; height: .6rem; transform: translateX(-50%); border-radius: 50%; background: var(--ink); }
 .plot .tick { position: absolute; top: 1rem; transform: translateX(-50%); font-size: .625rem; color: var(--muted); }
 .load-status { padding: 1rem; font-weight: var(--heavy); }
-.access-claim { padding: .6rem 1rem; background: var(--wash); }
-.access-claim p { margin: 0; }
 
 @media (max-width: 900px) {
   main { padding: .6rem; }
