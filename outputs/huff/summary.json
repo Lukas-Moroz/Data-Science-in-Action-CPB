@@ -20,73 +20,73 @@
     "drive_decay1": {
       "mode": "drive",
       "decay": 1.0,
-      "cpb_expected_residents": 105276,
+      "cpb_expected_residents": 105370,
       "cpb_share_of_counted_residents": 0.1062,
       "residents_with_no_branch_in_horizon": 0,
-      "residents_with_unknown_routes": 9881
+      "residents_with_unknown_routes": 8930
     },
     "drive_decay2": {
       "mode": "drive",
       "decay": 2.0,
-      "cpb_expected_residents": 99318,
+      "cpb_expected_residents": 99395,
       "cpb_share_of_counted_residents": 0.1002,
       "residents_with_no_branch_in_horizon": 0,
-      "residents_with_unknown_routes": 9881
+      "residents_with_unknown_routes": 8930
     },
     "drive_decay3": {
       "mode": "drive",
       "decay": 3.0,
-      "cpb_expected_residents": 93304,
+      "cpb_expected_residents": 93379,
       "cpb_share_of_counted_residents": 0.0941,
       "residents_with_no_branch_in_horizon": 0,
-      "residents_with_unknown_routes": 9881
+      "residents_with_unknown_routes": 8930
     },
     "walk_decay1": {
       "mode": "walk",
       "decay": 1.0,
-      "cpb_expected_residents": 89980,
-      "cpb_share_of_counted_residents": 0.1026,
-      "residents_with_no_branch_in_horizon": 118919,
-      "residents_with_unknown_routes": 5636
+      "cpb_expected_residents": 91080,
+      "cpb_share_of_counted_residents": 0.1032,
+      "residents_with_no_branch_in_horizon": 115781,
+      "residents_with_unknown_routes": 3080
     },
     "walk_decay2": {
       "mode": "walk",
       "decay": 2.0,
-      "cpb_expected_residents": 89331,
-      "cpb_share_of_counted_residents": 0.1019,
-      "residents_with_no_branch_in_horizon": 118919,
-      "residents_with_unknown_routes": 5636
+      "cpb_expected_residents": 90683,
+      "cpb_share_of_counted_residents": 0.1028,
+      "residents_with_no_branch_in_horizon": 115781,
+      "residents_with_unknown_routes": 3080
     },
     "walk_decay3": {
       "mode": "walk",
       "decay": 3.0,
-      "cpb_expected_residents": 87197,
-      "cpb_share_of_counted_residents": 0.0995,
-      "residents_with_no_branch_in_horizon": 118919,
-      "residents_with_unknown_routes": 5636
+      "cpb_expected_residents": 88763,
+      "cpb_share_of_counted_residents": 0.1006,
+      "residents_with_no_branch_in_horizon": 115781,
+      "residents_with_unknown_routes": 3080
     },
     "bus_decay1": {
       "mode": "bus",
       "decay": 1.0,
-      "cpb_expected_residents": 94391,
-      "cpb_share_of_counted_residents": 0.101,
-      "residents_with_no_branch_in_horizon": 65134,
+      "cpb_expected_residents": 95076,
+      "cpb_share_of_counted_residents": 0.1012,
+      "residents_with_no_branch_in_horizon": 59889,
       "residents_with_unknown_routes": 1466
     },
     "bus_decay2": {
       "mode": "bus",
       "decay": 2.0,
-      "cpb_expected_residents": 94041,
-      "cpb_share_of_counted_residents": 0.1006,
-      "residents_with_no_branch_in_horizon": 65134,
+      "cpb_expected_residents": 95071,
+      "cpb_share_of_counted_residents": 0.1012,
+      "residents_with_no_branch_in_horizon": 59889,
       "residents_with_unknown_routes": 1466
     },
     "bus_decay3": {
       "mode": "bus",
       "decay": 3.0,
-      "cpb_expected_residents": 92909,
-      "cpb_share_of_counted_residents": 0.0994,
-      "residents_with_no_branch_in_horizon": 65134,
+      "cpb_expected_residents": 94278,
+      "cpb_share_of_counted_residents": 0.1003,
+      "residents_with_no_branch_in_horizon": 59889,
       "residents_with_unknown_routes": 1466
     }
   },

@@ -192,8 +192,8 @@
         "mode": "drive",
         "nodes": 253867,
         "directed_edges": 485959,
-        "snap_to": "nearest node in a strongly connected road piece of at least 100 nodes (or the largest piece in its area); nearest node if none is within the snap limit",
-        "nodes_excluded_from_snapping": 25707,
+        "snap_to": "nearest node in a strongly connected road piece of at least 100 nodes (or the largest piece in its area) that can reach a piece of the whole network of at least 1000 nodes; nearest node if none is within the snap limit",
+        "nodes_excluded_from_snapping": 30067,
         "ways": 46316,
         "ways_using_default_drive_speed": 42090,
         "drive_defaults_kph": {
@@ -223,8 +223,8 @@
         "mode": "walk",
         "nodes": 394329,
         "directed_edges": 848623,
-        "snap_to": "nearest node in a strongly connected road piece of at least 100 nodes (or the largest piece in its area); nearest node if none is within the snap limit",
-        "nodes_excluded_from_snapping": 15753,
+        "snap_to": "nearest node in a strongly connected road piece of at least 100 nodes (or the largest piece in its area) that can reach a piece of the whole network of at least 1000 nodes; nearest node if none is within the snap limit",
+        "nodes_excluded_from_snapping": 25798,
         "ways": 67593,
         "ways_using_default_drive_speed": 0,
         "drive_defaults_kph": null,
@@ -261,40 +261,40 @@
       "rules": "Drive and bus-or-walk times are at most the walk time; a block with no drive route to any branch of a network, or no walk route although its drive could be walked within the journey horizon, gets an unknown time for that network.",
       "changed_blocks": {
         "gate_0": {
-          "drive_from_walk/cpb": 5,
-          "drive_from_walk/any": 12,
-          "drive_from_walk/cpb_atm": 9,
-          "bus_from_walk/cpb": 1147,
-          "bus_from_walk/any": 1156,
-          "bus_from_walk/cpb_atm": 1109,
-          "drive_unknown/cpb": 30,
-          "walk_unknown/cpb": 27,
-          "drive_unknown/any": 30,
-          "walk_unknown/any": 7
+          "drive_from_walk/cpb": 2,
+          "drive_from_walk/any": 9,
+          "drive_from_walk/cpb_atm": 6,
+          "bus_from_walk/cpb": 1148,
+          "bus_from_walk/any": 1160,
+          "bus_from_walk/cpb_atm": 1106,
+          "drive_unknown/cpb": 28,
+          "walk_unknown/cpb": 26,
+          "drive_unknown/any": 28,
+          "walk_unknown/any": 5
         },
         "gate_3": {
-          "drive_from_walk/cpb": 5,
-          "drive_from_walk/any": 12,
-          "drive_from_walk/cpb_atm": 9,
-          "bus_from_walk/cpb": 1150,
-          "bus_from_walk/any": 1168,
-          "bus_from_walk/cpb_atm": 1111,
-          "drive_unknown/cpb": 30,
+          "drive_from_walk/cpb": 2,
+          "drive_from_walk/any": 9,
+          "drive_from_walk/cpb_atm": 6,
+          "bus_from_walk/cpb": 1152,
+          "bus_from_walk/any": 1173,
+          "bus_from_walk/cpb_atm": 1109,
+          "drive_unknown/cpb": 28,
           "walk_unknown/cpb": 26,
-          "drive_unknown/any": 30,
-          "walk_unknown/any": 6
+          "drive_unknown/any": 28,
+          "walk_unknown/any": 5
         },
         "gate_10": {
-          "drive_from_walk/cpb": 5,
-          "drive_from_walk/any": 11,
-          "drive_from_walk/cpb_atm": 9,
-          "bus_from_walk/cpb": 1157,
-          "bus_from_walk/any": 1211,
-          "bus_from_walk/cpb_atm": 1125,
-          "drive_unknown/cpb": 30,
+          "drive_from_walk/cpb": 2,
+          "drive_from_walk/any": 8,
+          "drive_from_walk/cpb_atm": 6,
+          "bus_from_walk/cpb": 1159,
+          "bus_from_walk/any": 1216,
+          "bus_from_walk/cpb_atm": 1123,
+          "drive_unknown/cpb": 28,
           "walk_unknown/cpb": 26,
-          "drive_unknown/any": 30,
-          "walk_unknown/any": 6
+          "drive_unknown/any": 28,
+          "walk_unknown/any": 5
         }
       }
     }
@@ -321,7 +321,7 @@
     "credit_unions.py": "f76a7701fd28b242c99802a53af22e2eac1a771f3aba634474b678b82f6fd647",
     "ffiec.py": "9cb9d405c7de05378efcc7dfc184bab16bcd4356abe58a1b23f4d184b1eacd18",
     "need.py": "7228270879260b512a0ed436c2e86f83e2fc8a6a7c7301e0005ab4353d5b35e2",
-    "routing.py": "41c5f5da8642de6aafd3a162aa5964d751f56255899240f66b2af23ce112da24"
+    "routing.py": "9e944dd5c45ac69783de9c1b0b16f12f79244469320d6df3bd1974b981d6a403"
   },
   "historical_rq45_sha256": "dacc8cc974542a07027062e56a3e3cdbb7978cb85d84eac214380f908e6ab77b",
   "cpb_locator": {
@@ -356,31 +356,31 @@
     "cpb_coverage": {
       "drive": {
         "previous": 0.776,
-        "current": 0.8172934842750363,
-        "percentage_point_change": 4.129348427503632,
-        "possible_max": 0.8271634425064385
+        "current": 0.8185701503417369,
+        "percentage_point_change": 4.257015034173683,
+        "possible_max": 0.8274903439615379
       },
       "walk": {
         "previous": 0.146,
-        "current": 0.1654585072194991,
-        "percentage_point_change": 1.94585072194991,
-        "possible_max": 0.17432406908981019
+        "current": 0.16790910161609837,
+        "percentage_point_change": 2.190910161609838,
+        "possible_max": 0.17422180533169604
       },
       "bus": {
         "previous": 0.517,
-        "current": 0.582986588867827,
-        "percentage_point_change": 6.598658886782694,
-        "possible_max": 0.5844508766626195
+        "current": 0.58727570552106,
+        "percentage_point_change": 7.027570552105999,
+        "possible_max": 0.5887399933158526
       }
     },
     "nhpi_alone_drive_ratio": {
       "previous": 0.83,
-      "current": 0.8284827713853726
+      "current": 0.8275757395128054
     }
   },
   "cpb_branch_times": {
     "file": "cpb_branch_times.npz",
-    "sha256": "9a53a1e25c5ff1a9b27e6105b62e7890d2388bcd7fa31c7f0715c9a0edba0ff6",
+    "sha256": "d0a3779c45976d1eeb5dce7607a4130ffbd661250606b5bb87bebfb5900441c9",
     "modes": [
       "drive",
       "walk",
@@ -389,5 +389,5 @@
     "units": "minutes",
     "gate_delay_minutes": 0
   },
-  "runtime_seconds": 69.206
+  "runtime_seconds": 70.169
 }
