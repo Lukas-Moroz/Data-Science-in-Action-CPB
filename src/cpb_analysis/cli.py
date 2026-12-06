@@ -128,6 +128,12 @@ def main():
     whatif.add_argument("--rebuild-routes", action="store_true", help="Recompute the local scenario route cache")
     basemap = commands.add_parser("basemap", help="Write the dashboard's place names and major roads from archived OSM")
     huff = commands.add_parser("huff", help="Model branch pull (Huff) from the what-if travel times and write outputs/huff")
+    validate = commands.add_parser("validate-routes",
+                                   help="Compare a sample of travel times with the free public OSRM server (cached)")
+    validate.add_argument("--sample", type=int, default=240, help="Population-weighted blocks to check")
+    validate.add_argument("--unknown", type=int, default=60, help="Blocks with unknown routes to check")
+    validate.add_argument("--seed", type=int, default=2026)
+    validate.add_argument("--offline", action="store_true", help="Use cached responses only; send no requests")
     args = parser.parse_args()
     if args.command == "download":
         download_sources(args.repo.resolve(), refresh=args.refresh)
@@ -178,6 +184,15 @@ def main():
             plot_huff(args.repo)
         except (FileNotFoundError, ValueError) as error:
             huff.exit(1, f"{error}\n")
+    elif args.command == "validate-routes":
+        from .route_validation import validate_routes
+
+        try:
+            summary, sent = validate_routes(args.repo, args.sample, args.unknown, args.seed, args.offline)
+        except (FileNotFoundError, ValueError, RuntimeError) as error:
+            validate.exit(1, f"{error}\n")
+        print(f"Sent {sent} OSRM requests. Wrote outputs/route_validation.")
+        print(json.dumps(summary["comparison"], indent=1))
     elif args.command == "whatif":
         from .whatif import export_whatif
 
