@@ -1,0 +1,13 @@
+{
+  "oahu_places.json.gz": {
+    "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A120%5D%3Bnode%5B%22place%22~%22%5E%28city%7Ctown%7Cvillage%7Csuburb%7Cneighbourhood%7Cquarter%7Chamlet%29%24%22%5D%2821.20%2C-158.32%2C21.75%2C-157.60%29%3Bout+body%3B",
+    "retrieved_at_utc": "2026-12-06T01:56:42.821138+00:00",
+    "sha256": "5da3be2ee771918df21654062b09f2acf8f8a72d5d4c05e9a4e86752f0f4a7ac",
+    "source_sha256": "dec8e1e9ed1de1b34faf4857d593f9e45045859c8b09aa5b2f18c57fcf7f5031",
+    "bytes": 7320,
+    "source_bytes": 35459,
+    "osm_snapshot_utc": "2026-12-06T01:55:18Z",
+    "storage_transformation": "gzip only",
+    "license": "\u00a9 OpenStreetMap contributors, ODbL"
+  }
+}

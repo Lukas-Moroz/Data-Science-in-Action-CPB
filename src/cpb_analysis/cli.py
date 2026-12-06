@@ -126,6 +126,7 @@ def main():
     export = commands.add_parser("export-dashboard", help="Package the static Oʻahu access map from cached data")
     whatif = commands.add_parser("whatif", help="Export Oʻahu what-if routes, estimates and territories")
     whatif.add_argument("--rebuild-routes", action="store_true", help="Recompute the local scenario route cache")
+    basemap = commands.add_parser("basemap", help="Write the dashboard's place names and major roads from archived OSM")
     args = parser.parse_args()
     if args.command == "download":
         download_sources(args.repo.resolve(), refresh=args.refresh)
@@ -161,6 +162,13 @@ def main():
             export_dashboard(args.repo)
         except (FileNotFoundError, ValueError) as error:
             export.exit(1, f"{error}\n")
+    elif args.command == "basemap":
+        from .dashboard_basemap import build_basemap
+
+        try:
+            build_basemap(args.repo)
+        except (FileNotFoundError, ValueError) as error:
+            basemap.exit(1, f"{error}\n")
     elif args.command == "whatif":
         from .whatif import export_whatif
 
