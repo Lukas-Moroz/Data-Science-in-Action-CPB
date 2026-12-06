@@ -223,7 +223,7 @@ def plot_validation(table, path):
     import matplotlib.pyplot as plt
 
     blue, orange, ink, muted, rule = "#257de0", "#f47230", "#191919", "#666666", "#d9d9d9"
-    fig, axes = plt.subplots(1, 2, figsize=(10, 5.2), dpi=150)
+    fig, axes = plt.subplots(1, 2, figsize=(12.8, 7.2), dpi=150)
     random = table["sample"].eq("random")
     for ax, (mode, title) in zip(axes, (("drive", "Drive to nearest CPB branch"), ("walk", "Walk to nearest CPB branch"))):
         limit = 30 if mode == "drive" else 60
@@ -238,25 +238,30 @@ def plot_validation(table, path):
         flagged = ~random & y.isna() & x.le(limit)
         ax.scatter(x[flagged], np.full(flagged.sum(), -limit * 0.04), marker="|", s=60, color=orange, zorder=3,
                    label="Unknown in dashboard, placed at OSRM time")
+        ax.axhline(0, color=rule, lw=1, zorder=0)
         ax.set_xlim(0, limit)
         ax.set_ylim(-limit * 0.08, limit)
-        ax.set_title(title, loc="left", color=ink, fontsize=11)
-        ax.set_xlabel("OSRM minutes (independent engine)", color=muted)
-        ax.set_ylabel("Dashboard minutes", color=muted)
-        ax.tick_params(colors=muted, labelsize=8)
+        ax.set_title(title, loc="left", color=ink, fontsize=15)
+        ax.set_xlabel("OSRM minutes (independent engine)", color=muted, fontsize=12)
+        ax.set_ylabel("Dashboard minutes", color=muted, fontsize=12)
+        ax.tick_params(colors=muted, labelsize=11)
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
         for side in ("left", "bottom"):
             ax.spines[side].set_color(rule)
-        ax.text(limit * 0.78, limit * 0.70, "same time in both", color=muted, fontsize=8, ha="left", va="top")
-    axes[0].legend(loc="upper left", frameon=False, fontsize=8, labelcolor=ink)
+        ax.text(limit * 0.78, limit * 0.70, "same time in both", color=muted, fontsize=11, ha="left", va="top")
+    axes[0].legend(loc="upper left", frameon=False, fontsize=11, labelcolor=ink)
     drive = agreement(table.loc[random, "ours_drive_cpb"].to_numpy(), table.loc[random, "osrm_drive_cpb"].to_numpy(), 10)
-    fig.suptitle(f"Drive times match an independent engine: median gap {drive['median_absolute_difference_minutes']:.1f} min, "
-                 f"{drive['same_side_of_10_minutes']:.0%} of sampled blocks on the same side of 10 minutes",
-                 x=0.01, ha="left", fontsize=12, color=ink)
+    walk = agreement(table.loc[random, "ours_walk_cpb"].to_numpy(), table.loc[random, "osrm_walk_cpb"].to_numpy(), 15)
+    fig.suptitle("Travel times match an independent routing engine\n"
+                 f"Drive: median gap {drive['median_absolute_difference_minutes']:.1f} min, "
+                 f"{drive['same_side_of_10_minutes']:.0%} of blocks on the same side of 10 minutes. "
+                 f"Walk: median gap {walk['median_absolute_difference_minutes']:.1f} min, "
+                 f"{walk['same_side_of_15_minutes']:.0%} on the same side of 15 minutes.",
+                 x=0.01, ha="left", fontsize=15, color=ink, linespacing=1.4)
     fig.text(0.01, 0.01, "Dashed lines: 10-minute drive and 15-minute walk standards. "
              "Sample drawn by population. OSRM via routing.openstreetmap.de; map data © OpenStreetMap contributors.",
-             fontsize=7, color=muted)
-    fig.tight_layout(rect=(0, 0.04, 1, 0.95))
-    fig.savefig(path)
+             fontsize=11, color=muted)
+    fig.tight_layout(rect=(0, 0.04, 1, 0.9))
+    fig.savefig(path, bbox_inches="tight", pad_inches=0.15)
     plt.close(fig)

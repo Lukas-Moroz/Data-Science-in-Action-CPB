@@ -152,7 +152,9 @@ def plot_huff(root, output=None, decay=DEFAULT_DECAY):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.collections import PolyCollection
-    from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
+    from matplotlib.colors import LinearSegmentedColormap, Normalize, TwoSlopeNorm
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
     from shapely.geometry import shape
 
     root = Path(root)
@@ -180,9 +182,12 @@ def plot_huff(root, output=None, decay=DEFAULT_DECAY):
     aspect = 1 / np.cos(np.radians(21.45))
     cpb, others = pull[pull.cpb], pull[~pull.cpb]
 
+    blank = "#e3e6ea"  # cool gray, so it never reads as the cream island average
+    blank_label = "No residents, no branch within 60 min, or route unknown"
+
     def base(ax):
-        ax.set_facecolor("#d9ecee")
-        ax.add_collection(PolyCollection(rings, facecolors="#f5f1e6", edgecolors="none"))
+        ax.set_facecolor("white")
+        ax.add_collection(PolyCollection(rings, facecolors=blank, edgecolors="none"))
         ax.set_aspect(aspect)
         ax.set_xlim(-158.29, -157.64)
         ax.set_ylim(21.245, 21.72)
@@ -199,59 +204,80 @@ def plot_huff(root, output=None, decay=DEFAULT_DECAY):
         return norm
 
     def footer(fig, text):
-        fig.text(.01, .005, text, fontsize=8, color="#444", wrap=True)
+        fig.text(.01, .005, text, fontsize=11, color="#444", wrap=True)
 
     note = ("Modeled pull, not observed customers. Attractiveness = branch deposits (FDIC SOD 2026; credit unions: NCUA shares split "
-            "evenly by office), capped at the 90th percentile. Blocks fade where few people live; blank = no branch within 60 minutes or route unknown.")
+            "evenly by office), capped at the 90th percentile. Blocks fade where few people live.")
     key = f"drive_decay{decay:g}"
     average = meta["results"][key]["cpb_share_of_counted_residents"]
-    fig, ax = plt.subplots(figsize=(11, 8), dpi=150)
+    fig, ax = plt.subplots(figsize=(13.3, 8.4), dpi=150)
     base(ax)
     norm = blocks(ax, shares[f"cpb_share_{key}"].to_numpy(), average)
     ax.scatter(others.longitude, others.latitude, s=7, c="#555", marker="s", linewidths=0, label="Other bank or credit union")
     ax.scatter(cpb.longitude, cpb.latitude, s=48, c="#15191b", marker="D", edgecolors="white", linewidths=1, label="CPB branch")
     bar = fig.colorbar(matplotlib.cm.ScalarMappable(norm=norm, cmap=diverging), ax=ax, shrink=.5, pad=.01,
                        format=matplotlib.ticker.PercentFormatter(1, decimals=0))
-    bar.set_label(f"Modeled chance a resident banks with CPB (island average {average:.0%})")
-    ax.set_title(f"Where CPB pulls more, or less, than its island average ({average:.0%})", loc="left", fontsize=15, fontweight="bold", pad=22)
+    bar.set_label(f"Modeled chance a resident banks with CPB (island average {average:.0%})", fontsize=12)
+    bar.ax.tick_params(labelsize=11)
+    ax.set_title(f"Where CPB pulls more, or less, than its island average ({average:.0%})", loc="left", fontsize=19, fontweight="bold", pad=30)
     ax.text(0, 1.005, f"Huff model on drive times, distance decay {decay:g}. Blue: CPB pulls above its average. Orange: competitors pull harder.",
-            transform=ax.transAxes, fontsize=9.5, color="#333", va="bottom")
-    ax.legend(loc="lower left", frameon=True, fontsize=9)
+            transform=ax.transAxes, fontsize=13, color="#333", va="bottom")
+    handles, _ = ax.get_legend_handles_labels()
+    ax.legend(handles=handles + [Patch(facecolor=blank, label=blank_label)], loc="lower left", frameon=True, fontsize=12)
     footer(fig, note)
     fig.savefig(output / f"cpb_share_{key}.png", bbox_inches="tight")
     plt.close(fig)
 
     column = f"expected_residents_{key}"
-    label = cpb.destination_id.map(names).fillna(cpb.address)
+    label = cpb.destination_id.map(names).fillna(cpb.address).str.replace("\u2018", "\u02bb").str.replace("\u2019", "\u02bb")
     # The main office's source name is the bank's own name; show its address instead.
     label = label.where(label != "Central Pacific Bank", "Main office, " + cpb.address)
     ranked = cpb.assign(name=label).sort_values(column)
     low, high = (ranked[f"expected_residents_drive_decay{d:g}"] for d in (DECAYS[-1], DECAYS[0]))
-    fig, ax = plt.subplots(figsize=(9, 7.5), dpi=150)
+    fig, ax = plt.subplots(figsize=(13.3, 7.5), dpi=150)
     ax.barh(ranked.name, ranked[column], color="#3b8cc4")
+    upper = np.maximum(np.maximum(low, high), ranked[column]).to_numpy()
     ax.errorbar(ranked[column], ranked.name, xerr=[(ranked[column] - np.minimum(low, high)).clip(0),
-                (np.maximum(low, high) - ranked[column]).clip(0)], fmt="none", ecolor="#15191b", capsize=2, lw=.8)
-    for y, value in enumerate(ranked[column]):
-        ax.text(value, y, f" {value:,.0f}", va="center", ha="left", fontsize=8, color="#15191b",
-                bbox={"facecolor": "white", "edgecolor": "none", "pad": 0, "alpha": .7})
-    ax.set_xlabel("Modeled residents drawn (drive)")
-    ax.set_title("Each CPB branch's modeled pull", loc="left", fontsize=15, fontweight="bold", pad=22)
-    ax.text(0, 1.01, f"Bars: decay {decay:g}. Whiskers: range across decay {DECAYS[0]:g} to {DECAYS[-1]:g}.",
-            transform=ax.transAxes, fontsize=9.5, color="#333")
+                (np.maximum(low, high) - ranked[column]).clip(0)], fmt="none", ecolor="#15191b", capsize=3, lw=1)
+    gap = upper.max() * .012
+    # Labels sit past the whisker so no line crosses a number.
+    for y, (value, end) in enumerate(zip(ranked[column], upper)):
+        ax.text(end + gap, y, f"{value:,.0f}", va="center", ha="left", fontsize=11, color="#15191b")
+    ax.set_xlim(0, upper.max() * 1.12)
+    ax.tick_params(labelsize=11)
+    ax.xaxis.set_major_formatter(matplotlib.ticker.StrMethodFormatter("{x:,.0f}"))
+    ax.set_xlabel("Modeled residents drawn (drive)", fontsize=12)
+    ax.set_title("Each CPB branch's modeled pull", loc="left", fontsize=19, fontweight="bold", pad=30)
+    ax.text(0, 1.01, f"Bars and numbers: decay {decay:g}. Whiskers: range across decay {DECAYS[0]:g} to {DECAYS[-1]:g}.",
+            transform=ax.transAxes, fontsize=13, color="#333")
     ax.spines[["top", "right"]].set_visible(False)
     footer(fig, "Modeled pull, not observed customers. Residents are split across all reachable branches by size and drive time.")
     fig.savefig(output / f"cpb_branch_pull_{key}.png", bbox_inches="tight")
     plt.close(fig)
 
-    fig, axes = plt.subplots(1, len(DECAYS), figsize=(17, 5.4), dpi=130)
+    fig, axes = plt.subplots(1, len(DECAYS), figsize=(16, 6.4), dpi=130)
+    island_shares = []
     for ax, value in zip(axes, DECAYS):
         base(ax)
         share = meta["results"][f"drive_decay{value:g}"]["cpb_share_of_counted_residents"]
+        island_shares.append(share)
         blocks(ax, shares[f"cpb_share_drive_decay{value:g}"].to_numpy(), share)
-        ax.scatter(cpb.longitude, cpb.latitude, s=14, c="#15191b", marker="D", edgecolors="white", linewidths=.5)
+        ax.scatter(cpb.longitude, cpb.latitude, s=22, c="#15191b", marker="D", edgecolors="white", linewidths=.6)
         label = {1: "slow fade", 3: "fast fade"}.get(value, "default")
-        ax.set_title(f"Decay {value:g} ({label}): CPB island share {share:.1%}", fontsize=11)
-    fig.suptitle("Does the assumed distance decay change the picture? (blue above, orange below each panel's average)",
-                 x=.01, ha="left", fontsize=14, fontweight="bold")
+        ax.set_title(f"Decay {value:g} ({label})\nCPB island share {share:.1%}", fontsize=15)
+    fig.suptitle("Does the assumed distance decay change the picture?", x=.01, y=.99, ha="left", fontsize=19, fontweight="bold")
+    fig.text(.01, .875, "Each panel compares blocks with its own island average: "
+             + ", ".join(f"{share:.1%}" for share in island_shares) + " for decay "
+             + ", ".join(f"{value:g}" for value in DECAYS) + ".", fontsize=13, color="#333")
+    # One shared key: each panel's scale is centered on its own average.
+    key_ax = fig.add_axes([.12, .1, .38, .03])
+    relative = fig.colorbar(matplotlib.cm.ScalarMappable(norm=Normalize(0, 1), cmap=diverging), cax=key_ax,
+                            orientation="horizontal", ticks=[0, .5, 1])
+    relative.ax.set_xticklabels(["Competitors pull harder", "Panel average", "CPB pulls more"], fontsize=12)
+    fig.legend(handles=[Line2D([], [], marker="D", ls="", color="#15191b", markeredgecolor="white", markersize=8, label="CPB branch"),
+                        Patch(facecolor=blank, label=blank_label)],
+               loc="lower right", bbox_to_anchor=(.99, .05), frameon=False, fontsize=12)
+    footer(fig, "Modeled pull, not observed customers. Blocks fade where few people live.")
+    fig.subplots_adjust(left=.005, right=.995, top=.76, bottom=.2, wspace=.02)
     fig.savefig(output / "cpb_share_drive_sensitivity.png", bbox_inches="tight")
     plt.close(fig)
