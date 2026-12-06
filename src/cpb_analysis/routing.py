@@ -24,7 +24,7 @@ from zipfile import ZipFile
 import numpy as np
 import pandas as pd
 from scipy.sparse import csr_matrix
-from scipy.sparse.csgraph import dijkstra
+from scipy.sparse.csgraph import connected_components, dijkstra
 from scipy.spatial import cKDTree
 
 from .geo import EARTH_RADIUS_KM, haversine_km
@@ -136,6 +136,8 @@ class RoadGraph:
     exit_edges: csr_matrix | None = None
     connector_speed_kph: float = WALK_KPH
     gate_delay_minutes: float = 0.0
+    # Nodes a point may attach to; None means every node in the point's area.
+    snap_nodes: np.ndarray | None = None
 
     def with_gate_delay(self, minutes):
         if not np.isfinite(minutes) or minutes < 0:
@@ -175,12 +177,19 @@ def _speed(tags: dict, mode: str, walk_kph=WALK_KPH) -> tuple[float, bool]:
     return DRIVE_SPEEDS_KPH[tags["highway"]], True
 
 
-def build_road_graph(osm: dict, mode: str, *, restricted_areas=None, walk_kph=WALK_KPH) -> RoadGraph:
+def build_road_graph(osm: dict, mode: str, *, restricted_areas=None, walk_kph=WALK_KPH,
+                     connected_snap=False) -> RoadGraph:
     """Build directed drive or walk weights, combining duplicate edges by min.
 
     OSM turn restrictions, traffic/signal delays and node barriers are not
     modeled. Drive uses posted speeds where parseable and declared defaults
-    otherwise. Walking ignores motor-vehicle one-way tags.
+    otherwise. Walking ignores motor-vehicle one-way tags. With restricted
+    areas, private roads outside them are exit-only: a trip can start on one
+    and leave, but never enter one.
+
+    With ``connected_snap``, points prefer roads that belong to a real
+    network over cut-off fragments such as a gated driveway or a parking
+    loop whose only link is a one-way exit. See ``connected_snap_nodes``.
     """
     if mode not in {"drive", "walk"}:
         raise ValueError("Road graph mode must be drive or walk")
@@ -231,8 +240,25 @@ def build_road_graph(osm: dict, mode: str, *, restricted_areas=None, walk_kph=WA
         same_area = start_area == end_area
         # An origin can stay in its own installation or exit to the public
         # network. Edges into an installation or directly into another one
-        # are absent. Private roads wholly outside installations stay closed.
-        allowed = (same_area | (inside & ~ends_inside)) & (~edges.private.to_numpy() | inside)
+        # are absent.
+        private = edges.private.to_numpy()
+        installation_rules = (same_area | (inside & ~ends_inside)) & (~private | inside)
+        # Private roads outside installations (gated neighborhoods, private
+        # housing, driveways) are exit-only: residents can leave on them, but
+        # no trip enters them from the island's public network or cuts through
+        # them. The island network is the largest connected piece of public
+        # roads; a private edge may be used unless it starts on that network.
+        # Streets inside a gate are often tagged public while only the gate
+        # road is private, so "behind the gate" means "off the island network".
+        public = ~private & ~inside & ~ends_inside
+        public_roads = csr_matrix((np.ones(int(public.sum())), (from_index[public], to_index[public])),
+                                  shape=(len(nodes), len(nodes)))
+        _, piece = connected_components(public_roads, directed=True, connection="weak")
+        touched = np.zeros(len(nodes), dtype=bool)
+        touched[from_index[public]] = touched[to_index[public]] = True
+        island = touched & (piece == np.bincount(piece[touched]).argmax())
+        private_exit = private & ~inside & ~ends_inside & ~island[from_index]
+        allowed = installation_rules | private_exit
         edges["exit"] = inside & ~ends_inside
     else:
         allowed = np.ones(len(edges), dtype=bool)
@@ -253,14 +279,50 @@ def build_road_graph(osm: dict, mode: str, *, restricted_areas=None, walk_kph=WA
         nodes = nodes.iloc[used].reset_index(drop=True)
         weights = weights[used][:, used]
         exit_edges = exit_edges[used][:, used]
+    snap_nodes = None
+    if connected_snap:
+        areas = (nodes.restricted_area.fillna("").to_numpy() if restricted_areas is not None
+                 else np.full(len(nodes), "", dtype=object))
+        snap_nodes = connected_snap_nodes(weights, areas)
     return RoadGraph(nodes, weights, mode, {
         "mode": mode, "nodes": len(nodes), "directed_edges": len(grouped),
+        "snap_to": (f"nearest node in a strongly connected road piece of at least {MIN_SNAP_COMPONENT_NODES} nodes "
+                    "(or the largest piece in its area); nearest node if none is within the snap limit"
+                    if connected_snap else "nearest node"),
+        "nodes_excluded_from_snapping": int((~snap_nodes).sum()) if connected_snap else 0,
         "ways": accepted_ways, "ways_using_default_drive_speed": defaults,
         "drive_defaults_kph": DRIVE_SPEEDS_KPH if mode == "drive" else None,
         "walk_speed_kph": walk_kph, "steps_speed_kph": min(STEPS_KPH, walk_kph),
         "restricted_area_exit_edges": int(grouped.exit.sum()),
         "limitations": "Nearest-node connectors; no turn restrictions, signals, congestion, node barriers or wheelchair profile",
-    }, restricted_areas, exit_edges, walk_kph)
+    }, restricted_areas, exit_edges, walk_kph, snap_nodes=snap_nodes)
+
+
+MIN_SNAP_COMPONENT_NODES = 100
+
+
+def connected_snap_nodes(weights, areas, min_nodes=MIN_SNAP_COMPONENT_NODES):
+    """Nodes in a strongly connected piece of their area's own roads with at least ``min_nodes`` nodes.
+
+    The largest piece in each area always qualifies. Edges between areas are
+    ignored, so an installation's roads are judged on their own and the public
+    network without them. The island network is not one piece: walking routes
+    between Honolulu and Central Oʻahu connect only through exit-only base
+    roads, and a few real neighborhoods sit behind closed private roads. Those
+    pieces have hundreds or thousands of nodes. Snapping faults come from
+    fragments of a few dozen nodes or fewer.
+    """
+    areas = np.asarray(areas, dtype=object)
+    edges = weights.tocoo()
+    inside = areas[edges.row] == areas[edges.col]
+    internal = csr_matrix((edges.data[inside], (edges.row[inside], edges.col[inside])), shape=weights.shape)
+    _, labels = connected_components(internal, directed=True, connection="strong")
+    sizes = np.bincount(labels)
+    keep = sizes[labels] >= min_nodes
+    for area in np.unique(areas):
+        members = np.flatnonzero(areas == area)
+        keep[members] |= labels[members] == np.bincount(labels[members]).argmax()
+    return keep
 
 
 def _unit_xyz(coordinates):
@@ -287,13 +349,23 @@ def snap_points(graph: RoadGraph, points: pd.DataFrame, max_snap_km: float = .5)
     node_xyz = _unit_xyz(graph.nodes[["latitude", "longitude"]])
     point_xyz = _unit_xyz(coords)
     for area in np.unique(origin_areas):
-        indexes = np.flatnonzero(node_areas == area)
+        in_area = node_areas == area
+        indexes = np.flatnonzero(in_area)
         if not len(indexes):
             continue
         mask = origin_areas == area
         chord, found = cKDTree(node_xyz[indexes]).query(point_xyz[mask])
         nearest[mask] = indexes[found]
         distances[mask] = 2 * EARTH_RADIUS_KM * np.arcsin(np.clip(chord / 2, 0, 1))
+        preferred = np.flatnonzero(in_area & graph.snap_nodes) if graph.snap_nodes is not None else indexes
+        if len(preferred) and len(preferred) < len(indexes):
+            # Prefer a connected road within the snap limit; otherwise keep the nearest node.
+            chord, found = cKDTree(node_xyz[preferred]).query(point_xyz[mask])
+            km = 2 * EARTH_RADIUS_KM * np.arcsin(np.clip(chord / 2, 0, 1))
+            use = km <= max_snap_km
+            rows = np.flatnonzero(mask)[use]
+            nearest[rows] = preferred[found[use]]
+            distances[rows] = km[use]
     return nearest, distances, distances <= max_snap_km
 
 

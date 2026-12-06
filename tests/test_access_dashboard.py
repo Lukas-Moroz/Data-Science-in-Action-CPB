@@ -184,6 +184,38 @@ class GateRoutingTests(unittest.TestCase):
                 self.assertTrue(np.isinf(delayed[0, 3]))
 
 
+    def test_private_roads_are_exit_only(self):
+        # Public road 0-1-2, a gated street 2-3-4 behind it, and a private shortcut 0-5-2.
+        nodes = [{"type": "node", "id": i, "lat": 21.3, "lon": -157.8 + i / 1000} for i in range(5)]
+        nodes.append({"type": "node", "id": 5, "lat": 21.3001, "lon": -157.799})
+        ways = [
+            {"type": "way", "nodes": [0, 1, 2], "tags": {"highway": "residential", "maxspeed": "5 mph"}},
+            {"type": "way", "nodes": [2, 3, 4], "tags": {"highway": "residential", "access": "private"}},
+            {"type": "way", "nodes": [0, 5, 2], "tags": {"highway": "service", "access": "private"}},
+        ]
+        points = pd.DataFrame({"latitude": [21.3, 21.3], "longitude": [-157.8, -157.796]})
+        graph = build_road_graph({"elements": nodes + ways}, "drive", restricted_areas={})
+        times, _ = road_travel_matrix(graph, points, points, reverse=True)
+        self.assertTrue(np.isfinite(times[1, 0]), "a resident behind the gate can drive out")
+        self.assertTrue(np.isinf(times[0, 1]), "no trip enters the gated street")
+        public_only = 2 / 1000 * 111 * np.cos(np.radians(21.3)) / (5 * 1.609344) * 60
+        self.assertGreater(times[1, 0], public_only, "the private shortcut is not used")
+
+    def test_public_streets_behind_a_private_gate_road_can_leave(self):
+        # Island road 0-1-2-3, a private gate road 3-4, and public-tagged streets 4-5-6 inside the gate.
+        nodes = [{"type": "node", "id": i, "lat": 21.3, "lon": -157.8 + i / 1000} for i in range(7)]
+        ways = [
+            {"type": "way", "nodes": [0, 1, 2, 3], "tags": {"highway": "residential"}},
+            {"type": "way", "nodes": [3, 4], "tags": {"highway": "service", "access": "private"}},
+            {"type": "way", "nodes": [4, 5, 6], "tags": {"highway": "residential"}},
+        ]
+        points = pd.DataFrame({"latitude": [21.3, 21.3], "longitude": [-157.8, -157.794]})
+        graph = build_road_graph({"elements": nodes + ways}, "drive", restricted_areas={})
+        times, _ = road_travel_matrix(graph, points, points, reverse=True)
+        self.assertTrue(np.isfinite(times[1, 0]), "residents inside the gate can drive out")
+        self.assertTrue(np.isinf(times[0, 1]), "no trip drives in through the gate")
+
+
 class FFIECTests(unittest.TestCase):
     def test_missing_ffiec_mentions_download_and_path(self):
         with tempfile.TemporaryDirectory() as directory:

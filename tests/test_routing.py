@@ -53,6 +53,26 @@ class RoadRoutingTests(unittest.TestCase):
         times, _ = road_travel_matrix(walk, points(), points())
         self.assertTrue(np.isfinite(times).all())
 
+    def test_connected_snap_skips_cut_off_road_fragments(self):
+        osm = network({"highway": "residential"})
+        # A two-node driveway right beside the origin, linked to nothing else.
+        osm["elements"] += [{"type": "node", "id": 20, "lat": 21.3005, "lon": -157.8},
+                            {"type": "node", "id": 21, "lat": 21.3006, "lon": -157.8},
+                            {"type": "way", "id": 11, "nodes": [20, 21], "tags": {"highway": "service"}}]
+        origin = pd.DataFrame({"latitude": [21.3005], "longitude": [-157.8]})
+        loose = build_road_graph(osm, "drive")
+        times, _ = road_travel_matrix(loose, origin, points())
+        self.assertTrue(np.isinf(times).all())
+        connected = build_road_graph(osm, "drive", connected_snap=True)
+        self.assertEqual(connected.metadata["nodes_excluded_from_snapping"], 2)
+        times, diagnostics = road_travel_matrix(connected, origin, points())
+        self.assertTrue(np.isfinite(times).all())
+        self.assertAlmostEqual(diagnostics["origin_snap_km"][0], .0556, places=3)
+        # With no connected road within the snap limit, the nearest node is kept.
+        far = pd.DataFrame({"latitude": [21.3006], "longitude": [-157.8]})
+        _, diagnostics = road_travel_matrix(connected, far, points(), max_snap_km=.05)
+        self.assertLess(diagnostics["origin_snap_km"][0], .001)
+
     def test_unmatched_snap_is_unknown_and_horizon_is_unreachable(self):
         graph = build_road_graph(network(), "walk")
         origins = points().copy()

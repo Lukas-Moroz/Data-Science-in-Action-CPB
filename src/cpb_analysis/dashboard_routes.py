@@ -99,7 +99,7 @@ def primary_destination_times(root, blocks, destinations, networks, restricted_a
     minutes = {}
     for mode in ("drive", "walk"):
         print(f"Routing {mode} to {len(destinations)} Oʻahu points…", flush=True)
-        graph = build_road_graph(osm, mode, restricted_areas=restricted_areas,
+        graph = build_road_graph(osm, mode, restricted_areas=restricted_areas, connected_snap=True,
                                  walk_kph=args.walk_mph * KM_PER_MILE).with_gate_delay(args.gate_delay_minutes)
         minutes[mode], _ = road_travel_matrix(graph, blocks, destinations, max_snap_km=args.max_snap_km,
                                               horizon_minutes=args.max_journey_minutes, reverse=True)
@@ -129,7 +129,8 @@ def route_dashboard(root, blocks, destinations, networks, military, historical, 
     raw = root / "data/raw/rq45_routing"
     osm = _validate_osm(gzip.decompress((raw / SOURCE_NAMES[0]).read_bytes()))
     modes = {"walk" if mode == "bus" else mode for mode in args.modes} | {"drive"}
-    graphs = {mode: build_road_graph(osm, mode, restricted_areas=military, walk_kph=args.walk_mph * KM_PER_MILE)
+    graphs = {mode: build_road_graph(osm, mode, restricted_areas=military, connected_snap=True,
+                                    walk_kph=args.walk_mph * KM_PER_MILE)
               for mode in sorted(modes)}
     routing, branch_times = {}, {}
     audit = historical.copy()
@@ -201,7 +202,7 @@ def route_dashboard(root, blocks, destinations, networks, military, historical, 
                     nearest[key] = values
             routing[("bus", delay, args.walk_mph)] = nearest
     if "walk" in args.modes and args.walk_sensitivity_mph != args.walk_mph:
-        graph = build_road_graph(osm, "walk", restricted_areas=military,
+        graph = build_road_graph(osm, "walk", restricted_areas=military, connected_snap=True,
                                  walk_kph=args.walk_sensitivity_mph * KM_PER_MILE).with_gate_delay(args.gate_delay_minutes)
         values, _ = road_travel_matrix(graph, blocks, destinations, max_snap_km=args.max_snap_km,
                                        horizon_minutes=args.max_journey_minutes, reverse=True)

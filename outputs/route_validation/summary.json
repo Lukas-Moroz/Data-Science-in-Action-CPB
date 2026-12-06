@@ -1,0 +1,77 @@
+{
+  "engine": "OSRM 5.27 via routing.openstreetmap.de (FOSSGIS), car and foot profiles",
+  "walk_speed_kph": 4.828,
+  "seed": 2026,
+  "sample": {
+    "random_population_weighted": 240,
+    "unknown_in_dashboard": 60
+  },
+  "comparison": {
+    "drive_cpb": {
+      "blocks": 240,
+      "median_difference_minutes": 0.24,
+      "median_absolute_difference_minutes": 0.66,
+      "within_2_minutes": 0.821,
+      "median_ratio": 1.057,
+      "rank_correlation": 0.891,
+      "same_side_of_10_minutes": 0.933,
+      "ours_within_10_osrm_not": 5,
+      "osrm_within_10_ours_not": 11
+    },
+    "drive_any": {
+      "blocks": 240,
+      "median_difference_minutes": 0.48,
+      "median_absolute_difference_minutes": 0.65,
+      "within_2_minutes": 0.908,
+      "median_ratio": 1.171,
+      "rank_correlation": 0.92,
+      "same_side_of_10_minutes": 0.967,
+      "ours_within_10_osrm_not": 5,
+      "osrm_within_10_ours_not": 3
+    },
+    "walk_cpb": {
+      "blocks": 188,
+      "median_difference_minutes": 0.39,
+      "median_absolute_difference_minutes": 0.76,
+      "within_2_minutes": 0.803,
+      "median_ratio": 1.019,
+      "rank_correlation": 0.991,
+      "same_side_of_15_minutes": 0.979,
+      "ours_within_15_osrm_not": 1,
+      "osrm_within_15_ours_not": 3
+    },
+    "walk_any": {
+      "blocks": 211,
+      "median_difference_minutes": 0.72,
+      "median_absolute_difference_minutes": 0.86,
+      "within_2_minutes": 0.829,
+      "median_ratio": 1.059,
+      "rank_correlation": 0.96,
+      "same_side_of_15_minutes": 0.943,
+      "ours_within_15_osrm_not": 3,
+      "osrm_within_15_ours_not": 9
+    }
+  },
+  "unknown_blocks_per_osrm": {
+    "drive_cpb": {
+      "blocks": 42,
+      "within_10_minutes": 0.357,
+      "median_minutes": 10.7
+    },
+    "drive_any": {
+      "blocks": 42,
+      "within_10_minutes": 0.548,
+      "median_minutes": 9.8
+    },
+    "walk_cpb": {
+      "blocks": 30,
+      "within_15_minutes": 0.033,
+      "median_minutes": 212.0
+    },
+    "walk_any": {
+      "blocks": 18,
+      "within_15_minutes": 0.056,
+      "median_minutes": 85.1
+    }
+  }
+}
