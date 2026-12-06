@@ -94,7 +94,7 @@ Root cause of the Pearl City fault: `snap_points` attaches each block to its nea
 - **Don't change the app** (`dashboard/*.mjs`, `index.html`, `styles.css`, `content/`). Gemini's G-1 audit will lead to UI cuts in C-2, so select elements by role and accessible name, as C-1 does, to survive those changes. If a task can't be done without an app change, write it up in your report instead.
 - Don't run the pipeline, and don't touch `src/` or `dashboard/data/`.
 
-**Data status: `rerunning`.** Gemini's audit led Claude to one more snapping fix (f923233): a private complex mapped without its link to a public street trapped about 4,800 residents. The pipeline is rerunning; this line will say `data final (<commit>)` when it's done. C-2 doesn't depend on the data, so start it now.
+**Data status: `data final (b1139cb)`.** Drive 10 min to CPB: 172,707 beyond reach, 81.9% within reach, 8,930 with unknown routes. Read every number from the screen or `dashboard/data/`; never hard-code one.
 
 ### C-4 · Automated Q&A drill and crib sheet · `done` (1708573); final rerun in C-7
 Script the presenter's answers to [ux_review_prompt.md §3b](../ux_review_prompt.md) Q1–Q18, in `dashboard/tests/qa_drill.mjs`.
@@ -135,7 +135,7 @@ Flag anything over 1 second and name the likely cause (data size, rendering, lay
 
 ---
 
-### C-7 · Final runs on final data · `on hold`: start after C-2 is done and this board says `data final`
+### C-7 · Final runs on final data · `todo`: start right after C-2b
 Regenerate everything from C-4 and C-5 against the final data and the C-2 interface, and add one measurement to C-6.
 1. Rerun `qa_drill.mjs` and regenerate `docs/presentation/crib_sheet.md` and the drill screenshots. The crib sheet header should name the data-final commit from the line above.
 2. Rerun `backup_stills.mjs` from a fresh copy outside the repo, and refresh the nine stills and `offline-proof.json`.
@@ -169,7 +169,7 @@ After C-2, the presenter view at 1093×614 stacks the context line, the CPB key,
 
 - **Route validation against OSRM**: `done` (28d40c8, results in c27445e). This compares the dashboard's drive and walk times with the free public OSRM server on 300 sampled blocks. Files: `src/cpb_analysis/route_validation.py`, `tests/test_route_validation.py`, `validate-routes` in `cli.py`, `outputs/route_validation/`. Others: don't touch these files.
 - G-1 reviewed; C-2 approved above. Snapping fix f923233 and Hawaiian place names 65b69fe; Sources wording 8b857f4.
-- Rerunning the pipeline; then set `data final` and refresh the Sources validation sentence if the OSRM figures moved.
+- Data final at b1139cb; Sources validation sentence updated to 95%.
 
 ## Waiting on the user
 
