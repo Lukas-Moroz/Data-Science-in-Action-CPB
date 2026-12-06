@@ -832,7 +832,7 @@ async function start() {
     Object.assign(state.layers, {territory: false, options: false});
     $("whatif").hidden = $("whatif-nav").hidden = false;
     fillExplainer($("scenario-explainer"), explanations.whatif);
-    whatif = createWhatifPanel({blocks: blockData, summary, fetchData: load, readTimes: () => ({times: state.times}),
+    whatif = createWhatifPanel({blocks: blockData, summary, fetchData: load, readTimes: () => ({times: state.times, mode: state.mode}),
       onMarkers(sites, action, selected, picking) {
         scenarioMarkers = {sites, action, selected, picking};
         updateLegend();

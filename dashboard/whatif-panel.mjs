@@ -180,7 +180,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
     try {
       const buffer = await promise;
       if (scenario.site !== site.id || scenario.request !== request || !scenarios.includes(scenario)) return;
-      const {times} = readTimes();
+      const {times, mode: selectedMode} = readTimes();
       const adding = scenario.action === "add";
       const answers = SCENARIO_MODES.map(mode => {
         const minutes = times[mode];
@@ -203,7 +203,14 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
           format: row => formatted(row.result.no_branch)},
         {key: "unknown", label: "Unknown routes", format: row => formatted(row.result.route_unknown)},
       ], baselines, scenario.sorts.headline ??= {});
-      scenario.result.replaceChildren(node("h4", scenarioSiteTitle(site)),
+      const current = answers.find(answer => answer.mode === selectedMode);
+      const {affected, no_branch, route_unknown} = current.result;
+      const action = adding ? "gain" : "lose";
+      const travel = {drive: "drive", walk: "walk", bus: "bus or walk trip"}[selectedMode];
+      const change = adding ? "gain access to their first branch" : "have no bank or credit union branch left within reach";
+      const claim = `Within a ${current.minutes}-minute ${travel}, an estimated ${number.format(affected[0])} Oʻahu residents would ${action} CPB access, and ${number.format(no_branch[0])} would ${change}.`;
+      scenario.result.replaceChildren(node("h4", scenarioSiteTitle(site)), node("p", claim, "scenario-claim"),
+        node("p", `Routes are unknown for ${formatted(route_unknown)} residents island-wide. The ± figures give survey margins of error.`, "muted"),
         headlines, ...answers.map(({mode, minutes, result}) => renderMode(scenario, mode, minutes, result, population)));
       if (!picking) notice.textContent = "Scenario results updated.";
     } catch (error) {
@@ -253,6 +260,8 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
       card.remove();
       if (active === scenario) highlight(scenarios.findLast(item => item.site));
       startButton.disabled = false;
+      startButton.textContent = scenarios.length ? "Add another scenario" : "Start a scenario";
+      startButton.focus();
       notice.textContent = "Scenario discarded.";
     }));
     scenario.result = node("div", null, "scenario-result");
@@ -267,10 +276,11 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
       actions, scenario.result);
     scenarios.push(scenario);
     grid.append(card);
+    startButton.textContent = "Add another scenario";
     fillSites(scenario);
     highlight(active);
     startButton.disabled = scenarios.length >= sources.index.scenario_limit;
-    select.focus();
+    action.focus();
   }
 
   startButton.addEventListener("click", async () => {
