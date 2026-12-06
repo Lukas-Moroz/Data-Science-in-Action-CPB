@@ -627,8 +627,7 @@ function renderRanking(route, minute) {
   const landmarks = new Map();
   for (const {properties: office} of data.institutions.features) {
     if (office.category === "cpb_atm") continue;
-    if (!landmarks.has(office.tract)) landmarks.set(office.tract, new Set());
-    landmarks.get(office.tract).add(office.name);
+    if (!landmarks.has(office.tract)) landmarks.set(office.tract, office.name);
   }
   const ranked = [];
   for (const tract of tracts.values()) {
@@ -645,7 +644,7 @@ function renderRanking(route, minute) {
   $("rank-context").textContent = context.join(" · ") + ". Residents with unknown routes are counted separately. Each office name is a landmark inside its tract.";
   const header = ["Rank", "Census tract", "Office landmark", "Residents beyond reach", "Share of all residents", "Unknown routes"];
   const rows = ranked.slice(0, 10).map(({tract, count, share, unclassified}, i) =>
-    [i + 1, tract.name, landmarks.get(tract.geoid)?.values().next().value ?? "—", Math.round(count), pct(share), Math.round(unclassified)]);
+    [i + 1, tract.name, landmarks.get(tract.geoid) ?? "—", Math.round(count), pct(share), Math.round(unclassified)]);
   const table = element("table");
   const heading = table.createTHead().insertRow();
   for (const label of header) heading.append(element("th", label));
@@ -681,11 +680,17 @@ async function renderMapTable() {
   try {
     selectedCoverage ??= await getTractCoverage();
   } catch (error) {
-    if (tableVersion === version) out.textContent = error.message;
-    return;
+    if (tableVersion !== version) return;
+    coverageTask = undefined;
+    $("rank-download").disabled = true;
+    $("rank-results").textContent = `Ranked estimates unavailable. ${error.message}`;
+    if (layer === "people") {
+      out.textContent = error.message;
+      return;
+    }
   }
   if (tableVersion !== version) return;
-  renderRanking(route, minute);
+  if (selectedCoverage) renderRanking(route, minute);
   const tbl = element("table");
   tbl.append(element("caption", `${titles[layer]} by census tract`, "sr-only"));
   const columns = {
