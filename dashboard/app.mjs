@@ -203,11 +203,104 @@ function controls() {
   $("tract").addEventListener("change", event => selectTract(event.target.value));
 }
 
-function selectTract(id) {
+function selectTract(id, record = true) {
   state.tract = tracts.has(String(id)) ? String(id) : "";
   $("tract").value = state.tract;
   if (mapReady) mapView.selectTract(state.tract);
   renderPlace();
+  if (record) recordView();
+}
+
+// Keep section anchors available for navigation. Map settings use the existing query URL.
+let defaults, camera, restoring = false, lastSearch;
+function viewSettings() {
+  return {
+    mode: state.mode, network: state.network, group: state.group, tract: state.tract,
+    ...state.times, active: state.active,
+    layers: Object.keys(state.layers).filter(key => state.layers[key]).join(","),
+    categories: [...state.categories].sort().join(","), need: [...state.need].sort().join(","),
+    camera: camera?.join(",") ?? "",
+  };
+}
+
+function recordView() {
+  if (!defaults || restoring) return;
+  const url = new URL(location.href);
+  for (const [key, value] of Object.entries(viewSettings())) {
+    if (value === defaults[key]) url.searchParams.delete(key);
+    else url.searchParams.set(key, value);
+  }
+  if (url.search !== location.search) history.pushState(null, "", url);
+  lastSearch = url.search;
+}
+
+function recordCamera() {
+  if (restoring) return;
+  const map = mapView.map;
+  const {lng, lat} = map.getCenter();
+  camera = [lng, lat, map.getZoom()].map(n => Number(n.toFixed(6)));
+  recordView();
+}
+
+function restoreCamera() {
+  if (!mapReady) return;
+  const map = mapView.map;
+  if (camera) map.jumpTo({center: camera.slice(0, 2), zoom: camera[2]});
+  else map.fitBounds(summary.bounds, {padding: 34, duration: 0});
+}
+
+function restoreView(params) {
+  restoring = true;
+  const read = key => params.get(key) ?? defaults[key];
+  const allowed = (key, choices) => choices.includes(read(key)) ? read(key) : defaults[key];
+  state.mode = allowed("mode", Object.keys(summary.mode_labels));
+  state.network = allowed("network", Object.keys(summary.network_labels));
+  state.group = allowed("group", summary.dot_groups);
+  for (const mode of Object.keys(state.times)) {
+    const minute = Number(read(mode));
+    state.times[mode] = summary.minutes.includes(minute) ? minute : summary.standards[mode];
+    $(`time-${mode}`).value = state.times[mode];
+  }
+  for (const box of $("mode-options").querySelectorAll("input")) box.checked = box.value === state.mode;
+  $("network").value = state.network;
+  $("group").value = state.group;
+  const layers = read("layers").split(",");
+  for (const key of Object.keys(state.layers)) {
+    state.layers[key] = layers.includes(key);
+    $(key === "options" ? "layer-options-view" : `layer-${key}`).checked = state.layers[key];
+  }
+  for (const [key, prefix, choices] of [["categories", "category", institutions], ["need", "factor", summary.need_factors]]) {
+    state[key] = new Set(read(key).split(",").filter(value => Object.hasOwn(choices, value)));
+    for (const value of Object.keys(choices)) $(`${prefix}-${value}`).checked = state[key].has(value);
+  }
+  const coordinates = read("camera").split(",").map(Number);
+  camera = coordinates.length === 3 && coordinates.every(Number.isFinite) && Math.abs(coordinates[0]) <= 180
+    && Math.abs(coordinates[1]) < 85 && coordinates[2] >= 8 && coordinates[2] <= 16 ? coordinates : null;
+  restoreCamera();
+  selectTract(read("tract"), false);
+  activate(allowed("active", Object.keys(titles)));
+  update();
+  restoring = false;
+}
+
+function initializeMapHistory() {
+  defaults = viewSettings();
+  lastSearch = location.search;
+  restoreView(new URLSearchParams(lastSearch));
+  for (const id of ["filters", "about-layer", "table-layer"]) $(id).addEventListener("change", recordView);
+  window.addEventListener("popstate", () => {
+    if (location.search !== lastSearch) restoreView(new URLSearchParams(location.search));
+    lastSearch = location.search;
+  });
+  $("clear-tract").addEventListener("click", () => { selectTract(""); $("tract").focus(); });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && state.tract) selectTract("");
+  });
+  $("reset-map").addEventListener("click", () => {
+    restoreView(new URLSearchParams());
+    $("territory-branch").value = "";
+    recordView();
+  });
 }
 
 function estimate(values, format = pct) {
@@ -231,6 +324,7 @@ function addPairs(container, values) {
 function renderPlace() {
   const node = $("place-content");
   node.replaceChildren();
+  $("clear-tract").hidden = !state.tract;
   const tract = tracts.get(state.tract);
   if (!tract) {
     node.append(element("p", "Select a tract on the map or use the list above to see its population, banking access and need factors.", "muted"));
@@ -608,11 +702,6 @@ async function start() {
   tracts = new Map(tractData.features.map(({id, properties}) => [id, properties]));
   getCurves = curveLookup(summary);
   state.times = {...summary.standards};
-  const params = new URLSearchParams(window.location.search);
-  if (Object.hasOwn(summary.mode_labels, params.get("mode"))) state.mode = params.get("mode");
-  if (Object.hasOwn(summary.network_labels, params.get("network"))) state.network = params.get("network");
-  if (summary.dot_groups.includes(params.get("group"))) state.group = params.get("group");
-  if (tracts.has(params.get("tract"))) state.tract = params.get("tract");
   if (blockData.whatif_version) {
     data.branchNames = new Map(bankData.features.map(feature => [feature.id, feature.properties.name]));
     Object.assign(titles, {territory: "Branch territory", options: "Branch options"});
@@ -627,16 +716,18 @@ async function start() {
       }});
   }
   controls();
+  initializeMapHistory();
   renderPlace();
   renderSources();
-  activate("people");
   for (const id of ["workspace", "representation", "sources"]) $(id).hidden = false;
   $("load-status").hidden = true;
   update();
   try {
-    mapView = makeMap(data, selectTract, showMapError, id => whatif?.chooseOnMap(id));
+    mapView = makeMap(data, id => selectTract(String(id) === state.tract ? "" : id), showMapError, id => whatif?.chooseOnMap(id));
     mapView.map.once("load", () => {
       mapReady = true;
+      restoreCamera();
+      mapView.map.on("moveend", recordCamera);
       mapView.selectTract(state.tract);
       renderMap();
     });

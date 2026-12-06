@@ -296,7 +296,11 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
   });
 
   return {
-    chooseOnMap(id) { if (picking) chooseSite(active, id); },
+    chooseOnMap(id) {
+      if (!picking) return false;
+      chooseSite(active, id);
+      return true;
+    },
     update() { for (const scenario of scenarios) render(scenario); },
   };
 }

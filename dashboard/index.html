@@ -24,7 +24,7 @@
     <p id="load-status" class="load-status" role="status">Loading Oʻahu access data…</p>
     <div class="workspace" id="workspace" hidden>
       <aside class="panel lens" id="lens" aria-labelledby="lens-heading">
-        <h2 id="lens-heading">Access lens</h2>
+        <div class="section-heading"><h2 id="lens-heading">Access lens</h2><button type="button" class="secondary" id="reset-map">Reset map</button></div>
         <form id="filters">
           <fieldset>
             <legend>Travel mode</legend>
@@ -60,6 +60,7 @@
         <section class="panel place" aria-labelledby="place-heading">
           <h2 id="place-heading">Place card</h2>
           <label class="field">Census tract<select id="tract"></select></label>
+          <button id="clear-tract" class="secondary" type="button" hidden>Clear selection</button>
           <div id="place-content" aria-live="polite"></div>
         </section>
         <section class="panel about" aria-labelledby="about-heading">

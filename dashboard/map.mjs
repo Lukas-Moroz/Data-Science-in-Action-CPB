@@ -210,7 +210,12 @@ export function makeMap(data, onTract, showError, onScenario = () => {}) {
     map.addLayer({id: "selected", type: "line", source: "tracts", paint: {
       "line-color": "#163228", "line-width": ["case", ["boolean", ["feature-state", "selected"], false], 2.5, 0],
     }});
-    map.on("click", "land", ({features}) => onTract(features[0]?.id));
+    map.on("click", event => {
+      const site = map.queryRenderedFeatures(event.point, {layers: ["scenario-sites"]})[0];
+      if (site && onScenario(site.properties.site)) return;
+      const land = map.queryRenderedFeatures(event.point, {layers: ["land"]})[0];
+      onTract(land?.id ?? "");
+    });
     map.on("mouseenter", "land", () => { map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", "land", () => { map.getCanvas().style.cursor = ""; });
     const hoverLayers = ["scenario-sites", "institutions", "territory"];
@@ -244,7 +249,6 @@ export function makeMap(data, onTract, showError, onScenario = () => {}) {
       refreshTerritoryLabelImages();
       fitTerritoryLabels();
     });
-    map.on("click", "scenario-sites", ({features}) => onScenario(features[0]?.properties.site));
     saveState();
   });
   return {
