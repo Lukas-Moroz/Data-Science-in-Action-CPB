@@ -19,7 +19,7 @@
         "url": "https://ncua.gov/analysis/credit-union-corporate-call-report-data/quarterly-data"
       }
     ],
-    "how": "Each census block is colored by whether people there can reach a Central Pacific Bank branch, only another bank or credit union, or no branch within the selected time. Blocks are paler where fewer people of the selected group live, so large, nearly empty rural blocks don't dominate. The headline above the map gives the count.",
+    "how": "Each census block is colored by whether people there can reach a Central Pacific Bank branch, only another bank or credit union, or no branch within the selected time. Blocks are paler where fewer people of the selected group live, so large, nearly empty rural blocks don't dominate. The headline above the map gives the count. The reach estimates count branches and exclude ATMs.",
     "watch": "Shading shows where people lived in the 2020 Census, so neighborhoods built since may look empty. Counts are survey estimates for census tracts, spread across blocks by 2020 population, so a block's shade is an estimate, not a head count. Each block uses a single starting point for travel times. Times are cross-checked between modes: a drive or bus trip is never counted as slower than walking there. Routes are unknown where a block's starting point did not connect to the road network, shown when a block has no drive route at all, or no walking route although its drive is only a few minutes. Those residents are left out of the counts rather than counted as beyond reach."
   },
   "need": {
@@ -53,7 +53,7 @@
         "url": "https://www.census.gov/geographies/reference-files/time-series/demo/metro-micro/delineation-files.html"
       }
     ],
-    "how": "A dashed outline marks each banking-desert tract. The distance limit depends on the community type, shown in the place card.",
+    "how": "A dashed outline marks each banking-desert tract. The standard straight-line limits from the tract’s population center are 2 miles in urban tracts, 5 miles in suburban tracts, and 10 miles in rural tracts. The place card shows the community type.",
     "watch": "This definition uses straight-line distance. A nearby branch may still take a long time to reach by road or bus."
   },
   "reach": {
@@ -77,7 +77,7 @@
       }
     ],
     "how": "Change the mode or time limit to compare how far the outlines extend. An outline includes whole blocks once their modeled travel time qualifies.",
-    "watch": "Each block uses a single starting point. Bus reach reflects the modeled departure time and travel may vary throughout the day."
+    "watch": "Each block uses a single starting point. Drive times use free-flow speeds without traffic delays. Bus reach reflects the modeled departure time and travel may vary throughout the day."
   },
   "institutions": {
     "what": "See mapped locations for Central Pacific Bank branches and automated teller machines, other banks, and credit unions on Oʻahu.",
@@ -95,7 +95,7 @@
         "url": "https://www.cpb.bank/locations/"
       }
     ],
-    "how": "Central Pacific Bank branches are black diamonds drawn above everything else. ATMs appear as rings when you zoom in. Turn on Other banks and credit unions to see the rest; they show automatically when Any bank or credit union counts.",
+    "how": "Central Pacific Bank branches are black diamonds drawn above everything else. ATMs appear as rings when you zoom in. They are excluded from branch reach estimates. Turn on Other banks and credit unions to see the rest; they show automatically when Any bank or credit union counts.",
     "watch": "The map reflects archived listings. Check current services, hours, and credit union membership eligibility before visiting."
   },
   "whatif": {

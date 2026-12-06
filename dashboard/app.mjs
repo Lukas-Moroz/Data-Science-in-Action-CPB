@@ -490,7 +490,10 @@ function renderPlace() {
   node.append(element("h3", tract.name));
   const landmark = data.places.features.find(({geometry}) => tractAt(geometry.coordinates) === tract.geoid);
   if (landmark) node.append(element("p", `Includes ${landmark.properties.name}`, "muted"));
-  if (tract.banking_desert) node.append(element("p", "Banking desert", "tag"));
+  if (tract.banking_desert) {
+    node.append(element("p", "Banking desert", "tag"));
+    node.append(element("p", "This classification uses straight-line distance. The standard limits are 2 miles for urban, 5 for suburban, and 10 for rural tracts.", "muted"));
+  }
   node.append(element("p", "± is the survey margin of error at 90% confidence.", "muted"));
   addPairs(node, [
     ["Population", estimate(tract.population, number)], ["Community type", censusTerm(tract.community_type)],
@@ -583,8 +586,8 @@ function updateLegend() {
     const keys = state.network === "cpb" ? Object.keys(reachStyles) : ["reached", "outside", "unknown"];
     row(`Can people reach a branch? (${trip})`, [
       ...keys.map(key => legendItem(state.network === "cpb" ? reachStyles[key].label : anyReachLabels[key], reachStyles[key])),
-      legendItem("Paler: fewer people live there", {color: reachStyles.reached.color, shape: "fade"}),
-    ]);
+      legendItem("Paler: fewer people in the selected group", {color: reachStyles.reached.color, shape: "fade"}),
+    ], "Blank land has no modeled population for the selected group based on the 2020 Census distribution.");
   } else if (state.view === "need") {
     const levels = Math.min(state.need.size, 3);
     row("Need factors flagged in the tract", [
