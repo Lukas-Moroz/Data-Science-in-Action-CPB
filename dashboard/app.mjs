@@ -4,6 +4,7 @@ import {anyReachLabels, desertStyle, hexColors, institutions, makeMap, needColor
   scenarioStyles, territoryStyle} from "./map.mjs";
 import {optionsForBlock, territoryId} from "./whatif-model.mjs";
 import {createWhatifPanel} from "./whatif-panel.mjs";
+import {renderScenarioPins} from "./whatif.mjs";
 
 const $ = id => document.getElementById(id);
 const whole = new Intl.NumberFormat("en-US", {maximumFractionDigits: 0});
@@ -32,7 +33,8 @@ const state = {
 };
 let summary, getCurves, mapView, tracts, data, explanations, selectedCoverage;
 let coverageTask, renderingError, whatif;
-let scenarioMarkers = {sites: []};
+let scenarioMarkers = {sites: [], pins: []};
+const scenarioPins = new Map();
 let mapReady = false;
 let blockIds, blockTracts, blockAreas, blockHexes;
 const countCache = new Map();
@@ -1145,9 +1147,9 @@ function renderMap() {
       lastOverlays = overlayKey;
     }
     if (lastMarkers !== scenarioMarkers) {
-      const {sites, action, selected, pin} = scenarioMarkers;
+      const {sites, action, selected, pins} = scenarioMarkers;
       mapView.showScenarioSites(sites, action, selected, nearestPlace);
-      mapView.showPin(pin, coordinates => whatif?.movePin(coordinates));
+      renderScenarioPins(mapView.map, scenarioPins, pins, (id, coordinates) => whatif?.movePin(id, coordinates));
       lastMarkers = scenarioMarkers;
     }
     const territoryKey = `${state.mode}/${time()}`;
@@ -1264,8 +1266,8 @@ async function start() {
     whatif = createWhatifPanel({blocks: blockData, summary, fetchData: load, readTimes: () => ({times: state.times, mode: state.mode}),
       placeNear: nearestPlace,
       onPickError(message) { $("pick-banner").querySelector("[role=status]").textContent = message; },
-      onMarkers(sites, action, selected, picking, pin, fromMap) {
-        scenarioMarkers = {sites, action, selected, picking, pin};
+      onMarkers(sites, action, selected, picking, pin, fromMap, pins) {
+        scenarioMarkers = {sites, action, selected, picking, pin, pins};
         const pinning = picking && action === "add";
         const results = !picking && fromMap && !!selected;
         const banner = $("pick-banner");
@@ -1293,7 +1295,7 @@ async function start() {
     const dropAtCenter = () => {
       if (!mapReady || !scenarioMarkers.picking || scenarioMarkers.action !== "add") return;
       const {lng, lat} = mapView.map.getCenter();
-      whatif.dropPin([lng, lat]);
+      whatif.dropPin([lng, lat], true);
       if (!$("jump-results").hidden) $("jump-results").focus();
     };
     $("drop-center").addEventListener("click", dropAtCenter);

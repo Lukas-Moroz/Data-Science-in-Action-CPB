@@ -27,7 +27,7 @@ function formatted(pair, format = number, signed = false) {
   return `${prefix}${format.format(pair[0])}${pair[1] == null ? "" : ` ± ${format.format(pair[1])}`}`;
 }
 
-function sortableTable(caption, columns, rows, sort) {
+function sortableTable(caption, columns, rows, sort, limit) {
   const container = node("div", null, "table-scroll");
   container.tabIndex = 0;
   container.setAttribute("aria-label", caption);
@@ -39,6 +39,7 @@ function sortableTable(caption, columns, rows, sort) {
   function renderBody() {
     const column = columns.find(candidate => candidate.key === key);
     const sorted = column ? [...rows].sort((a, b) => {
+      if (limit && a.priority !== b.priority) return a.priority - b.priority;
       const first = a[key], second = b[key];
       if (first == null || second == null) return Number(first == null) - Number(second == null);
       const order = typeof first === "number" ? first - second : String(first).localeCompare(second);
@@ -48,7 +49,8 @@ function sortableTable(caption, columns, rows, sort) {
       if (cell.dataset.key === key) cell.setAttribute("aria-sort", reverse ? "descending" : "ascending");
       else cell.removeAttribute("aria-sort");
     }
-    body.replaceChildren(...sorted.map(row => {
+    const shown = limit && !sort.showAll ? sorted.slice(0, limit) : sorted;
+    body.replaceChildren(...shown.map(row => {
       const tr = node("tr", null, row.hidden ? "unavailable" : null);
       for (const [i, item] of columns.entries()) {
         const cell = node(i === 0 ? "th" : "td", item.format(row));
@@ -72,7 +74,16 @@ function sortableTable(caption, columns, rows, sort) {
   }
   renderBody();
   container.append(table);
-  return container;
+  if (!limit || rows.length <= limit) return container;
+  const toggle = button("Show all groups", () => {
+    sort.showAll = !sort.showAll;
+    toggle.setAttribute("aria-expanded", String(sort.showAll));
+    renderBody();
+  });
+  toggle.setAttribute("aria-expanded", String(!!sort.showAll));
+  const section = node("div");
+  section.append(container, toggle);
+  return section;
 }
 
 // Pins farther than this from every modeled site are refused; past PIN_ROUGH_KM results are flagged as rough.
@@ -80,24 +91,54 @@ const PIN_LIMIT_KM = 3;
 const PIN_ROUGH_KM = 1;
 const distanceText = km => {
   const miles = km / 1.609344;
-  return miles < .1 ? `about ${Math.max(50, Math.round(miles * 5280 / 50) * 50)} feet` : `${miles.toFixed(1)} miles`;
+  return miles < .1 ? `about ${Math.max(50, Math.round(miles * 5280 / 50) * 50)} ft` : `${miles.toFixed(1)} mi`;
 };
 
 const lowReliability = (pair, data) => pair[0] != null && pair[1] != null &&
   pair[1] > data.relative_error_limit * data.moe_z * Math.abs(pair[0]);
 
 export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPickError, readTimes, placeNear = () => null}) {
-  const siteTitle = site => scenarioSiteName(site, placeNear(site.coordinates));
+  const siteTitle = site => {
+    const place = placeNear(site.coordinates);
+    return site.type === "exploratory" && place ? `Near ${place}` : scenarioSiteName(site, place);
+  };
   const grid = document.getElementById("scenario-grid");
-  const startButton = document.getElementById("scenario-add");
+  const addButton = document.getElementById("scenario-add");
+  const closeButton = document.getElementById("scenario-remove");
+  const startButtons = [addButton, closeButton];
   const notice = document.getElementById("scenario-status");
   const resetButton = document.getElementById("scenario-reset");
+  const unknownNote = document.getElementById("scenario-unknown");
   const scenarios = [];
   const binary = new Map();
-  let sources, active, picking = false, resetVersion = 0;
+  let sources, inventoryTask, active, picking = false, resetVersion = 0, nextId = 0;
 
   function sites(scenario) {
     return sources.index[scenario.action === "add" ? "additions" : "removals"];
+  }
+
+  function refreshUnknown() {
+    const {times, mode} = readTimes();
+    const groups = new Map();
+    for (const [i, scenario] of scenarios.entries()) {
+      const answer = scenario.answers?.find(result => result.mode === mode && result.minutes === times[mode]);
+      if (!answer) continue;
+      const count = formatted(answer.result.route_unknown);
+      if (!groups.has(count)) groups.set(count, []);
+      groups.get(count).push(i + 1);
+    }
+    unknownNote.hidden = groups.size === 0;
+    const lines = Array.from(groups, ([count, cards]) => {
+      const prefix = groups.size > 1 ? `Branch scenario ${cards.join(", ")}. ` : "";
+      return `${prefix}Routes are unknown for ${count} residents island-wide.`;
+    });
+    unknownNote.textContent = lines.length
+      ? `${summary.mode_labels[mode]} · ${times[mode]} min. ${lines.join(" ")} The ± figures give survey margins of error.` : "";
+  }
+
+  function syncStartButtons(loading = false) {
+    for (const control of startButtons) control.disabled = loading ||
+      !!sources && scenarios.length >= sources.index.scenario_limit;
   }
 
   function highlight(scenario, chooseOnMap = false) {
@@ -107,21 +148,30 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     active?.mapButton.setAttribute("aria-pressed", String(picking));
     // Adding drops a pin anywhere, so the cloud of modeled sites stays hidden while picking.
     const pinning = picking && scenario?.action === "add";
+    const pins = [];
+    for (const [i, card] of scenarios.entries()) {
+      card.heading.textContent = `Branch scenario ${i + 1}`;
+      if (card.pin) pins.push({id: card.id, number: i + 1, coordinates: card.pin.coordinates});
+    }
+    refreshUnknown();
     onMarkers(pinning ? [] : scenarioMapSites(scenario ? sites(scenario) : [], scenario?.site, picking),
-      scenario?.action, scenario?.site, picking, scenario?.pin?.coordinates ?? null, !!scenario?.fromMap);
+      scenario?.action, scenario?.site, picking, scenario?.pin?.coordinates ?? null, !!scenario?.fromMap, pins);
   }
 
   function labelControls(scenario) {
     const adding = scenario.action === "add";
     scenario.mapButton.textContent = adding ? "Drop a pin on the map" : "Choose on map";
     scenario.siteLabel.firstChild.textContent = adding ? "Or choose a modeled site from the list" : "Branch to remove";
+    scenario.siteField.replaceChildren(adding ? scenario.siteDisclosure : scenario.siteLabel);
+    if (adding) scenario.siteDisclosure.append(scenario.siteLabel);
   }
 
-  function placePin(scenario, coordinates) {
+  function placePin(scenario, coordinates, atCenter = false) {
     if (!scenario || scenario.action !== "add") return false;
     const match = nearestSite(sites(scenario), coordinates);
     if (!match || match.km > PIN_LIMIT_KM) {
-      const message = "That spot is too far from any modeled site. Try nearer a road or town.";
+      const message = atCenter ? "Move the map so its center is over a neighborhood, then try again."
+        : "That spot is too far from any modeled site. Try nearer a road or town.";
       notice.textContent = message;
       onPickError(message);
       return false;
@@ -137,9 +187,10 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     const placeholder = node("option", scenario.action === "add" ? "Choose an addition site" : "Choose a branch to remove");
     placeholder.value = "";
     const groups = new Map();
-    const titled = sites(scenario).map(site => [siteTitle(site), site]);
-    // Exploratory points sort by place name; listed sites keep their source order.
-    titled.sort(([a, x], [b, y]) => x.type === "exploratory" && y.type === "exploratory" ? a.localeCompare(b) : 0);
+    const titled = sites(scenario).filter(site => !sources.openCPB.has(site.id) &&
+      !site.merged_sites?.some(id => sources.openCPB.has(id))).map(site => [siteTitle(site), site])
+      .sort(([a], [b]) => a.localeCompare(b, "en"));
+    const counts = new Map();
     for (const [title, site] of titled) {
       const key = site.label ?? "Central Pacific Bank branches";
       if (!groups.has(key)) {
@@ -147,7 +198,9 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
         group.label = key;
         groups.set(key, group);
       }
-      const option = node("option", title);
+      const occurrence = (counts.get(title) ?? 0) + 1;
+      counts.set(title, occurrence);
+      const option = node("option", occurrence > 1 ? `${title} (${occurrence})` : title);
       option.value = site.id;
       groups.get(key).append(option);
     }
@@ -184,10 +237,11 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     section.append(node("h4", "Change by group"));
     const groupRows = Object.entries(answer.groups).map(([key, value]) => {
       const visible = value.display_status === "show";
+      const low = lowReliability(value.count, population) || lowReliability(value.ratio, population);
       return {group: population.groups[key].label, hidden: !visible, countPair: value.count, ratioPair: value.ratio,
-        count: visible ? value.count[0] : null, ratio: visible ? value.ratio[0] : null,
-        status: visible ? (lowReliability(value.count, population) || lowReliability(value.ratio, population)
-          ? "Low-reliability estimate" : "Shown") : withheld};
+        count: visible && value.count[0] != null ? Math.abs(value.count[0]) : null,
+        ratio: visible ? value.ratio[0] : null,
+        priority: visible ? Number(low) : 2, status: visible ? (low ? "Low-reliability estimate" : "Shown") : withheld};
     }).sort((a, b) => a.group.localeCompare(b.group));
     const columns = [{key: "group", label: "Group", format: row => row.group},
       {key: "count", label: adding ? "Gain ± MOE" : "Loss ± MOE",
@@ -195,7 +249,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
       {key: "ratio", label: "New ratio ± MOE", format: row => row.hidden ? "—" : formatted(row.ratioPair, decimal)},
       {key: "status", label: "Reliability", format: row => row.status}];
     section.append(sortableTable("Group changes and new representation ratios", columns, groupRows,
-      scenario.sorts[`${mode}-groups`] ??= {}));
+      scenario.sorts[`${mode}-groups`] ??= {key: "count", reverse: true}, 8));
     return section;
   }
 
@@ -217,7 +271,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     try {
       const buffer = await promise;
       if (scenario.site !== site.id || scenario.request !== request || !scenarios.includes(scenario)) return;
-      const {times, mode: selectedMode} = readTimes();
+      const {times} = readTimes();
       const adding = scenario.action === "add";
       const answers = SCENARIO_MODES.map(mode => {
         const minutes = times[mode];
@@ -228,30 +282,32 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
         }
         return {mode, minutes, result: scenario.cache.get(key)};
       });
+      scenario.answers = answers;
+      refreshUnknown();
       const baselines = answers.map(({mode, minutes, result}, order) => ({
         mode: order, modeLabel: `${summary.mode_labels[mode]} · ${minutes} min`,
         affected: result.affected[0], noBranch: result.no_branch[0], unknown: result.route_unknown[0], result,
       }));
       const headlines = sortableTable("Scenario outcomes by travel mode", [
         {key: "mode", label: "Mode", format: row => row.modeLabel},
-        {key: "affected", label: adding ? "Gain CPB access" : "Lose only CPB branch",
+        {key: "affected", label: adding ? "Gain CPB access" : "Lose CPB access",
           format: row => formatted(row.result.affected)},
-        {key: "noBranch", label: adding ? "First branch access" : "No branch left",
+        {key: "noBranch", label: adding ? "First bank in reach" : "No bank left in reach",
           format: row => formatted(row.result.no_branch)},
         {key: "unknown", label: "Unknown routes", format: row => formatted(row.result.route_unknown)},
       ], baselines, scenario.sorts.headline ??= {});
-      const current = answers.find(answer => answer.mode === selectedMode);
-      const {affected, no_branch, route_unknown} = current.result;
-      const action = adding ? "gain" : "lose";
-      const travel = {drive: "drive", walk: "walk", bus: "bus or walk trip"}[selectedMode];
-      const change = adding ? "gain access to their first branch" : "have no bank or credit union branch left within reach";
-      const claim = `Within a ${current.minutes}-minute ${travel}, an estimated ${number.format(affected[0])} Oʻahu residents would ${action} CPB access, and ${number.format(no_branch[0])} would ${change}.`;
+      const [drive, walk, bus] = answers;
+      const affected = answer => number.format(answer.result.affected[0]);
+      const action = adding ? "Opening a branch" : `Closing ${site.name.split(" · ")[0]}`;
+      const verb = adding ? "gain" : "lose";
+      const claim = `${action}: an estimated ${affected(drive)} Oʻahu residents would ${verb} CPB access within a ${drive.minutes}-minute drive, ${affected(walk)} within a ${walk.minutes}-minute walk, and ${affected(bus)} within ${bus.minutes} minutes by bus.`;
       const pin = scenario.pin;
       const heading = pin ? `New branch at the pin${pin.place ? `, near ${pin.place}` : ""}` : siteTitle(site);
-      const match = pin ? [node("p", `Travel times come from the nearest modeled site, ${distanceText(pin.km)} from the pin: ${siteTitle(site)}.${
-        pin.km > PIN_ROUGH_KM ? " That is far from the pin, so treat these results as rough." : ""}`, "muted")] : [];
-      scenario.result.replaceChildren(node("h4", heading), ...match, node("p", claim, "scenario-claim"),
-        node("p", `Routes are unknown for ${formatted(route_unknown)} residents island-wide. The ± figures give survey margins of error.`, "muted"),
+      const match = node("p", pin ? `Rough match · ${distanceText(pin.km)} to the nearest modeled point.${
+        pin.km > PIN_ROUGH_KM ? " That is far from the pin, so treat these results as rough." : ""}` : "", "muted scenario-match");
+      if (!pin) match.setAttribute("aria-hidden", "true");
+      headlines.classList.add("scenario-outcomes");
+      scenario.result.replaceChildren(node("h4", heading), match, node("p", claim, "scenario-claim"),
         headlines, ...answers.map(({mode, minutes, result}) => renderMode(scenario, mode, minutes, result, population)));
       if (!picking) notice.textContent = "Scenario results updated.";
     } catch (error) {
@@ -264,6 +320,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     if (!keepPin) scenario.pin = null;
     scenario.select.value = id;
     scenario.site = id;
+    scenario.answers = null;
     highlight(scenario);
     if (id) {
       scenario.result.replaceChildren(node("p", "Loading site travel times…", "muted"));
@@ -272,17 +329,18 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     render(scenario);
   }
 
-  function addScenario() {
+  function addScenario(initialAction) {
     if (scenarios.length >= sources.index.scenario_limit) return;
     const card = node("article", null, "scenario-card");
     const action = node("select"), select = node("select");
-    const scenario = {card, select, action: "add", site: "", pin: null, request: 0,
+    const scenario = {id: ++nextId, card, select, action: initialAction, site: "", pin: null, request: 0,
       sorts: {}, cache: new Map(), expanded: new Set()};
     for (const [value, label] of [["add", "Add a branch"], ["remove", "Remove a branch"]]) {
       const option = node("option", label);
       option.value = value;
       action.append(option);
     }
+    action.value = initialAction;
     const field = (label, control) => {
       const wrapper = node("label", label, "field");
       wrapper.append(control);
@@ -301,11 +359,10 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     actions.append(scenario.mapButton, button("Discard scenario", () => {
       scenarios.splice(scenarios.indexOf(scenario), 1);
       card.remove();
-      if (active === scenario) highlight(scenarios.findLast(item => item.site));
-      startButton.disabled = false;
+      highlight(active === scenario ? scenarios.findLast(item => item.site) : active, active !== scenario && picking);
+      syncStartButtons();
       resetButton.hidden = !scenarios.length;
-      startButton.textContent = scenarios.length ? "Add another scenario" : "Start a scenario";
-      startButton.focus();
+      (scenario.action === "add" ? addButton : closeButton).focus();
       notice.textContent = "Scenario discarded.";
     }));
     scenario.result = node("div", null, "scenario-result");
@@ -323,14 +380,18 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
       chooseSite(scenario, select.value);
     });
     scenario.siteLabel = field("Or choose a modeled site from the list", select);
-    card.append(node("h3", "Branch scenario"), field("Action", action), actions, scenario.siteLabel, scenario.result);
+    scenario.siteDisclosure = node("details");
+    scenario.siteDisclosure.append(node("summary", "Or pick from the list of modeled sites"));
+    scenario.siteField = node("div", null, "scenario-site");
+    scenario.heading = node("h3");
+    labelControls(scenario);
+    card.append(scenario.heading, field("Action", action), actions, scenario.siteField, scenario.result);
     scenarios.push(scenario);
     grid.append(card);
     resetButton.hidden = false;
-    startButton.textContent = "Add another scenario";
     fillSites(scenario);
     highlight(active);
-    startButton.disabled = scenarios.length >= sources.index.scenario_limit;
+    syncStartButtons();
     action.focus();
   }
 
@@ -340,46 +401,50 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     grid.replaceChildren();
     highlight(null);
     resetButton.hidden = true;
-    startButton.disabled = false;
-    startButton.textContent = "Start a scenario";
+    syncStartButtons();
     notice.textContent = "All scenarios cleared.";
-    if (focus) startButton.focus();
+    if (focus) addButton.focus();
   }
   resetButton.addEventListener("click", () => reset(true));
 
-  startButton.addEventListener("click", async () => {
+  async function startScenario(action) {
     const version = resetVersion;
     if (!sources) {
-      startButton.disabled = true;
+      syncStartButtons(true);
       notice.textContent = "Loading scenario inventory…";
       try {
-        const [index, population] = await Promise.all([fetchData("./data/whatif/index.json"),
-          fetchData("./data/whatif/groups.json")]);
-        if (index.version !== blocks.whatif_version || index.blocks !== Object.keys(blocks.rows).length) {
-          throw new Error("Scenario data do not match the dashboard release.");
-        }
-        sources = {index, population};
+        inventoryTask ??= Promise.all([fetchData("./data/whatif/index.json"), fetchData("./data/whatif/groups.json")])
+          .then(([index, population]) => {
+            if (index.version !== blocks.whatif_version || index.blocks !== Object.keys(blocks.rows).length) {
+              throw new Error("Scenario data do not match the dashboard release.");
+            }
+            return {index, population, openCPB: new Set(index.removals.map(site => `add-${site.branch}`))};
+          });
+        sources = await inventoryTask;
         if (version !== resetVersion) return;
-        startButton.textContent = "Add another scenario";
-        notice.textContent = `Compare up to ${index.scenario_limit} independent scenarios.`;
+        notice.textContent = `Compare up to ${sources.index.scenario_limit} independent scenarios.`;
       } catch (error) {
+        inventoryTask = undefined;
         if (version !== resetVersion) return;
         notice.textContent = error.message;
-        startButton.disabled = false;
+        syncStartButtons();
         return;
       }
     }
-    addScenario();
-  });
+    addScenario(action);
+  }
+
+  addButton.addEventListener("click", () => startScenario("add"));
+  closeButton.addEventListener("click", () => startScenario("remove"));
 
   return {
     reset,
-    dropPin(coordinates) {
+    dropPin(coordinates, atCenter) {
       if (!picking || active?.action !== "add") return false;
-      placePin(active, coordinates);
+      placePin(active, coordinates, atCenter);
       return true;
     },
-    movePin(coordinates) { return placePin(active, coordinates); },
+    movePin(id, coordinates) { return placePin(scenarios.find(scenario => scenario.id === id), coordinates); },
     chooseOnMap(id) {
       if (!picking || active?.action === "add") return false;
       active.fromMap = true;
@@ -390,7 +455,10 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
       if (!picking) return;
       highlight(active, false);
       notice.textContent = "Choosing on the map was cancelled.";
-      if (focus === "list") active?.select.focus();
+      if (focus === "list" && active) {
+        if (active.action === "add") active.siteDisclosure.open = true;
+        active.select.focus();
+      }
       if (focus === "button") active?.mapButton.focus();
     },
     showResults() { active?.result.focus(); },

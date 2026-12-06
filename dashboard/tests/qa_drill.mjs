@@ -185,8 +185,8 @@ function drill(page, context, save) {
   async function population() {
     return text(place.getByText("Population", {exact: true}).locator("xpath=following-sibling::dd[1]"));
   }
-  async function addScenario() {
-    await click(button(/^(Start a scenario|Add another scenario)$/), "Start scenario");
+  async function addScenario(action = "Test a new site") {
+    await click(button(action), action);
     const card = whatif.getByRole("article").last();
     await card.getByRole("combobox", {name: "Action", exact: true}).waitFor();
     return card;
@@ -258,29 +258,33 @@ function drill(page, context, save) {
       await standard();
       if (await whatif.getByRole("article").count() >= 3) await clearScenarios();
       await click(nav("What-if"), "What-if");
-      const card = await addScenario();
-      await select(card.getByRole("combobox", {name: "Action", exact: true}), "Remove a branch");
+      const card = await addScenario("Test closing a branch");
       const branches = card.getByRole("combobox", {name: "Branch to remove", exact: true});
       const label = normalize(await branches.getByRole("option", {name: /McCully/i}).first().textContent());
       await select(branches, label, "Select McCully Branch");
       const claim = card.locator(".scenario-claim");
       const sentence = await text(claim);
-      const caveat = await text(card.getByText(/^Routes are unknown/));
+      const caveat = await text(whatif.locator("#scenario-unknown"));
+      const table = card.getByRole("table", {name: "Scenario outcomes by travel mode"});
+      const noBank = await table.getByRole("row").filter({hasText: /^(Drive|Walk|Bus)/})
+        .evaluateAll(rows => rows.map(row => `${row.cells[0].innerText} · ${row.cells[2].innerText}`));
       await frame(card.getByRole("heading", {name: /McCully/i}), "Scroll to the McCully result");
-      return `Closing McCully: ${sentence} ${caveat} (${await settings()}.)`;
+      return `${sentence} No bank left in reach: ${noBank.join(", ")}. ${caveat} (${await settings()}.)`;
     },
     async 8() {
       await standard();
       await clearScenarios();
       await click(nav("What-if"), "What-if");
       const candidates = [];
-      for (const [name, optionName] of [["Nānākuli", /^Near Nānākuli · Block group/i],
-        ["Waimānalo", /^Near Waim[aā]nalo · Block group/i]]) {
+      for (const [name, optionName] of [["Nānākuli", /^Near Nānākuli\b/i],
+        ["Waimānalo", /^Near Waim[aā]nalo\b/i]]) {
         const card = await addScenario();
+        await click(card.getByText("Or pick from the list of modeled sites", {exact: true}), "Open modeled sites");
         const sites = card.getByRole("combobox", {name: /choose a modeled site from the list/i});
         const option = sites.getByRole("option", {name: optionName}).first();
         const label = await option.textContent();
         await select(sites, label, `Select the first planning point near ${name}`);
+        await click(card.getByText("Or pick from the list of modeled sites", {exact: true}), "Close modeled sites");
         await card.getByRole("table", {name: "Scenario outcomes by travel mode"}).waitFor();
         const [gain, first, unknown] = await driveOutcome(card);
         candidates.push({name, gain, first, unknown});
@@ -339,10 +343,7 @@ function drill(page, context, save) {
       const years = entries.find(value => /American Community Survey/i.test(value));
       const routeSources = entries.filter(value => /OpenStreetMap|TheBus/i.test(value));
       assert.ok(years && routeSources.length, "Missing source or vintage");
-      if (!await place.isVisible()) await find("Waiʻanae");
-      const margin = await text(place.getByText(/^± is the survey margin of error/));
-      await frame(place.getByRole("heading", {name: "Place card", exact: true}), "Show the margin-of-error note");
-      partial("Source vintages and the margin note occupy different panels");
+      const margin = await text(sources.getByText(/^± is the survey margin of error/));
       return `Population estimates use ${normalize(years)}. Routes use ${routeSources.map(normalize).join(" and ")}. ${margin} (${await settings()}.)`;
     },
     async 14() {

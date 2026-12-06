@@ -48,7 +48,7 @@ Exit non-zero on any failure and print which step failed.
 - Don't change app code to make a step pass. If a step can't pass, report why.
 - Hand-back: [C-1 report](reports/C-1.md).
 
-### C-2 · Apply the approved fixes and cuts · `doing (Codex)` (do now)
+### C-2 · Apply the approved fixes and cuts · `review`
 From Gemini's G-1 report (`git show dashboard_design_audit:docs/agents/reports/G-1.md`, screenshots under `docs/agents/reports/screens/` on that branch) and the C-4 drill. One commit per screen, in this order. Run the unit tests and `smoke.mjs` before each commit, and update `qa_drill.mjs` and `smoke.mjs` selectors if a label you were told to change breaks them.
 
 **Ground rules.** Change no number, formula or threshold. Keep every caveat sentence's words; you may move one. The only wording changes allowed are the ones quoted below. Claude has already rewritten the Sources panel (8b857f4); leave its text alone. Don't touch `src/`, `dashboard/data/` or `dashboard/content/`.

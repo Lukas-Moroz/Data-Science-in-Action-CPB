@@ -144,10 +144,11 @@
       <div class="section-heading">
         <div><h2 id="whatif-heading">What if Central Pacific Bank added or removed a branch?</h2>
           <p>Compare changes at the current drive, walk, and bus time limits.</p></div>
-        <div class="scenario-actions"><button class="secondary" id="scenario-reset" type="button" hidden>Clear all scenarios</button><button class="secondary" id="scenario-add" type="button">Start a scenario</button></div>
+        <div class="scenario-actions"><button class="secondary" id="scenario-reset" type="button" hidden>Clear all scenarios</button><button class="secondary" id="scenario-add" type="button">Test a new site</button><button class="secondary" id="scenario-remove" type="button">Test closing a branch</button></div>
       </div>
       <p id="scenario-status" role="status"></p>
-      <div id="scenario-grid" class="scenario-grid"></div>
+      <p id="scenario-unknown" class="muted" hidden></p>
+      <div id="scenario-grid" class="scenario-grid" tabindex="0" aria-label="Branch scenarios"></div>
       <details class="scenario-method"><summary>About the what-if tool</summary><dl id="scenario-explainer"></dl></details>
     </section>
   </main>

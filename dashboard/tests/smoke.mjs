@@ -78,7 +78,7 @@ async function runViewport(browser, url, summary, {width, height, scale}) {
       await search.fill("Nānākuli");
       await page.locator("#place-matches").getByRole("button", {name: /^Nānākuli\b/i}).first().click();
       await page.getByRole("button", {name: "Clear selection", exact: true}).click();
-      await page.getByRole("button", {name: "Start a scenario", exact: true}).click();
+      await page.getByRole("button", {name: "Test a new site", exact: true}).click();
       await page.getByRole("button", {name: "Drop a pin on the map", exact: true}).click();
       await page.getByRole("button", {name: "Place pin at map center", exact: true}).click();
       const result = page.locator(".scenario-result").getByRole("heading", {level: 4}).first();
