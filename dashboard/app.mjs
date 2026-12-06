@@ -203,6 +203,39 @@ function controls() {
   $("tract").addEventListener("change", event => selectTract(event.target.value));
 }
 
+function placeSearch() {
+  const input = $("place-search");
+  const matches = $("place-matches");
+  const fold = text => text.normalize("NFD").replace(/\p{M}|[ʻ‘’']/gu, "").toLowerCase().trim();
+  const offices = data.institutions.features.filter(({properties}) => properties.category !== "cpb_atm" && tracts.has(properties.tract));
+  input.addEventListener("input", () => {
+    matches.replaceChildren();
+    const query = fold(input.value);
+    if (!query) return;
+    const results = offices.filter(({properties: {name, address}}) => fold(`${name} ${address}`).includes(query));
+    const list = element("ul");
+    for (const {properties, geometry} of results.slice(0, 12)) {
+      const item = element("li");
+      const button = element("button", `${properties.name} · ${institutions[properties.category].label} · ${properties.address}`, "secondary");
+      button.type = "button";
+      button.addEventListener("click", () => {
+        input.value = "";
+        matches.replaceChildren();
+        selectTract(properties.tract, false);
+        if (mapReady) mapView.map.jumpTo({center: geometry.coordinates, zoom: 13});
+        recordView();
+        $("tract").focus({preventScroll: true});
+      });
+      item.append(button);
+      list.append(item);
+    }
+    const count = results.length;
+    const status = element("p", count ? `Showing ${Math.min(12, count)} of ${count} matching offices. Choose one to view its census tract.` : "No matching office. Try a branch name or street.");
+    status.setAttribute("role", "status");
+    matches.append(status, list);
+  });
+}
+
 function selectTract(id, record = true) {
   state.tract = tracts.has(String(id)) ? String(id) : "";
   $("tract").value = state.tract;
@@ -251,6 +284,8 @@ function restoreCamera() {
 
 function restoreView(params) {
   restoring = true;
+  $("place-search").value = "";
+  $("place-matches").replaceChildren();
   const read = key => params.get(key) ?? defaults[key];
   const allowed = (key, choices) => choices.includes(read(key)) ? read(key) : defaults[key];
   state.mode = allowed("mode", Object.keys(summary.mode_labels));
@@ -732,6 +767,7 @@ async function start() {
       }});
   }
   controls();
+  placeSearch();
   initializeMapHistory();
   renderPlace();
   renderSources();

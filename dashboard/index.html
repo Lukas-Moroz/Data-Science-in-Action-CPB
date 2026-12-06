@@ -60,6 +60,8 @@
       <aside class="details" aria-label="Place and layer details">
         <section class="panel place" aria-labelledby="place-heading">
           <h2 id="place-heading">Place card</h2>
+          <label class="field">Find a branch or neighborhood landmark<input id="place-search" type="search" placeholder="e.g. Kalihi or McCully" aria-controls="place-matches"></label>
+          <div id="place-matches"></div>
           <label class="field">Census tract<select id="tract"></select></label>
           <button id="clear-tract" class="secondary" type="button" hidden>Clear selection</button>
           <div id="place-content" aria-live="polite"></div>

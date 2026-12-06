@@ -72,3 +72,5 @@ the loader raises an error instead of silently accepting a truncated response.
 The loader performs additional checks for duplicate identifiers, matching tract
 coverage and valid LODES block geography. It reports missing/altered files as
 errors rather than downloading data implicitly during an analysis run.
+
+The dashboard’s place search uses office names, addresses and containing census tracts from the exported FDIC Summary of Deposits and NCUA member-service offices. Selecting an office shows its tract. A neighborhood may contain several tracts.
