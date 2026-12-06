@@ -18,6 +18,8 @@ from .dashboard_demographics import (AGE_BANDS, AGE_RATES, ALLOCATION_METHOD, FD
 from .dashboard_metrics import (DESERT_MILES, MOE_Z, RELATIVE_ERROR_LIMIT, banking_deserts, group_access,
                                 need_agreement, reliability_flag, tract_access)
 from .dashboard_routes import route_dashboard
+from .route_checks import _shorten, check_nearest
+from .routing import KM_PER_MILE
 from .dashboard_sources import (COUNTY, DELINEATION_URL, FFIEC_DIR, GEO_DIR, METRO, PRINCIPAL_PLACE,
                                 load_block_points, load_military_areas, load_principal_city, manifest_entry,
                                 point_membership)
@@ -247,6 +249,33 @@ def _metrics(blocks, tracts, extra, groups, routing, deserts, args):
             pd.concat(curves, ignore_index=True), cutoffs, _sensitivity_rows(blocks, routing, thresholds, args))
 
 
+def _cross_check_routes(routing, branch_times, args):
+    """Apply route_checks to each gate-delay run and the CPB branch matrix, in place; return what changed."""
+    walk_kph = args.walk_mph * KM_PER_MILE
+    report = {}
+    for delay in dict.fromkeys((args.gate_delay_minutes, *args.gate_sensitivity_minutes)):
+        keys = {mode: (mode, delay, args.walk_mph) for mode in ("drive", "walk", "bus") if (mode, delay, args.walk_mph) in routing}
+        raw = {mode: routing[key] for mode, key in keys.items()}
+        checked, counts = check_nearest(raw, walk_kph=walk_kph, horizon_minutes=args.max_journey_minutes)
+        for mode, key in keys.items():
+            routing[key] = checked[mode]
+        report[f"gate_{delay:g}"] = counts
+        if delay != args.gate_delay_minutes:
+            continue
+        # The branch matrix gets the same rules, so its row minimum still equals the checked nearest time.
+        if "drive" in branch_times and "walk" in branch_times:
+            branch_times["drive"] = _shorten(branch_times["drive"], branch_times["walk"])
+            if "bus" in branch_times:
+                branch_times["bus"] = _shorten(branch_times["bus"], branch_times["walk"])
+        for mode in branch_times:
+            if mode in checked:
+                unknown = np.isnan(checked[mode]["cpb"]) & ~np.isnan(raw[mode]["cpb"])
+                branch_times[mode][unknown] = np.nan
+    return {"rules": ("Drive and bus-or-walk times are at most the walk time; a block with no drive route to any branch "
+                      "of a network, or no walk route although its drive could be walked within the journey horizon, "
+                      "gets an unknown time for that network."), "changed_blocks": report}
+
+
 def run_access(args):
     start = perf_counter()
     root = args.repo.resolve()
@@ -274,6 +303,7 @@ def run_access(args):
     print(f"Loaded {len(blocks):,} populated 2020 blocks, {networks['any'].sum()} mapped branches "
           f"and {networks['cpb_atm'].sum()} CPB locator ATM entries.", flush=True)
     routing, branch_times, base_audit, routing_metadata = route_dashboard(root, blocks, destinations, networks, military, history, args)
+    routing_metadata["cross_checks"] = _cross_check_routes(routing, branch_times, args)
     if "drive" in args.modes:
         for delay in dict.fromkeys((args.gate_delay_minutes, *args.gate_sensitivity_minutes)):
             block_minutes = routing[("drive", delay, args.walk_mph)]["cpb"]
@@ -325,7 +355,7 @@ def run_access(args):
         "routing": routing_metadata,
         "source_manifest_sha256": {},
         "analysis_code_sha256": {name: _digest(Path(__file__).with_name(name)) for name in (
-            "access_dashboard.py", "cli.py", "dashboard_demographics.py", "dashboard_metrics.py", "dashboard_routes.py",
+            "access_dashboard.py", "route_checks.py", "cli.py", "dashboard_demographics.py", "dashboard_metrics.py", "dashboard_routes.py",
             "dashboard_sources.py", "cpb_locations.py", "credit_unions.py", "ffiec.py", "need.py", "routing.py")},
         "historical_rq45_sha256": _digest(root / LEGACY_BASELINE),
         "cpb_locator": {"collection_date": manifest_entry(root / LOCATOR_DIR, LOCATOR_NAME)["collection_date"],

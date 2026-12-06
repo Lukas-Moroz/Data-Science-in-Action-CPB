@@ -20,7 +20,7 @@
       }
     ],
     "how": "Each census block is colored by whether people there can reach a Central Pacific Bank branch, only another bank or credit union, or no branch within the selected time. Blocks are paler where fewer people of the selected group live, so large, nearly empty rural blocks don't dominate. The headline above the map gives the count.",
-    "watch": "Shading shows where people lived in the 2020 Census, so neighborhoods built since may look empty. Counts are survey estimates for census tracts, spread across blocks by 2020 population, so a block's shade is an estimate, not a head count. Each block uses a single starting point for travel times."
+    "watch": "Shading shows where people lived in the 2020 Census, so neighborhoods built since may look empty. Counts are survey estimates for census tracts, spread across blocks by 2020 population, so a block's shade is an estimate, not a head count. Each block uses a single starting point for travel times. Times are cross-checked between modes: a drive or bus trip is never counted as slower than walking there. Routes are unknown where a block's starting point did not connect to the road network, shown when a block has no drive route at all, or no walking route although its drive is only a few minutes. Those residents are left out of the counts rather than counted as beyond reach."
   },
   "need": {
     "what": "See where the selected measures of need overlap across Oʻahu census tracts.",

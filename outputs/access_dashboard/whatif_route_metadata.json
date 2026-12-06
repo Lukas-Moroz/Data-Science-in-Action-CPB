@@ -2,9 +2,9 @@
   "signature": {
     "version": 1,
     "inputs": {
-      "blocks.csv": "43da7d6929381bac8aa4828dccf6f3100ec9ec7400edfe16b7fbe69b11a75124",
+      "blocks.csv": "07b1741690cd64266335aea520c9df0451a2bce7a66123c90af4eeac9e2304cb",
       "locations.csv": "8e327777d4933ed446f024af152392a1a3bc3c521c36cf6ea1094e587697067c",
-      "cpb_branch_times.npz": "a60b1559d7932e86c329870a29c9d71674a90ff9da6e2a0f60974dfaf2961653"
+      "cpb_branch_times.npz": "73638a387f056874e6a72500876b404eefa902d06d8ff03fbd02cc4499bc70cc"
     },
     "route_parameters": {
       "acs_year": 2024,
@@ -74,10 +74,11 @@
       "data/raw/ffiec/manifest.json": "98723b0ed6167c922114cbb19cfa762045bdd9cde31d35cf394ad0846b61b71f"
     },
     "code": {
-      "whatif_routes.py": "69e62eee4b43681d8030b6b167b2908b04e111fa19656a5164e2e463c79245ca",
+      "whatif_routes.py": "9a367f1dfeb8f9183d1f6fa5a3cac62d1c537d6d784203800bb47c3df5a172e9",
       "dashboard_routes.py": "0b2fac4a2eeb98ce77057f9979120346218bf85bdbf8c0f7fdf5a00e34f7aea0",
-      "routing.py": "ff6927c7d20ee6d1f4d01ada4125b74cf375ce1e9def120ec339da902defa4a4"
+      "routing.py": "ff6927c7d20ee6d1f4d01ada4125b74cf375ce1e9def120ec339da902defa4a4",
+      "route_checks.py": "b96f912f4cee1b29d0c059a010f43aeda4d316560a7afb9a22cc32fbf4355899"
     }
   },
-  "sha256": "c064a7c4f464c9dd4a3e886adf8d56f4d38bb0b86b2ee465c749898ea3eb592d"
+  "sha256": "7239e0d3226bc71bb543080b78fc7a4c2faf459854a8680d3d9ebea38e89a12a"
 }

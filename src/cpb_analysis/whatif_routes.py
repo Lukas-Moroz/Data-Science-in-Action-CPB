@@ -9,6 +9,8 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 
+from .route_checks import check_matrices
+from .routing import KM_PER_MILE
 from .access_dashboard import CPB_CERT
 from .dashboard_metrics import weighted_centers
 from .dashboard_routes import network_nearest, primary_destination_times
@@ -120,7 +122,7 @@ def build_routes(root, rebuild=False):
     signature = {"version": 1, "inputs": source_hashes, "route_parameters": metadata["parameters"],
                  "routing_sources": metadata["source_manifest_sha256"],
                  "code": {name: digest(Path(__file__).with_name(name)) for name in (
-                     "whatif_routes.py", "dashboard_routes.py", "routing.py")}}
+                     "whatif_routes.py", "dashboard_routes.py", "routing.py", "route_checks.py")}}
     if (source / CACHE).is_file() and (source / CACHE_META).is_file() and not rebuild:
         checked = json.loads((source / CACHE_META).read_text())
         if checked["signature"] == signature and checked["sha256"] == digest(source / CACHE):
@@ -134,6 +136,8 @@ def build_routes(root, rebuild=False):
     destinations = pd.concat([branches[["latitude", "longitude"]], candidates[["latitude", "longitude"]]],
                              ignore_index=True)
     raw = primary_destination_times(root, blocks, destinations, network, load_military_areas(root), settings)
+    # The same cross-mode rules as the access build, so the parity checks below compare like with like.
+    raw = check_matrices(raw, network, walk_kph=settings.walk_mph * KM_PER_MILE, horizon_minutes=settings.max_journey_minutes)
     arrays = {"block_ids": blocks.block_geoid.to_numpy(str), "branch_ids": branches.destination_id.to_numpy(str),
               "candidate_ids": candidates.site_id.to_numpy(str), "cpb": cpb}
     old = metadata["cpb_branch_times"]
