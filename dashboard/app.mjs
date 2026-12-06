@@ -255,6 +255,75 @@ function pointInRing([x, y], ring) {
   return inside;
 }
 
+function segmentDistanceSquared([x, y], [ax, ay], [bx, by]) {
+  const dx = bx - ax, dy = by - ay;
+  const length = dx * dx + dy * dy;
+  const ratio = length ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / length)) : 0;
+  return (x - ax - ratio * dx) ** 2 + (y - ay - ratio * dy) ** 2;
+}
+
+function interiorLabelPoint(rings) {
+  const heights = [...new Set(rings.flatMap(ring => ring.map(([, y]) => y)))].sort((a, b) => a - b);
+  const low = heights[0], high = heights.at(-1);
+  function pointOnLine(y) {
+    const crossings = [];
+    for (const ring of rings) {
+      for (let i = 1; i < ring.length; i++) {
+        const [ax, ay] = ring[i - 1], [bx, by] = ring[i];
+        if ((ay > y) !== (by > y)) crossings.push(ax + (y - ay) * (bx - ax) / (by - ay));
+      }
+    }
+    crossings.sort((a, b) => a - b);
+    let widest = 0, point;
+    for (let i = 1; i < crossings.length; i += 2) {
+      const width = crossings[i] - crossings[i - 1];
+      if (width > widest) {
+        widest = width;
+        point = [crossings[i - 1] + width / 2, y];
+      }
+    }
+    return point;
+  }
+  let answer, clearance = 0;
+  for (let i = 0; i < 21; i++) {
+    const point = pointOnLine(low + (i + .5) * (high - low) / 21);
+    if (!point) continue;
+    let distance = Infinity;
+    for (const ring of rings) {
+      for (let j = 1; j < ring.length; j++) {
+        distance = Math.min(distance, segmentDistanceSquared(point, ring[j - 1], ring[j]));
+      }
+    }
+    if (distance > clearance) [answer, clearance] = [point, distance];
+  }
+  if (answer) return answer;
+  for (let i = 1; i < heights.length; i++) {
+    const point = pointOnLine((heights[i - 1] + heights[i]) / 2);
+    if (point) return point;
+  }
+}
+
+function withInteriorLabels(territory) {
+  const key = ({mode, branch}) => `${mode}/${branch}`;
+  const anchors = new Map();
+  for (const {geometry, properties} of territory.features) {
+    if (properties.kind !== "area") continue;
+    const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+    let largest, area = 0;
+    for (const coordinates of polygons) {
+      const size = blockGeometry({type: "Polygon", coordinates}).areaKm2;
+      if (size > area) [largest, area] = [coordinates, size];
+    }
+    if (largest) anchors.set(key(properties), interiorLabelPoint(largest));
+  }
+  const features = territory.features.flatMap(feature => {
+    if (feature.properties.kind !== "label") return [feature];
+    const coordinates = anchors.get(key(feature.properties));
+    return coordinates ? [{...feature, geometry: {type: "Point", coordinates}}] : [];
+  });
+  return {...territory, features};
+}
+
 function tractAt(point) {
   for (const {id, geometry} of data.tracts.features) {
     const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
@@ -452,11 +521,16 @@ function initializeMapHistory() {
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape") return;
     if (scenarioMarkers.picking) whatif?.cancelPicking();
+    else if ($("toggle-filters").getClientRects().length && $("toggle-filters").getAttribute("aria-expanded") === "true") {
+      $("toggle-filters").setAttribute("aria-expanded", "false");
+      $("toggle-filters").focus();
+    }
     else if (state.about && ($("about-panel").contains(document.activeElement) || !state.tract)) closeAbout();
     else if (state.tract) closePlace();
   });
   $("reset-map").addEventListener("click", () => {
-    whatif?.cancelPicking("none");
+    whatif?.reset();
+    $("toggle-filters").setAttribute("aria-expanded", "false");
     state.about = false;
     restoreView(new URLSearchParams());
     $("territory-branch").value = "";
@@ -575,6 +649,11 @@ function updateLegend() {
     if (note) line.append(element("span", note, "legend-note"));
     list.append(line);
   };
+  $("branch-map-key").replaceChildren(legendItem("CPB branch", institutions.cpb_branch));
+  const marks = [legendItem("CPB ATM (zoom in)", institutions.cpb_atm)];
+  if (showOthers()) marks.push(legendItem("Other bank", institutions.bank), legendItem("Credit union", institutions.credit_union));
+  if (state.deserts) marks.push(legendItem("Banking desert tract", desertStyle));
+  row("On the map", marks);
   const trip = `${summary.mode_labels[state.mode].toLowerCase()} · ${time()} min`;
   const unit = unitFor(state.group);
   if (state.view === "reach" && state.gaps) {
@@ -600,10 +679,6 @@ function updateLegend() {
       legendItem("Beyond the time limit or route unknown", {color: territoryStyle.beyond}),
     ], "White lines separate neighboring branches. Point at an area to see its branch.");
   }
-  const marks = [legendItem("CPB branch", institutions.cpb_branch), legendItem("CPB ATM (zoom in)", institutions.cpb_atm)];
-  if (showOthers()) marks.push(legendItem("Other bank", institutions.bank), legendItem("Credit union", institutions.credit_union));
-  if (state.deserts) marks.push(legendItem("Banking desert tract", desertStyle));
-  row("On the map", marks);
   if (scenarioMarkers.sites.length) {
     const {action, picking, sites} = scenarioMarkers;
     const entries = action === "remove" ? [legendItem(picking ? "Selectable branch closure" : "Selected closure", scenarioStyles.remove)]
@@ -980,7 +1055,8 @@ function renderMap() {
     }
     const territoryKey = `${state.mode}/${time()}`;
     if (state.view === "territory" && lastTerritory !== territoryKey) {
-      mapView.showTerritory(data.territory, state.mode, time());
+      data.labeledTerritory ??= withInteriorLabels(data.territory);
+      mapView.showTerritory(data.labeledTerritory, state.mode, time());
       const select = $("territory-branch");
       if (document.activeElement === select) mapView.focusTerritory(select.value);
       lastTerritory = territoryKey;
@@ -1005,6 +1081,8 @@ function update() {
   }
   $("gaps-control").hidden = state.view !== "reach";
   $("need-control").hidden = state.view !== "need";
+  // Need reads the selected group's density and the shared institution overlays, but no travel times.
+  $("travel-controls").hidden = state.view === "need";
   $("territory-control").hidden = state.view !== "territory";
   const others = $("show-others");
   others.checked = showOthers();
@@ -1150,7 +1228,9 @@ async function start() {
       selectTract(String(id) === state.tract ? "" : id);
       if (state.tract) placeOpener = mapView.map.getCanvas();
     }, showMapError, id => whatif?.chooseOnMap(id), coordinates => whatif?.dropPin(coordinates) ?? false);
+    mapView.map.cooperativeGestures.enable();
     mapView.map.once("load", () => {
+      mapView.map.setPaintProperty("territory-outline", "line-width", 2);
       mapReady = true;
       restoreCamera();
       mapView.map.on("moveend", recordCamera);

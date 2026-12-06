@@ -132,7 +132,7 @@ function drill(page, context, save) {
   }
   async function reset() {
     await map();
-    await click(button("Reset map view"), "Reset map view");
+    await click(button("Start over"), "Start over");
   }
   async function standard({network = "Central Pacific Bank", preservePlace = false} = {}) {
     await map();
@@ -404,18 +404,18 @@ function drill(page, context, save) {
     async 18() {
       await standard();
       await find("Kalihi"); // Deliberately select the wrong place.
-      await frame(button("Reset map view"), "Bring reset into view");
+      await frame(button("Start over"), "Bring reset into view");
       const cameraZoom = () => Number(new URL(page.url()).searchParams.get("camera")?.split(",").at(-1) ?? 0);
       const selectedZoom = cameraZoom();
       const before = actions;
-      await click(button("Reset map view"), "Recover with Reset map view");
+      await click(button("Start over"), "Recover with Start over");
       if (actions - before !== 1 || await place.isVisible() || cameraZoom() >= selectedZoom) {
         partial("One reset did not restore the island view");
-        return `I tried Reset map view. I would check the visible map before making another claim. (${await settings()}.)`;
+        return `I tried Start over. I would check the visible map before making another claim. (${await settings()}.)`;
       }
       const scenarioLeft = await page.getByText("Scenario sites", {exact: true}).isVisible();
       if (scenarioLeft) partial("Reset reopens the island view, but scenario markers remain");
-      return `Reset map view clears the wrong tract and restores the island view in one action.${scenarioLeft ? " The scenario markers are still shown." : ""} (${await settings()}.)`;
+      return `Start over clears the wrong tract and restores the island view in one action.${scenarioLeft ? " The scenario markers are still shown." : ""} (${await settings()}.)`;
     },
   };
 
@@ -460,13 +460,14 @@ async function main() {
   const url = new URL(process.argv[2] ?? defaultURL).href;
   const board = await readFile(new URL("../../docs/agents/BOARD.md", import.meta.url), "utf8");
   const dataStatus = board.match(/Data status: `([^`]+)`/)?.[1] ?? "unknown";
+  const output = process.env.CPB_DRILL_OUTPUT || presentation;
   const browser = await launchChrome();
   const results = [];
   try {
     for (const viewport of [{width: 1920, height: 1080}, {width: 1280, height: 720}]) {
       const size = `${viewport.width}x${viewport.height}`;
       for (const [orderName, order] of [["ordered", ordered], ["shuffled", shuffled]]) {
-        const folder = join(presentation, "drill", orderName === "ordered" ? "" : "shuffled");
+        const folder = join(output, "drill", orderName === "ordered" ? "" : "shuffled");
         await mkdir(folder, {recursive: true});
         const context = await browser.newContext({viewport, permissions: ["clipboard-read", "clipboard-write"]});
         const errors = [];
@@ -495,8 +496,8 @@ async function main() {
         }
       }
     }
-    await writeFile(join(presentation, "crib_sheet.md"), cribSheet(results, dataStatus));
-    await writeFile(join(presentation, "drill", "results.json"), JSON.stringify({dataStatus, results}, null, 2) + "\n");
+    await writeFile(join(output, "crib_sheet.md"), cribSheet(results, dataStatus));
+    await writeFile(join(output, "drill", "results.json"), JSON.stringify({dataStatus, results}, null, 2) + "\n");
   } finally {
     await browser.close();
   }

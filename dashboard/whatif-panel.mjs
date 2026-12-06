@@ -94,7 +94,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
   const resetButton = document.getElementById("scenario-reset");
   const scenarios = [];
   const binary = new Map();
-  let sources, active, picking = false;
+  let sources, active, picking = false, resetVersion = 0;
 
   function sites(scenario) {
     return sources.index[scenario.action === "add" ? "additions" : "removals"];
@@ -334,7 +334,8 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     action.focus();
   }
 
-  resetButton.addEventListener("click", () => {
+  function reset(focus = false) {
+    resetVersion++;
     scenarios.length = 0;
     grid.replaceChildren();
     highlight(null);
@@ -342,10 +343,12 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     startButton.disabled = false;
     startButton.textContent = "Start a scenario";
     notice.textContent = "All scenarios cleared.";
-    startButton.focus();
-  });
+    if (focus) startButton.focus();
+  }
+  resetButton.addEventListener("click", () => reset(true));
 
   startButton.addEventListener("click", async () => {
+    const version = resetVersion;
     if (!sources) {
       startButton.disabled = true;
       notice.textContent = "Loading scenario inventory…";
@@ -356,9 +359,11 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
           throw new Error("Scenario data do not match the dashboard release.");
         }
         sources = {index, population};
+        if (version !== resetVersion) return;
         startButton.textContent = "Add another scenario";
         notice.textContent = `Compare up to ${index.scenario_limit} independent scenarios.`;
       } catch (error) {
+        if (version !== resetVersion) return;
         notice.textContent = error.message;
         startButton.disabled = false;
         return;
@@ -368,6 +373,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
   });
 
   return {
+    reset,
     dropPin(coordinates) {
       if (!picking || active?.action !== "add") return false;
       placePin(active, coordinates);

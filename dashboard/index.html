@@ -14,7 +14,7 @@
   <header class="masthead">
     <div class="masthead-inner">
       <div class="title-block"><h1>Oʻahu Bank Access</h1><p>UH Data in Action · Central Pacific Bank</p></div>
-      <nav aria-label="Dashboard sections"><a href="#access-map">Map</a><a href="#representation">Who is within reach</a><a id="whatif-nav" href="#whatif" hidden>What-if</a><a href="#sources">Sources</a></nav>
+      <nav aria-label="Dashboard sections"><a href="#access-map">Map</a><a href="#representation">Who is within reach</a><a href="#sources">Sources</a><a id="whatif-nav" href="#whatif" hidden>What-if</a></nav>
     </div>
   </header>
   <main>
@@ -36,7 +36,7 @@
           <label class="switch" id="gaps-control"><input type="checkbox" id="gaps-only"><span>Gaps only: show just the people beyond reach</span></label>
           <fieldset id="need-control" hidden><legend>Need factors counted</legend><div id="need-options" class="check-grid"></div></fieldset>
           <label class="field" id="territory-control" hidden>Find a branch’s area<select id="territory-branch" aria-controls="map"></select></label>
-          <fieldset class="section-rule">
+          <fieldset class="section-rule" id="travel-controls">
             <legend>Travel</legend>
             <div id="mode-options" class="segments"></div>
             <div id="sliders"></div>
@@ -55,15 +55,24 @@
         <h2 id="map-heading" class="sr-only">Branch reach across Oʻahu</h2>
         <div class="map-shell">
           <div class="map-key"><div><strong id="map-view-context"></strong> <span id="visible-layers"></span></div>
+            <div id="branch-map-key" aria-label="Map symbols"></div>
             <div class="map-tools">
-              <button type="button" class="tool" id="reset-map">Reset map view</button>
+              <button type="button" class="tool" id="reset-map">Start over</button>
               <button type="button" class="tool" id="about-map" aria-controls="drawer" aria-expanded="false">About this map</button>
             </div>
           </div>
+        <div class="map-actions">
+          <button class="secondary" id="map-table-button" type="button" aria-expanded="false" aria-controls="map-table">View as table</button>
+          <button class="secondary" id="copy-map" type="button">Copy map link</button>
+          <a href="#sources">Sources and assumptions</a>
+          <span role="status" id="copy-status"></span>
+          <input id="map-url" aria-label="Map link to copy" readonly hidden>
+        </div>
           <div class="claim-card" aria-live="polite">
             <p id="gap-claim"><strong id="claim-number"></strong> <span id="claim-text"></span></p>
             <p id="claim-detail" class="claim-detail"></p>
           </div>
+          <p class="map-footnote" id="map-footnote"></p>
           <div class="pick-banner" id="pick-banner" hidden>
             <span role="status">Select a highlighted site on the map.</span>
             <button type="button" class="tool" id="drop-center">Place pin at map center</button>
@@ -95,14 +104,6 @@
               </section>
             </aside>
           </div>
-        </div>
-        <p class="map-footnote" id="map-footnote"></p>
-        <div class="map-actions">
-          <button class="secondary" id="map-table-button" type="button" aria-expanded="false" aria-controls="map-table">View as table</button>
-          <button class="secondary" id="copy-map" type="button">Copy map link</button>
-          <a href="#sources">Sources and assumptions</a>
-          <span role="status" id="copy-status"></span>
-          <input id="map-url" aria-label="Map link to copy" readonly hidden>
         </div>
         <div class="map-table panel" id="map-table" hidden>
           <label class="field">Layer in table<select id="table-layer"></select></label>
