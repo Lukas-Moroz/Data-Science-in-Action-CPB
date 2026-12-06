@@ -20,6 +20,20 @@ PLACE_RANKS = {"city": (0, 8), "town": (1, 8), "village": (2, 9), "suburb": (3, 
                "neighbourhood": (4, 12), "hamlet": (4, 11.5)}
 ROAD_CLASSES = {"motorway": ("major", 0), "trunk": ("major", 0), "primary": ("minor", 10.5)}
 SIMPLIFY_DEGREES = .00012
+# OSM spells some places without the ʻokina or kahakō. Use the Hawaiian
+# spelling (Hawaiian Dictionary / Board on Geographic Names). Keep English
+# names, such as Pearl City, as they are.
+HAWAIIAN_SPELLINGS = {
+    "Aiea": "ʻAiea", "Ewa Beach": "ʻEwa Beach", "Halawa Valley": "Hālawa Valley", "Kakaako Waterfront": "Kakaʻako Waterfront",
+    "Kapalama": "Kapālama", "Laie": "Lāʻie", "Moiliili": "Mōʻiliʻili", "Pawaa": "Pāwaʻa",
+    "Waialae–Kahala": "Waiʻalae–Kāhala", "Waimanalo": "Waimānalo", "Waipio": "Waipiʻo",
+}
+
+
+def hawaiian_name(name: str) -> str:
+    """The Hawaiian spelling of a place name, with the ʻokina as U+02BB rather than a quotation mark."""
+    name = HAWAIIAN_SPELLINGS.get(name, name)
+    return name.replace("\u2018", "\u02bb").replace("\u2019", "\u02bb")
 GRID = 5
 
 
@@ -37,7 +51,7 @@ def place_features(osm: dict, bounds=(-158.32, 21.20, -157.60, 21.75)):
     features, seen = [], set()
     for element in osm["elements"]:
         tags = element.get("tags", {})
-        name, kind = tags.get("name"), tags.get("place")
+        name, kind = hawaiian_name(tags.get("name") or ""), tags.get("place")
         if element.get("type") != "node" or not name or kind not in PLACE_RANKS:
             continue
         lon, lat = element["lon"], element["lat"]

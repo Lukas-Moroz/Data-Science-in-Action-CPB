@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
-from cpb_analysis.dashboard_basemap import PLACE_RANKS, place_features, road_features
+from cpb_analysis.dashboard_basemap import PLACE_RANKS, hawaiian_name, place_features, road_features
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "dashboard/data"
@@ -21,6 +21,13 @@ class BasemapUnitTests(unittest.TestCase):
         ]}
         names = [feature["properties"]["name"] for feature in place_features(osm)]
         self.assertEqual(names, ["Kāneʻohe", "Kalihi"])
+
+    def test_place_names_use_hawaiian_spelling(self):
+        self.assertEqual(hawaiian_name("Laie"), "Lāʻie")
+        self.assertEqual(hawaiian_name("Hawai\u2019i Kai"), "Hawaiʻi Kai")
+        self.assertEqual(hawaiian_name("\u2018Ewa Villages"), "ʻEwa Villages")
+        self.assertEqual(hawaiian_name("Mariner's Cove"), "Mariner's Cove")
+        self.assertEqual(hawaiian_name("Pearl City"), "Pearl City")
 
     def test_roads_merge_by_class_and_drop_minor_highways(self):
         osm = {"elements": [
@@ -40,8 +47,9 @@ class BasemapExportTests(unittest.TestCase):
     def test_exported_layers_name_key_places_and_highways(self):
         places = json.loads((DATA / "places.geojson").read_text())["features"]
         names = {feature["properties"]["name"] for feature in places}
-        for expected in ("Kalihi", "Makiki", "McCully", "Kāneʻohe", "Kailua", "Kapolei"):
+        for expected in ("Kalihi", "Makiki", "McCully", "Kāneʻohe", "Kailua", "Kapolei", "Lāʻie", "ʻAiea"):
             self.assertIn(expected, names)
+        self.assertFalse([name for name in names if "\u2018" in name or "\u2019" in name])
         self.assertTrue(all(feature["properties"]["kind"] in PLACE_RANKS for feature in places))
         roads = json.loads((DATA / "roads.geojson").read_text())["features"]
         self.assertEqual({feature["properties"]["kind"] for feature in roads}, {"major", "minor"})
