@@ -718,15 +718,18 @@ function districtBranchTable(layer, mode, network, minute) {
 }
 
 function renderRanking(route, minute) {
-  const coverage = selectedCoverage.all_residents;
+  // Rank the group chosen in People, so the table matches the headline above the map.
+  const group = selectedCoverage[state.group] ? state.group : "all_residents";
+  const coverage = selectedCoverage[group];
+  const {counts} = groupCounts(group);
   const unknown = new Map();
   const mask = 1 << data.blocks.routes.indexOf(route);
-  for (const [block, [population, , flags]] of Object.entries(data.blocks.rows)) {
+  Object.entries(data.blocks.rows).forEach(([block, [, , flags]], i) => {
     if (flags & mask) {
       const tract = block.slice(0, 11);
-      unknown.set(tract, (unknown.get(tract) ?? 0) + population);
+      unknown.set(tract, (unknown.get(tract) ?? 0) + counts[i]);
     }
-  }
+  });
   const landmarks = new Map();
   for (const {properties: place, geometry} of data.places.features) {
     const tract = tractAt(geometry.coordinates);
@@ -747,9 +750,13 @@ function renderRanking(route, minute) {
   }
   const measure = $("rank-measure").value;
   ranked.sort((a, b) => b[measure] - a[measure] || a.tract.geoid.localeCompare(b.tract.geoid));
-  const context = [summary.mode_labels[state.mode], `${minute} min`, summary.network_labels[state.network], "All residents", `ACS ${summary.sources.acs.vintage}`];
-  $("rank-context").textContent = context.join(" · ") + ". Residents with unknown routes are counted separately. The place name is a neighborhood, town or office inside the tract.";
-  const header = ["Rank", "Census tract", "Place in the tract", "Residents beyond reach", "Share of all residents", "Unknown routes"];
+  const label = titleForGroup(group);
+  const context = [summary.mode_labels[state.mode], `${minute} min`, summary.network_labels[state.network], label, `ACS ${summary.sources.acs.vintage}`];
+  $("rank-context").textContent = context.join(" · ") + ". People with unknown routes are counted separately. The place name is a neighborhood, town or office inside the tract.";
+  const everyone = group === "all_residents";
+  $("rank-title").textContent = everyone ? "Top 10 census tracts outside branch reach" : `Top 10 census tracts outside branch reach: ${label}`;
+  const header = ["Rank", "Census tract", "Place in the tract", everyone ? "Residents beyond reach" : "Beyond reach in this group",
+    everyone ? "Share of all residents" : "Share of the group in the tract", "Unknown routes"];
   const rows = ranked.slice(0, 10).map(({tract, count, share, unclassified}, i) =>
     [i + 1, tract.name, landmarks.get(tract.geoid) ?? "—", Math.round(count), pct(share), Math.round(unclassified)]);
   const table = element("table");
@@ -770,7 +777,7 @@ function renderRanking(route, minute) {
     const url = URL.createObjectURL(new Blob(["﻿", content], {type: "text/csv;charset=utf-8"}));
     const link = element("a");
     link.href = url;
-    link.download = `oahu-top-10-${state.mode}-${minute}min-${state.network}.csv`;
+    link.download = `oahu-top-10-${state.mode}-${minute}min-${state.network}-${group}.csv`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };

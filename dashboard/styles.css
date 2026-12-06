@@ -155,6 +155,7 @@ select { appearance: none; color: var(--ink); width: 100%; border: 1px solid #9a
 .source-panel summary { font-weight: var(--heavy); cursor: pointer; }
 .table-scroll { overflow: auto; max-height: 31rem; }
 #rank-results { max-height: none; }
+#rank-results { max-height: none; }
 table { width: 100%; border-collapse: collapse; text-align: left; font-size: var(--s14); font-variant-numeric: tabular-nums; }
 th, td { padding: .45rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
 thead { position: sticky; top: 0; z-index: 1; background: var(--wash); }
