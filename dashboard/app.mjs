@@ -263,11 +263,10 @@ function placeSearch() {
   }));
   const offices = data.institutions.features.filter(({properties}) => properties.category !== "cpb_atm" && tracts.has(properties.tract))
     .map(({properties, geometry}) => ({
-      name: properties.name, detail: `${institutions[properties.category].label} · ${properties.address}`,
-      search: fold(`${properties.name} ${properties.address}`), coordinates: geometry.coordinates, tract: properties.tract,
-    }))
-    // Some source records repeat an office at the same address; list it once.
-    .filter((item, i, all) => all.findIndex(other => other.name === item.name && other.detail === item.detail) === i);
+      // Different banks share mall addresses and branch names, so name the bank.
+      name: properties.name, detail: `${properties.bank ?? institutions[properties.category].label} · ${properties.address}`,
+      search: fold(`${properties.name} ${properties.bank ?? ""} ${properties.address}`), coordinates: geometry.coordinates, tract: properties.tract,
+    }));
   input.addEventListener("input", () => {
     matches.replaceChildren();
     const query = fold(input.value);

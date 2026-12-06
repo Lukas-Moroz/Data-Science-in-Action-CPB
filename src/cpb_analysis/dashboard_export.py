@@ -169,7 +169,13 @@ def _tract_properties(tracts, blocks, groups, params):
     return result
 
 
-def _bank_features(locations, tracts):
+def bank_names(root):
+    """FDIC Summary of Deposits institution name for each bank branch (UNINUMBR)."""
+    rows = json.loads((Path(root) / "data/raw/fdic_hi_sod_2026.json").read_text())["data"]
+    return {str(row["data"]["UNINUMBR"]): row["data"]["NAMEFULL"] for row in rows}
+
+
+def _bank_features(locations, tracts, banks=None):
     names = {"Kapiolani": "Kapiʻolani", "Waianae": "Waiʻanae", "Mccully": "McCully",
              "Manoa": "Mānoa", "Hawaii": "Hawaiʻi", "Kaneohe": "Kāneʻohe", "Aiea": "ʻAiea",
              "Ewa": "ʻEwa", "Waikiki": "Waikīkī", "Mililani": "Mililani"}
@@ -188,7 +194,9 @@ def _bank_features(locations, tracts):
                 address = address.replace(ascii_name, spelling)
         rows.append({"type": "Feature", "id": row.destination_id,
                      "geometry": {"type": "Point", "coordinates": [round(row.map_longitude, 5), round(row.map_latitude, 5)]},
-                     "properties": {"name": name, "address": address, "source": row.source, "category": category, "tract": tract}})
+                     "properties": {"name": name, "address": address, "source": row.source, "category": category, "tract": tract,
+                                    # Several banks share mall addresses and branch names, so the bank tells them apart.
+                                    **({"bank": banks[row.destination_id]} if category == "bank" and banks and row.destination_id in banks else {})}})
     return rows
 
 
@@ -396,7 +404,7 @@ def export_dashboard(root):
 
     assets = {
         "tracts.geojson": _collection(tract_features), "deserts.geojson": _collection(deserts),
-        "institutions.geojson": _collection(_bank_features(locations, raw_tracts)), "reach.geojson": _collection(reach),
+        "institutions.geojson": _collection(_bank_features(locations, raw_tracts, bank_names(root))), "reach.geojson": _collection(reach),
         "blocks.json": restore_whatif_blocks(root, _blocks_data(blocks)),
         "summary.json": summary, "tract_coverage.json": _tract_coverage(blocks, summary["dot_groups"], summary["minutes"]),
     }

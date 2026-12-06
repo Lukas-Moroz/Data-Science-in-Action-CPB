@@ -266,7 +266,7 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
       const title = document.createElement("strong");
       title.textContent = feature.properties.name ?? feature.properties.label;
       container.append(title);
-      for (const key of ["address", "source"]) {
+      for (const key of ["bank", "address", "source"]) {
         if (!feature.properties[key]) continue;
         const line = document.createElement(key === "source" ? "small" : "div");
         line.textContent = feature.properties[key];
