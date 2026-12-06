@@ -1,0 +1,94 @@
+{
+  "formula": "P_ij = A_j * t_ij^-decay / sum_k A_k * t_ik^-decay, over branches within 60 minutes",
+  "attractiveness": "branch deposits (thousands of dollars), capped at the 90th percentile (371,961)",
+  "credit_unions": "institution shares and deposits split equally across its offices",
+  "minimum_minutes": 1.0,
+  "decays": [
+    1.0,
+    2.0,
+    3.0
+  ],
+  "default_decay": 2.0,
+  "branches": 221,
+  "cpb_branches": 20,
+  "cpb_share_of_oahu_bank_deposits": 0.1222,
+  "sources": {
+    "sod": "FDIC Summary of Deposits (branch deposits, 2026)",
+    "ncua": "NCUA call report, June 2026 (Acct_018)"
+  },
+  "results": {
+    "drive_decay1": {
+      "mode": "drive",
+      "decay": 1.0,
+      "cpb_expected_residents": 103537,
+      "cpb_share_of_counted_residents": 0.107,
+      "residents_with_no_branch_in_horizon": 25661,
+      "residents_with_unknown_routes": 7569
+    },
+    "drive_decay2": {
+      "mode": "drive",
+      "decay": 2.0,
+      "cpb_expected_residents": 97398,
+      "cpb_share_of_counted_residents": 0.1006,
+      "residents_with_no_branch_in_horizon": 25661,
+      "residents_with_unknown_routes": 7569
+    },
+    "drive_decay3": {
+      "mode": "drive",
+      "decay": 3.0,
+      "cpb_expected_residents": 91279,
+      "cpb_share_of_counted_residents": 0.0943,
+      "residents_with_no_branch_in_horizon": 25661,
+      "residents_with_unknown_routes": 7569
+    },
+    "walk_decay1": {
+      "mode": "walk",
+      "decay": 1.0,
+      "cpb_expected_residents": 88347,
+      "cpb_share_of_counted_residents": 0.1041,
+      "residents_with_no_branch_in_horizon": 149461,
+      "residents_with_unknown_routes": 2607
+    },
+    "walk_decay2": {
+      "mode": "walk",
+      "decay": 2.0,
+      "cpb_expected_residents": 87788,
+      "cpb_share_of_counted_residents": 0.1034,
+      "residents_with_no_branch_in_horizon": 149461,
+      "residents_with_unknown_routes": 2607
+    },
+    "walk_decay3": {
+      "mode": "walk",
+      "decay": 3.0,
+      "cpb_expected_residents": 85393,
+      "cpb_share_of_counted_residents": 0.1006,
+      "residents_with_no_branch_in_horizon": 149461,
+      "residents_with_unknown_routes": 2607
+    },
+    "bus_decay1": {
+      "mode": "bus",
+      "decay": 1.0,
+      "cpb_expected_residents": 86334,
+      "cpb_share_of_counted_residents": 0.1019,
+      "residents_with_no_branch_in_horizon": 151276,
+      "residents_with_unknown_routes": 2607
+    },
+    "bus_decay2": {
+      "mode": "bus",
+      "decay": 2.0,
+      "cpb_expected_residents": 86424,
+      "cpb_share_of_counted_residents": 0.102,
+      "residents_with_no_branch_in_horizon": 151276,
+      "residents_with_unknown_routes": 2607
+    },
+    "bus_decay3": {
+      "mode": "bus",
+      "decay": 3.0,
+      "cpb_expected_residents": 85579,
+      "cpb_share_of_counted_residents": 0.101,
+      "residents_with_no_branch_in_horizon": 151276,
+      "residents_with_unknown_routes": 2607
+    }
+  },
+  "caveat": "Modeled pull, not observed customers. No CPB customer data were used, so decay is assumed."
+}

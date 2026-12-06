@@ -127,6 +127,7 @@ def main():
     whatif = commands.add_parser("whatif", help="Export Oʻahu what-if routes, estimates and territories")
     whatif.add_argument("--rebuild-routes", action="store_true", help="Recompute the local scenario route cache")
     basemap = commands.add_parser("basemap", help="Write the dashboard's place names and major roads from archived OSM")
+    huff = commands.add_parser("huff", help="Model branch pull (Huff) from the what-if travel times and write outputs/huff")
     args = parser.parse_args()
     if args.command == "download":
         download_sources(args.repo.resolve(), refresh=args.refresh)
@@ -169,6 +170,14 @@ def main():
             build_basemap(args.repo)
         except (FileNotFoundError, ValueError) as error:
             basemap.exit(1, f"{error}\n")
+    elif args.command == "huff":
+        from .huff import plot_huff, run_huff
+
+        try:
+            run_huff(args.repo)
+            plot_huff(args.repo)
+        except (FileNotFoundError, ValueError) as error:
+            huff.exit(1, f"{error}\n")
     elif args.command == "whatif":
         from .whatif import export_whatif
 
