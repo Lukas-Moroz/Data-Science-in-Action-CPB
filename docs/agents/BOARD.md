@@ -26,7 +26,7 @@ Review `outputs/huff/*.png` and `outputs/route_validation/drive_walk_vs_osrm.png
 
 ## Codex (code)
 
-### C-1 · Committed browser smoke test · `todo`
+### C-1 · Committed browser smoke test · `done`
 Add `dashboard/tests/smoke.mjs`, run with `node dashboard/tests/smoke.mjs [url]` and not picked up by the `*.test.mjs` glob. Use the playwright-core path in AGENTS.md. At 1093×614 @1.25 and 1920×1080:
 1. The page loads with no console errors and the map is drawn.
 2. The claim card's headline number equals the matching value in `dashboard/data/summary.json` for the default settings.
@@ -37,11 +37,12 @@ Add `dashboard/tests/smoke.mjs`, run with `node dashboard/tests/smoke.mjs [url]`
 Exit non-zero on any failure and print which step failed.
 - Files: `dashboard/tests/smoke.mjs` (new), plus one line under Commands in `AGENTS.md`.
 - Don't change app code to make a step pass. If a step can't pass, report why.
+- Hand-back: [C-1 report](reports/C-1.md).
 
 ### C-2 · Apply the approved cuts · `blocked` on G-1 and Claude's review
 Claude will list the approved ledger rows here. Implement them as one commit per screen.
 
-### C-3 · Snap blocks to the connected road network · `blocked`: waiting for the user's OK
+### C-3 · Snap blocks to the connected road network · `doing (Claude)`: the user approved it. Claude is implementing it; Codex, don't touch it
 Root cause of the Pearl City fault: `snap_points` attaches each block to its nearest road node even when that node sits on a fragment cut off from the island network. Cross-mode checks (70f7665) now mark those blocks "unknown" instead of wrongly "beyond reach", but about 27,000 residents remain unknown. The fix is to snap only to nodes in each mode graph's largest connected component (strongly connected for drive, weakly for walk), keeping `max_snap_km`. Claude re-runs the pipeline and signs off on the numbers. Don't start until this says `todo`.
 
 ---
@@ -53,6 +54,6 @@ Root cause of the Pearl City fault: `snap_points` attaches each block to its nea
 
 ## Waiting on the user
 
-- **C-3** (the snap fix) changes the headline numbers. Approve or decline.
-- **iCloud duplicates**: 954 untracked `* 2.*` files in `dashboard/data/` and `outputs/`. They're safe to delete, since git already holds every real file, but that's your call. The repo lives in iCloud-synced Documents, which is what keeps creating them.
+- **C-3** approved by the user: "whatever makes the scans and sliders as accurate as possible regardless of the numbers."
+- **iCloud duplicates** (user: leave them for now): 954 untracked `* 2.*` files in `dashboard/data/` and `outputs/`. They're safe to delete, since git already holds every real file, but that's your call. The repo lives in iCloud-synced Documents, which is what keeps creating them.
 - **Pushing**: the six commits from 6173a3f to 64a53f5, and anything later, exist only locally.

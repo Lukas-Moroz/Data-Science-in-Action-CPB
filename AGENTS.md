@@ -29,6 +29,7 @@ Tasks live on [docs/agents/BOARD.md](docs/agents/BOARD.md). Take only tasks assi
 # Tests (run both before handing back)
 node --test dashboard/tests/*.test.mjs            # use the glob; the bare folder fails
 PYTHONPATH=src .venv/bin/python -m unittest discover -s tests
+node dashboard/tests/smoke.mjs [url]               # optional URL defaults to http://127.0.0.1:8765/
 
 # View the dashboard
 open http://127.0.0.1:8765/

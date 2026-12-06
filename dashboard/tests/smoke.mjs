@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {homedir} from "node:os";
+import {join} from "node:path";
+import {pathToFileURL} from "node:url";
+
+const viewports = [
+  {width: 1093, height: 614, scale: 1.25},
+  {width: 1920, height: 1080, scale: 1},
+];
+const modes = ["Drive", "Walk", "Bus"];
+const timeout = 20_000;
+const integers = new Intl.NumberFormat("en-US", {maximumFractionDigits: 0});
+
+function expectedHeadline(summary, mode) {
+  const columns = summary.curve_columns;
+  const minutes = summary.standards[mode];
+  const values = summary.curves[`${mode}/cpb`].find(row =>
+    row[columns.indexOf("group")] === "all_residents" && row[columns.indexOf("minutes")] === minutes);
+  assert.ok(values, `No CPB all-residents estimate for ${mode} at ${minutes} minutes`);
+  const [total, reached, unknown] = ["group_total", "group_reached", "group_unknown_routing"]
+    .map(column => values[columns.indexOf(column)]);
+  assert.ok([total, reached, unknown].every(Number.isFinite), `Incomplete ${mode} estimate in summary.json`);
+  return integers.format(total - reached - unknown);
+}
+
+async function runViewport(browser, url, summary, {width, height, scale}) {
+  const label = `${width}×${height} @${scale}x`;
+  const page = await browser.newPage({viewport: {width, height}, deviceScaleFactor: scale});
+  page.setDefaultTimeout(timeout);
+  const errors = [];
+  page.on("console", message => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  page.on("pageerror", error => errors.push(error.message));
+
+  async function step(name, action) {
+    try {
+      await action();
+      assert.deepEqual(errors, [], "Browser errors");
+      console.log(`PASS [${label}] ${name}`);
+    } catch (error) {
+      const browserErrors = errors.length ? `\nBrowser errors: ${errors.join("\n")}` : "";
+      throw new Error(`[${label}] ${name}\n${error.message}${browserErrors}`, {cause: error});
+    }
+  }
+
+  const headline = page.locator("#claim-number");
+  const search = page.getByRole("searchbox", {name: "Find a place or branch"});
+  const matches = page.locator("#place-matches").getByRole("button");
+  const modeControl = mode => page.getByRole("radio", {name: mode, exact: true});
+
+  try {
+    await step("1. Load the dashboard and draw the map", async () => {
+      const response = await page.goto(url, {timeout});
+      assert.ok(response?.ok(), `Dashboard returned HTTP ${response?.status() ?? "unknown"}`);
+      await page.waitForFunction(() => document.body.dataset.mapDrawn === "true");
+    });
+
+    await step("2. Match the default headline to summary.json", async () => {
+      assert.ok(await modeControl("Drive").isChecked(), "Expected Drive to be selected on load");
+      assert.equal(await page.locator("#network").inputValue(), "cpb");
+      assert.equal(await page.locator("#group").inputValue(), "all_residents");
+      assert.equal(await headline.innerText(), expectedHeadline(summary, "drive"));
+    });
+
+    await step("3. Search Waiʻanae and open the first result", async () => {
+      await search.fill("Waiʻanae");
+      await matches.first().click();
+      const heading = page.getByRole("heading", {name: "Place card", exact: true});
+      await heading.waitFor({state: "visible"});
+      assert.notEqual(await page.locator("#tract").inputValue(), "", "The drawer has no selected tract");
+      await page.getByRole("button", {name: "Clear selection", exact: true}).click();
+    });
+
+    await step("4. Drop a What-if pin near Nānākuli", async () => {
+      // Use place search to center the map without viewport-specific click coordinates.
+      await search.fill("Nānākuli");
+      await page.locator("#place-matches").getByRole("button", {name: /^Nānākuli\b/i}).first().click();
+      await page.getByRole("button", {name: "Clear selection", exact: true}).click();
+      await page.getByRole("button", {name: "Start a scenario", exact: true}).click();
+      await page.getByRole("button", {name: "Drop a pin on the map", exact: true}).click();
+      await page.getByRole("button", {name: "Place pin at map center", exact: true}).click();
+      const result = page.locator(".scenario-result").getByRole("heading", {level: 4}).first();
+      await result.waitFor({state: "visible"});
+      assert.match(await result.innerText(), /\bnear Nānākuli\b/i);
+    });
+
+    await step("5. Switch Drive → Walk → Bus and check the headline", async () => {
+      const filters = page.getByRole("button", {name: "Map filters", exact: true});
+      if (await filters.isVisible() && await filters.getAttribute("aria-expanded") === "false") {
+        await filters.click();
+      }
+      let previous;
+      for (const mode of modes) {
+        await modeControl(mode).check();
+        const actual = await headline.innerText();
+        assert.equal(actual, expectedHeadline(summary, mode.toLowerCase()), `${mode} headline`);
+        assert.notEqual(actual, previous, `The headline stayed the same after switching to ${mode}`);
+        previous = actual;
+      }
+    });
+  } finally {
+    await page.close();
+  }
+}
+
+async function main() {
+  const url = new URL(process.argv[2] ?? "http://127.0.0.1:8765/").href;
+  const summary = JSON.parse(await readFile(new URL("../data/summary.json", import.meta.url), "utf8"));
+  const playwright = join(homedir(), ".bun/install/cache/playwright-core@1.58.2@@@1/index.mjs");
+  const {chromium} = await import(pathToFileURL(playwright).href);
+  const browser = await chromium.launch({
+    executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    headless: true,
+    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+  });
+  try {
+    for (const viewport of viewports) {
+      try {
+        await runViewport(browser, url, summary, viewport);
+      } catch (error) {
+        console.error(`FAIL ${error.message}`);
+        process.exitCode = 1;
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch(error => {
+  console.error(`FAIL smoke test setup or browser cleanup\n${error.message}`);
+  process.exitCode = 1;
+});
