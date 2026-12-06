@@ -80,7 +80,7 @@ The presentation shouldn't depend on Wi-Fi, or on this laptop.
 3. **USB instructions:** `docs/presentation/README.md` says how to run the dashboard from a copied folder on another machine (`python3 -m http.server --bind 127.0.0.1 --directory dashboard 8765`). Test it from a fresh copy outside the repo, for example in `/tmp`. Note that opening `index.html` directly doesn't work, and why.
 - Files: `dashboard/tests/backup_stills.mjs` (new), `docs/presentation/` (new), and your report.
 
-### C-6 · Performance on the presenting laptop · `todo` (report only)
+### C-6 · Performance on the presenting laptop · `review` (report only)
 Measure with Chrome DevTools throttling: 4× CPU slowdown, plus "Fast 4G" for the network, at 1093×614 @1.25. Time each of these, five runs, median:
 - a cold load until the map is drawn;
 - Drive → Walk → Bus;
