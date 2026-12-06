@@ -54,7 +54,7 @@ Root cause of the Pearl City fault: `snap_points` attaches each block to its nea
 
 **Data status: `data final`** as of c27445e. Do the final runs of C-4 and C-5 against this data.
 
-### C-4 · Automated Q&A drill and crib sheet · `review`
+### C-4 · Automated Q&A drill and crib sheet · `done` (1708573); final rerun in C-7
 Script the presenter's answers to [ux_review_prompt.md §3b](../ux_review_prompt.md) Q1–Q18, in `dashboard/tests/qa_drill.mjs`.
 - Run at 1920×1080 and 1280×720. Load the page once and don't reload between questions; carry-over is part of the test. Count every click, keystroke and drag as one action, and time each answer.
 - For each question: the shortest path, the actions and seconds against the budget (★: 3 actions and 20 s; others: 6 and 45 s), and a screenshot at the moment of answering, saved to `docs/presentation/drill/Q<n>-<viewport>.png`.
@@ -63,7 +63,7 @@ Script the presenter's answers to [ux_review_prompt.md §3b](../ux_review_prompt
 - A question the dashboard can't answer, or one over budget, isn't a script failure: record it in the crib sheet and the report. The script exits non-zero only when it breaks, for example a missing element or a browser error.
 - Files: `dashboard/tests/qa_drill.mjs` (new), `docs/presentation/` (new), and your report.
 
-### C-5 · Presentation backup kit · `review`
+### C-5 · Presentation backup kit · `done` (a1a994f); final rerun in C-7
 The presentation shouldn't depend on Wi-Fi, or on this laptop.
 1. **Offline proof:** load the dashboard with every request to anything other than `127.0.0.1` blocked, then run the C-1 smoke steps. List any request that was blocked (fonts, tiles, scripts).
 2. **Backup stills:** `dashboard/tests/backup_stills.mjs` saves 1920×1080 screenshots of the views the talk relies on to `docs/presentation/backup/`:
@@ -80,7 +80,7 @@ The presentation shouldn't depend on Wi-Fi, or on this laptop.
 3. **USB instructions:** `docs/presentation/README.md` says how to run the dashboard from a copied folder on another machine (`python3 -m http.server --bind 127.0.0.1 --directory dashboard 8765`). Test it from a fresh copy outside the repo, for example in `/tmp`. Note that opening `index.html` directly doesn't work, and why.
 - Files: `dashboard/tests/backup_stills.mjs` (new), `docs/presentation/` (new), and your report.
 
-### C-6 · Performance on the presenting laptop · `review` (report only)
+### C-6 · Performance on the presenting laptop · `done` (8d10e4b); one more measurement in C-7
 Measure with Chrome DevTools throttling: 4× CPU slowdown, plus "Fast 4G" for the network, at 1093×614 @1.25. Time each of these, five runs, median:
 - a cold load until the map is drawn;
 - Drive → Walk → Bus;
