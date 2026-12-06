@@ -265,7 +265,9 @@ function placeSearch() {
     .map(({properties, geometry}) => ({
       name: properties.name, detail: `${institutions[properties.category].label} · ${properties.address}`,
       search: fold(`${properties.name} ${properties.address}`), coordinates: geometry.coordinates, tract: properties.tract,
-    }));
+    }))
+    // Some source records repeat an office at the same address; list it once.
+    .filter((item, i, all) => all.findIndex(other => other.name === item.name && other.detail === item.detail) === i);
   input.addEventListener("input", () => {
     matches.replaceChildren();
     const query = fold(input.value);
@@ -297,6 +299,17 @@ function placeSearch() {
     status.setAttribute("role", "status");
     matches.append(list, status);
   });
+}
+
+// The nearest OSM place name, so planning points read "near Hawaiʻi Kai" rather than as a block group number.
+function nearestPlace([lng, lat]) {
+  let best, distance = Infinity;
+  const scale = Math.cos(lat * Math.PI / 180);
+  for (const {properties, geometry: {coordinates: [x, y]}} of data.places.features) {
+    const d = ((x - lng) * scale) ** 2 + (y - lat) ** 2;
+    if (d < distance) [best, distance] = [properties.name, d];
+  }
+  return best;
 }
 
 function selectTract(id, record = true) {
@@ -918,7 +931,7 @@ function renderMap() {
     }
     if (lastMarkers !== scenarioMarkers) {
       const {sites, action, selected} = scenarioMarkers;
-      mapView.showScenarioSites(sites, action, selected);
+      mapView.showScenarioSites(sites, action, selected, nearestPlace);
       lastMarkers = scenarioMarkers;
     }
     const territoryKey = `${state.mode}/${time()}`;
@@ -1024,6 +1037,7 @@ async function start() {
     $("whatif").hidden = $("whatif-nav").hidden = false;
     fillExplainer($("scenario-explainer"), explanations.whatif);
     whatif = createWhatifPanel({blocks: blockData, summary, fetchData: load, readTimes: () => ({times: state.times, mode: state.mode}),
+      placeNear: nearestPlace,
       onMarkers(sites, action, selected, picking) {
         scenarioMarkers = {sites, action, selected, picking};
         $("pick-banner").hidden = !picking;

@@ -7,6 +7,12 @@ export function scenarioSiteTitle(site) {
   return title.filter(Boolean).join(" · ");
 }
 
+// A title with the nearest place name; exploratory points lead with it, since their block group number means nothing to most readers.
+export function scenarioSiteName(site, place) {
+  if (!place) return scenarioSiteTitle(site);
+  return site.type === "exploratory" ? `Near ${place} · ${site.name}` : `${scenarioSiteTitle(site)} · ${place}`;
+}
+
 export function scenarioMapSites(sites, selected, picking) {
   return picking ? sites : sites.filter(site => site.id === selected);
 }

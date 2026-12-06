@@ -1,6 +1,6 @@
 import * as maplibre from "./vendor/maplibre-gl.mjs";
 import {HEX_BREAKS} from "./model.mjs";
-import {scenarioSiteTitle, territoryLabelFits, TIME_TICKS} from "./whatif-model.mjs";
+import {scenarioSiteName, territoryLabelFits, TIME_TICKS} from "./whatif-model.mjs";
 
 // One color rule across the map: blue = CPB reaches, orange = CPB doesn't
 // (darker = no bank at all), green = need only, near-black = branches.
@@ -329,11 +329,11 @@ export function makeMap(data, onTract, showError, onScenario = () => {}) {
       if (!map.getBounds().contains(coordinates)) map.jumpTo({center: coordinates});
       focus.setLngLat(coordinates).setText(feature.properties.name).addTo(map);
     },
-    showScenarioSites(sites, action, selected) {
+    showScenarioSites(sites, action, selected, placeNear = () => null) {
       hover.remove();
       map.getSource("scenario-sites").setData(asCollection(sites.map(site => ({
         type: "Feature", geometry: {type: "Point", coordinates: site.coordinates},
-        properties: {kind: action === "remove" ? "remove" : site.type, name: scenarioSiteTitle(site),
+        properties: {kind: action === "remove" ? "remove" : site.type, name: scenarioSiteName(site, placeNear(site.coordinates)),
           site: site.id, selected: site.id === selected},
       }))));
     },

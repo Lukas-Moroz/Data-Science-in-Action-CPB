@@ -1,7 +1,7 @@
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {computeScenario, decodeSite, optionsForBlock, SCENARIO_MODES, scenarioMapSites, scenarioSiteTitle,
+import {computeScenario, decodeSite, optionsForBlock, SCENARIO_MODES, scenarioMapSites, scenarioSiteName, scenarioSiteTitle,
   territoryId, territoryLabelFits} from "../whatif-model.mjs";
 import {territoryLabelStyle} from "../map.mjs";
 
@@ -71,6 +71,14 @@ test("candidate titles use type and address while CPB branches retain their name
   assert.equal(scenarioSiteTitle(example), "Existing bank site · 86-020 Farrington Hwy");
   assert.match(scenarioSiteTitle(index.removals.find(row => row.id === index.mccully)), /^McCully Branch · Mōʻiliʻili/);
   assert.match(scenarioSiteTitle(index.additions.find(row => row.type === "exploratory")), /^Exploratory point/);
+});
+
+test("site names lead exploratory points with a place and keep the source title otherwise", () => {
+  const point = index.additions.find(row => row.type === "exploratory");
+  const site = index.additions.find(row => row.id === "add-243429");
+  assert.equal(scenarioSiteName(point, "Hawaiʻi Kai"), `Near Hawaiʻi Kai · ${point.name}`);
+  assert.equal(scenarioSiteName(site, "Waiʻanae"), "Existing bank site · 86-020 Farrington Hwy · Waiʻanae");
+  assert.equal(scenarioSiteName(site, null), scenarioSiteTitle(site));
 });
 
 test("scenario modes default to drive, walk, bus", () => {

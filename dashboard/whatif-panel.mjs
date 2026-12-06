@@ -1,4 +1,4 @@
-import {computeScenario, decodeSite, SCENARIO_MODES, scenarioMapSites, scenarioSiteTitle} from "./whatif-model.mjs";
+import {computeScenario, decodeSite, SCENARIO_MODES, scenarioMapSites, scenarioSiteName} from "./whatif-model.mjs";
 
 const number = new Intl.NumberFormat("en-US", {maximumFractionDigits: 0});
 const decimal = new Intl.NumberFormat("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -78,7 +78,8 @@ function sortableTable(caption, columns, rows, sort) {
 const lowReliability = (pair, data) => pair[0] != null && pair[1] != null &&
   pair[1] > data.relative_error_limit * data.moe_z * Math.abs(pair[0]);
 
-export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTimes}) {
+export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTimes, placeNear = () => null}) {
+  const siteTitle = site => scenarioSiteName(site, placeNear(site.coordinates));
   const grid = document.getElementById("scenario-grid");
   const startButton = document.getElementById("scenario-add");
   const notice = document.getElementById("scenario-status");
@@ -103,14 +104,17 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
     const placeholder = node("option", scenario.action === "add" ? "Choose an addition site" : "Choose a branch to remove");
     placeholder.value = "";
     const groups = new Map();
-    for (const site of sites(scenario)) {
+    const titled = sites(scenario).map(site => [siteTitle(site), site]);
+    // Exploratory points sort by place name; listed sites keep their source order.
+    titled.sort(([a, x], [b, y]) => x.type === "exploratory" && y.type === "exploratory" ? a.localeCompare(b) : 0);
+    for (const [title, site] of titled) {
       const key = site.label ?? "Central Pacific Bank branches";
       if (!groups.has(key)) {
         const group = node("optgroup");
         group.label = key;
         groups.set(key, group);
       }
-      const option = node("option", scenarioSiteTitle(site));
+      const option = node("option", title);
       option.value = site.id;
       groups.get(key).append(option);
     }
@@ -209,7 +213,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, readTi
       const travel = {drive: "drive", walk: "walk", bus: "bus or walk trip"}[selectedMode];
       const change = adding ? "gain access to their first branch" : "have no bank or credit union branch left within reach";
       const claim = `Within a ${current.minutes}-minute ${travel}, an estimated ${number.format(affected[0])} Oʻahu residents would ${action} CPB access, and ${number.format(no_branch[0])} would ${change}.`;
-      scenario.result.replaceChildren(node("h4", scenarioSiteTitle(site)), node("p", claim, "scenario-claim"),
+      scenario.result.replaceChildren(node("h4", siteTitle(site)), node("p", claim, "scenario-claim"),
         node("p", `Routes are unknown for ${formatted(route_unknown)} residents island-wide. The ± figures give survey margins of error.`, "muted"),
         headlines, ...answers.map(({mode, minutes, result}) => renderMode(scenario, mode, minutes, result, population)));
       if (!picking) notice.textContent = "Scenario results updated.";
