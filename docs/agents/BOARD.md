@@ -3,24 +3,33 @@
 Status: `todo` → `doing (<agent>)` → `review` → `done`. Only Claude sets `done`.
 Rules: [AGENTS.md](../../AGENTS.md). Gemini: [GEMINI.md](../../GEMINI.md). Reports go in `docs/agents/reports/<id>.md`.
 
-Order: G-1 first, since its clutter ledger decides what C-2 builds. C-1 and G-2 can run alongside it.
+Now: **Codex does C-2** (approved below). **Gemini does G-3**, then G-4 once C-2 is in review. C-7 waits for `data final`.
 
 ---
 
 ## Gemini (visual review)
 
-### G-1 · Roleplay walkthroughs and clutter ledger · `todo`
+### G-1 · Roleplay walkthroughs and clutter ledger · `done` (b70f185 on `dashboard_design_audit`)
 Play the six roles in [roleplay.md](roleplay.md) on the current build and produce the clutter ledger and the "Simplest version" section.
 - Viewports: R1 and R5 at Presenter (1366×768 @125%), R6 at Projector 1920×1080, R3 at Desktop, R4 at Phone (390×844).
 - While you're in Pearl City, Waipahu and ʻAiea, check the **drive, 10 min, CPB** map. Since commit 70f7665, blocks right next to a branch should never be orange or brown, and the new light-purple "Route unknown" blocks should look intentional, not broken. Report any that look wrong, with a screenshot and the place name.
 - Done when the ledger covers every visible element on the Map, Who is within reach, What-if and Sources screens, and every role has a timed path.
 
-### G-2 · Q&A drill, timed · `todo`
+### G-2 · Q&A drill, timed · `dropped`: C-4 automated it, and G-4 covers the 20-foot readability check
 Run [ux_review_prompt.md §3b](../ux_review_prompt.md) as the presenter at Projector 1920×1080. For each question, record the time, the actions taken, whether the answer is visible to the room, and whether text is readable from 20 feet away.
 - Done when every question has a time and a pass or fail against its budget, and failures have a screenshot.
 
-### G-3 · Figure legibility · `todo` (the route-validation figure is ready)
+### G-3 · Figure legibility · `todo` (do now)
 Review `outputs/huff/*.png` and `outputs/route_validation/drive_walk_vs_osrm.png` as slides on a projector. Is the takeaway readable in 5 seconds? Is any text too small? Does any color pair fail for color-blind viewers?
+- Read the files from the main worktree (`~/Documents/GitHub/Data-Science-in-Action-CPB/outputs/`). Claude is regenerating them now, so numbers may shift by a little; judge the layout, text size and color, not the values.
+- For each figure: pass or fail at 1920×1080 viewed from 20 feet, the smallest text in points, and one concrete fix. Don't edit the figures.
+
+### G-4 · Check C-2 and the final data · `todo` (start when C-2 says `review`)
+Rebase first (`git rebase access-dashboard`), and use the main server at `127.0.0.1:8765`.
+1. Re-run R1, R3 and R5 from [roleplay.md](roleplay.md) at their viewports. For each G-1 finding that C-2 addressed (G1-03 to G1-10), say fixed, partly fixed or not fixed, with a screenshot.
+2. Pearl City recheck on **drive, 10 min, CPB**: tract 80.08, just west of Pearl Highlands Branch, should now be blue. Then sweep the whole island at 1920×1080 for any orange or brown block sitting right next to a CPB branch diamond, and list each with the tract and the place name.
+3. Readability from 20 feet at Projector 1920×1080: the headline, the legend, the What-if result and the top-10 table. Flag any text below 14 px.
+- Report: `docs/agents/reports/G-4.md`, same table format.
 
 ---
 
@@ -39,8 +48,41 @@ Exit non-zero on any failure and print which step failed.
 - Don't change app code to make a step pass. If a step can't pass, report why.
 - Hand-back: [C-1 report](reports/C-1.md).
 
-### C-2 · Apply the approved cuts · `blocked` on G-1 and Claude's review
-Claude will list the approved ledger rows here. Implement them as one commit per screen.
+### C-2 · Apply the approved fixes and cuts · `todo` (do now)
+From Gemini's G-1 report (`git show dashboard_design_audit:docs/agents/reports/G-1.md`, screenshots under `docs/agents/reports/screens/` on that branch) and the C-4 drill. One commit per screen, in this order. Run the unit tests and `smoke.mjs` before each commit, and update `qa_drill.mjs` and `smoke.mjs` selectors if a label you were told to change breaks them.
+
+**Ground rules.** Change no number, formula or threshold. Keep every caveat sentence's words; you may move one. The only wording changes allowed are the ones quoted below. Claude has already rewritten the Sources panel (8b857f4); leave its text alone. Don't touch `src/`, `dashboard/data/` or `dashboard/content/`.
+
+**1 · Map screen** (`app.mjs`, `index.html`, `styles.css`)
+- a. Filter rail (G1-03): a long option in a `<select>` must not collapse the rail at 1440×900. Fix the select to the rail's width and let its text truncate. Where the rail does collapse (narrow screens), the opened "Map filters" panel overlays the map as a drawer instead of pushing the map below the fold, so a change is visible while you make it.
+- b. Map scroll (G1-03): turn on MapLibre `cooperativeGestures` so scrolling the page never zooms the map. Pinch, ⌘/Ctrl+scroll and the +/− buttons still zoom. Check that the drill and smoke scripts still pass.
+- c. Start over (C-4 Q18, G-1 ledger): rename "Reset map view" to "Start over". One click restores the default settings, clears the selected tract, and clears all What-if scenarios and their markers.
+- d. Need view (G1-09): when "Where is need highest?" is active, hide the controls that don't change that map. First confirm in code which state the need layer actually reads; don't guess.
+- e. Branch areas (G1-09): draw the borders between branch areas at 2 px so they separate on a projector. Place each branch label at a point inside its largest piece (for example a pole of inaccessibility), not at the centroid, so "Kapolei Branch" doesn't float over Waiʻanae. Keep the single fill color; don't add per-branch colors.
+- f. Legend (G1-10): the "CPB branch" diamond entry is visible in every view, including Gaps only.
+- g. Footnote and actions above the fold (G1-10, ledger): at 1920×1080 and 1093×614, the map footnote must not be cut off at the bottom, and "View as table" and "Copy map link" should be visible without scrolling. Move them, for example into the bar above the map; keep the footnote's words.
+- h. Top navigation order matches the page order (G1-10).
+
+**2 · Table view** (`app.mjs`, plus `styles.css` if needed)
+- a. Place column (C-4 Q15, G1-07): never use an institution name ("Shipyard Branch" is a credit union). Use the first place inside the tract. If there is none, use the nearest place within 3 km of the tract as "near X". Otherwise "—". Place names are now spelled with the ʻokina and kahakō (65b69fe), so don't strip them.
+- b. Exports (G1-07): add "Download all tracts as CSV" for the active layer, next to the top-10 download. Files get readable names (the group's label, not `b02016_002`) and include columns for mode, minutes, network and group, plus the banking-desert flag and the need-factor count where the layer has them.
+- c. Sorting (G1-07): the tract table's column headers sort, the same way the What-if tables already do.
+
+**3 · Who is within reach** (`app.mjs`, `styles.css`)
+- a. One scale header (G1-06, G1-10): show `0.5× · 1× (equal) · 1.5×` once in the table head; rows draw only the dot, interval and 1× line. Fix the missing `×` on 1.5.
+- b. No inner scroll box when 9 or fewer rows show. At 390×844 the table fits its container: no clipped header, and the 1× line is visible.
+
+**4 · What-if** (`whatif-panel.mjs`, `whatif.mjs` if needed, `styles.css`)
+- a. Headline (G1-04, C-4 Q7): the result sentence gives all three modes in one sentence, using the computed values, for example "Closing McCully: [drive] lose CPB access within a 10-minute drive, [walk] within a 15-minute walk, [bus] within 30 minutes by bus." No new figures, only the ones already in the table.
+- b. Labels: "Lose only CPB branch" becomes "Lose CPB access"; "No branch left" becomes "No bank left in reach"; "First branch access" becomes "First bank in reach".
+- c. Start (G1-04): replace "Start a scenario" with two buttons, "Test a new site" and "Test closing a branch", that open a scenario with that action already set. Sort the closure list alphabetically.
+- d. Pins (G1-05): keep every scenario's pin on the map, numbered to match its card. When "Place pin at map center" fails, the message says what to do: "Move the map so its center is over a neighborhood, then try again."
+- e. Cards (G1-05, C-4 Q8): show the island-wide "unknown routes" line once above the cards, not in each card. Shorten the pin note to "Rough match · 0.6 mi to the nearest modeled point", with the distance computed as now. Cards in one row line up mode by mode. Three cards fit side by side at 1093×614, or scroll sideways, rather than wrapping a third card to a new row.
+- f. Change by group (G1-05): sort by the size of the change, largest first, with low-reliability rows after reliable ones. Show the top 8 rows and a "Show all groups" toggle.
+- g. Modeled site list (ledger): put the long list behind an "Or pick from the list of modeled sites" disclosure. Don't offer existing CPB branches as sites to add. Label block-group entries with their place name ("near Waiʻanae") instead of `Block group 15003…`.
+
+**Not approved, so leave these:** cutting "Pick a census tract" (it's the keyboard path), per-branch territory colors, and anything that changes a number.
+- Files: `dashboard/app.mjs`, `whatif-panel.mjs`, `whatif.mjs`, `index.html`, `styles.css`, the drill and smoke scripts, and `docs/agents/reports/C-2.md`. Screenshots of each screen at 1093×614 and 1920×1080 go in the report.
 
 ### C-3 · Snap blocks to the connected road network · `done` (c27445e). Claude implemented it, and private roads are now exit-only too
 Root cause of the Pearl City fault: `snap_points` attaches each block to its nearest road node even when that node sits on a fragment cut off from the island network. Cross-mode checks (70f7665) now mark those blocks "unknown" instead of wrongly "beyond reach", but about 27,000 residents remain unknown. The fix is to snap only to nodes in each mode graph's largest connected component (strongly connected for drive, weakly for walk), keeping `max_snap_km`. Claude re-runs the pipeline and signs off on the numbers. Don't start until this says `todo`.
@@ -52,7 +94,7 @@ Root cause of the Pearl City fault: `snap_points` attaches each block to its nea
 - **Don't change the app** (`dashboard/*.mjs`, `index.html`, `styles.css`, `content/`). Gemini's G-1 audit will lead to UI cuts in C-2, so select elements by role and accessible name, as C-1 does, to survive those changes. If a task can't be done without an app change, write it up in your report instead.
 - Don't run the pipeline, and don't touch `src/` or `dashboard/data/`.
 
-**Data status: `data final`** as of c27445e. Do the final runs of C-4 and C-5 against this data.
+**Data status: `rerunning`.** Gemini's audit led Claude to one more snapping fix (f923233): a private complex mapped without its link to a public street trapped about 4,800 residents. The pipeline is rerunning; this line will say `data final (<commit>)` when it's done. C-2 doesn't depend on the data, so start it now.
 
 ### C-4 · Automated Q&A drill and crib sheet · `done` (1708573); final rerun in C-7
 Script the presenter's answers to [ux_review_prompt.md §3b](../ux_review_prompt.md) Q1–Q18, in `dashboard/tests/qa_drill.mjs`.
@@ -93,17 +135,17 @@ Flag anything over 1 second and name the likely cause (data size, rendering, lay
 
 ---
 
-### C-7 · Final runs on final data · `todo` (do now)
-The data is final as of c27445e: the road-network fix changed the headline numbers. Regenerate everything from C-4 and C-5, and add one measurement to C-6.
-1. Rerun `qa_drill.mjs` and regenerate `docs/presentation/crib_sheet.md` and the drill screenshots. The crib sheet header should say `data final (c27445e)`.
+### C-7 · Final runs on final data · `on hold`: start after C-2 is done and this board says `data final`
+Regenerate everything from C-4 and C-5 against the final data and the C-2 interface, and add one measurement to C-6.
+1. Rerun `qa_drill.mjs` and regenerate `docs/presentation/crib_sheet.md` and the drill screenshots. The crib sheet header should name the data-final commit from the line above.
 2. Rerun `backup_stills.mjs` from a fresh copy outside the repo, and refresh the nine stills and `offline-proof.json`.
 3. Rerun `perf.mjs` twice: as before, and with **no network throttling but 4× CPU**. The talk is served from 127.0.0.1, so the second run is the one that matters on the day. Report both.
 4. Add a **"Presenter notes"** block to the top of the crib sheet, generated and not typed. Include:
    - **Q7:** closing McCully loses 0 residents by drive at 10 minutes, because other CPB branches are close. Read and include the walk and bus losses from the What-if result, so the presenter has a non-zero answer.
-   - **Q18:** "Reset map view" leaves What-if markers on the map. Until C-2 fixes it, state the extra step.
+   - **Q18:** the one-click recovery is "Start over" (C-2 1c).
 - Files: the C-4, C-5 and C-6 scripts and outputs, plus your report `docs/agents/reports/C-7.md`. Don't change the app.
 
-### C-2 candidates from C-4 (Claude will merge these with Gemini's G-1 ledger)
+### C-2 candidates from C-4: merged into C-2 above, except performance
 - **Q18:** Reset map view should also clear What-if markers, or the presenter needs one obvious "Start over".
 - **Q15:** tract names in the ranking. "Shipyard Branch" (tract 74.00) is not a neighborhood, and "Laie" lacks its ʻokina (Lāʻie). Names should come from neighborhood places only.
 - **Q13:** "What ± means" belongs in Sources too, not only in the place card.
@@ -117,10 +159,11 @@ The data is final as of c27445e: the road-network fix changed the headline numbe
 ## Claude (lead)
 
 - **Route validation against OSRM**: `done` (28d40c8, results in c27445e). This compares the dashboard's drive and walk times with the free public OSRM server on 300 sampled blocks. Files: `src/cpb_analysis/route_validation.py`, `tests/test_route_validation.py`, `validate-routes` in `cli.py`, `outputs/route_validation/`. Others: don't touch these files.
-- Review G-1, approve the ledger rows for C-2, and review C-1.
+- G-1 reviewed; C-2 approved above. Snapping fix f923233 and Hawaiian place names 65b69fe; Sources wording 8b857f4.
+- Rerunning the pipeline; then set `data final` and refresh the Sources validation sentence if the OSRM figures moved.
 
 ## Waiting on the user
 
 - **C-3** approved by the user: "whatever makes the scans and sliders as accurate as possible regardless of the numbers."
 - **iCloud duplicates** (user: leave them for now): 954 untracked `* 2.*` files in `dashboard/data/` and `outputs/`. They're safe to delete, since git already holds every real file, but that's your call. The repo lives in iCloud-synced Documents, which is what keeps creating them.
-- **Pushing**: the six commits from 6173a3f to 64a53f5, and anything later, exist only locally.
+- **Pushing**: only when the user asks. Last push: Dec 6.
