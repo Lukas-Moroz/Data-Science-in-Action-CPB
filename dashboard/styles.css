@@ -212,3 +212,8 @@ tr.unavailable { color: var(--muted); background: #f5f6f5; }
 @media (max-width: 780px) { .scenario-grid { grid-template-columns: minmax(0, 1fr); } }
 
 #pin-center { position: absolute; left: 50%; top: 0; height: var(--pin-map-height, 100%); display: grid; place-items: center; transform: translateX(-50%); color: var(--ink); text-shadow: 0 0 2px white, 0 0 3px white; font-size: 2rem; pointer-events: none; }
+
+.table-downloads { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
+#map-table-content thead button { border: 0; border-radius: 0; padding: .25rem .4rem; background: transparent; text-align: left; }
+#map-table-content thead th[aria-sort="ascending"] button::after { content: " ↑"; }
+#map-table-content thead th[aria-sort="descending"] button::after { content: " ↓"; }

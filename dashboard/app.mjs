@@ -211,6 +211,13 @@ function controls() {
       $("copy-status").textContent = "Copy the selected map link.";
     }
   });
+  const downloads = element("div", "", "table-downloads");
+  const allTracts = element("button", "Download all tracts as CSV", "secondary");
+  allTracts.id = "tract-download";
+  allTracts.type = "button";
+  allTracts.disabled = true;
+  $("rank-panel").after(downloads);
+  downloads.append($("rank-download"), allTracts);
   $("rank-measure").addEventListener("change", () => { renderMapTable(); recordView(); });
   $("map-table-button").addEventListener("click", () => {
     showTable($("map-table").hidden);
@@ -822,6 +829,70 @@ function districtBranchTable(layer, mode, network, minute) {
   return rows;
 }
 
+const tractTableSort = new Map();
+let tractPlaceNames;
+
+function makeTractPlaceNames() {
+  const names = new Map();
+  for (const {properties, geometry} of data.places.features) {
+    const tract = tractAt(geometry.coordinates);
+    if (tract && !names.has(tract)) names.set(tract, properties.name);
+  }
+  const degreesPerKm = 1 / 111.32;
+  const maxDistance = 3 * degreesPerKm;
+  for (const {id, geometry} of data.tracts.features) {
+    if (names.has(id)) continue;
+    const rings = geometry.type === "Polygon" ? geometry.coordinates : geometry.coordinates.flat();
+    let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
+    for (const ring of rings) {
+      for (const [x, y] of ring) {
+        west = Math.min(west, x);
+        east = Math.max(east, x);
+        south = Math.min(south, y);
+        north = Math.max(north, y);
+      }
+    }
+    let closest, best = maxDistance ** 2;
+    for (const {properties, geometry} of data.places.features) {
+      const [x, y] = geometry.coordinates;
+      const scale = Math.cos(y * Math.PI / 180);
+      const dx = Math.max(west - x, x - east, 0) * scale;
+      const dy = Math.max(south - y, y - north, 0);
+      if (dx * dx + dy * dy > best) continue;
+      for (const ring of rings) {
+        for (let i = 1; i < ring.length; i++) {
+          const [ax, ay] = ring[i - 1], [bx, by] = ring[i];
+          const distance = segmentDistanceSquared([0, 0], [(ax - x) * scale, ay - y], [(bx - x) * scale, by - y]);
+          if (distance <= best) [closest, best] = [properties.name, distance];
+        }
+      }
+    }
+    if (closest) names.set(id, `near ${closest}`);
+  }
+  return names;
+}
+
+function tractPlace(id) {
+  tractPlaceNames ??= makeTractPlaceNames();
+  return tractPlaceNames.get(id) ?? "—";
+}
+
+function csvDownload(filename, header, rows) {
+  const content = [header, ...rows].map(row =>
+    row.map(value => '"' + String(value).replaceAll('"', '""') + '"').join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\uFEFF", content], {type: "text/csv;charset=utf-8"}));
+  const link = element("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function csvName(title, mode, minute, network, group) {
+  const slug = value => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+  return `oahu-${slug(title)}-${mode}-${minute}min-${slug(summary.network_labels[network])}-${slug(titleForGroup(group))}.csv`;
+}
+
 function renderRanking(route, minute) {
   // Rank the group chosen in People, so the table matches the headline above the map.
   const group = selectedCoverage[state.group] ? state.group : "all_residents";
@@ -835,15 +906,6 @@ function renderRanking(route, minute) {
       unknown.set(tract, (unknown.get(tract) ?? 0) + counts[i]);
     }
   });
-  const landmarks = new Map();
-  for (const {properties: place, geometry} of data.places.features) {
-    const tract = tractAt(geometry.coordinates);
-    if (tract && !landmarks.has(tract)) landmarks.set(tract, place.name);
-  }
-  for (const {properties: office} of data.institutions.features) {
-    if (office.category === "cpb_atm" || landmarks.has(office.tract)) continue;
-    landmarks.set(office.tract, office.name);
-  }
   const ranked = [];
   for (const tract of tracts.values()) {
     const total = coverage.totals[tract.geoid];
@@ -857,13 +919,13 @@ function renderRanking(route, minute) {
   ranked.sort((a, b) => b[measure] - a[measure] || a.tract.geoid.localeCompare(b.tract.geoid));
   const label = titleForGroup(group);
   const context = [summary.mode_labels[state.mode], `${minute} min`, summary.network_labels[state.network], label, `ACS ${summary.sources.acs.vintage}`];
-  $("rank-context").textContent = context.join(" · ") + ". People with unknown routes are counted separately. The place name is a neighborhood, town or office inside the tract.";
+  $("rank-context").textContent = context.join(" · ") + ". People with unknown routes are counted separately. Places outside a tract are marked “near”.";
   const everyone = group === "all_residents";
   $("rank-title").textContent = everyone ? "Top 10 census tracts outside branch reach" : `Top 10 census tracts outside branch reach: ${label}`;
   const header = ["Rank", "Census tract", "Place in the tract", everyone ? "Residents beyond reach" : "Beyond reach in this group",
     everyone ? "Share of all residents" : "Share of the group in the tract", "Unknown routes"];
   const rows = ranked.slice(0, 10).map(({tract, count, share, unclassified}, i) =>
-    [i + 1, tract.name, landmarks.get(tract.geoid) ?? "—", Math.round(count), pct(share), Math.round(unclassified)]);
+    [i + 1, tract.name, tractPlace(tract.geoid), Math.round(count), pct(share), Math.round(unclassified)]);
   const table = element("table");
   const heading = table.createTHead().insertRow();
   for (const label of header) heading.append(element("th", label));
@@ -875,17 +937,9 @@ function renderRanking(route, minute) {
   $("rank-results").replaceChildren(table);
   const download = $("rank-download");
   download.disabled = false;
-  download.onclick = () => {
-    const csv = [[...header, "Mode", "Time limit", "Network", "Group", "Population source", "Rank measure"],
-      ...rows.map(row => [...row, ...context, $("rank-measure").selectedOptions[0].text])];
-    const content = csv.map(row => row.map(cell => '"' + String(cell).replaceAll('"', '""') + '"').join(",")).join("\r\n");
-    const url = URL.createObjectURL(new Blob(["﻿", content], {type: "text/csv;charset=utf-8"}));
-    const link = element("a");
-    link.href = url;
-    link.download = `oahu-top-10-${state.mode}-${minute}min-${state.network}-${group}.csv`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
+  download.onclick = () => csvDownload(csvName("Top 10", state.mode, minute, state.network, group),
+    [...header, "Mode", "Minutes", "Network", "Group", "Population source", "Rank measure"],
+    rows.map(row => [...row, context[0], minute, ...context.slice(2), $("rank-measure").selectedOptions[0].text]));
 }
 
 async function renderMapTable() {
@@ -895,8 +949,11 @@ async function renderMapTable() {
   const layer = state.table;
   const group = state.group;
   const mode = state.mode;
+  const network = state.network;
   const minute = time();
-  const route = `${mode}_${state.network}_minutes`;
+  const route = `${mode}_${network}_minutes`;
+  $("tract-download").disabled = true;
+  $("rank-download").hidden = layer !== "people";
   $("rank-panel").hidden = layer !== "people";
   if (layer === "people") {
     try {
@@ -921,37 +978,36 @@ async function renderMapTable() {
     territory: ["Nearest CPB branches across populated blocks"],
     options: ["No branch", "One branch", "Two branches", "Three or more", "Unknown routes"],
   };
-  const branchRows = districtBranchTable(layer, mode, state.network, minute);
+  const branchRows = districtBranchTable(layer, mode, network, minute);
+  const names = ["Census tract", "Place in or near the tract", ...columns[layer]];
+  const sort = tractTableSort.get(layer) ?? {};
+  tractTableSort.set(layer, sort);
   const header = tbl.createTHead().insertRow();
-  for (const name of ["Census tract", ...columns[layer]]) {
-    const cell = element("th", name);
+  for (const [column, name] of names.entries()) {
+    const cell = element("th");
     cell.scope = "col";
+    const control = element("button", name, "secondary");
+    control.type = "button";
+    control.addEventListener("click", () => {
+      sort.descending = sort.column === column && !sort.descending;
+      sort.column = column;
+      renderRows();
+    });
+    cell.append(control);
     header.append(cell);
   }
   const body = tbl.createTBody();
+  const rows = [];
   for (const tract of tracts.values()) {
-    const row = body.insertRow();
-    const address = element("th", "");
-    address.scope = "row";
-    const control = element("button", tract.name, "secondary");
-    control.type = "button";
-    control.addEventListener("click", () => {
-      showTable(false);
-      selectTract(tract.geoid);
-      placeOpener = $("map-table-button");
-      $("place-heading").focus();
-    });
-    address.append(control);
-    row.append(address);
     let values;
     if (layer === "people") {
       const entry = selectedCoverage[group];
-      values = [number(tractReached(entry.routes[route][tract.geoid], minute)), number(entry.totals[tract.geoid] ?? 0)];
+      values = [tractReached(entry.routes[route][tract.geoid], minute), entry.totals[tract.geoid] ?? 0];
     } else if (layer === "need") {
       const counts = needScore(tract.need_flags, state.need);
-      values = [number(counts.flagged), number(counts.unknown)];
+      values = [counts.flagged, counts.unknown];
     } else if (layer === "reach") {
-      values = [number(summary.reach_by_tract[mode][reachMinute(summary.reach_minutes, minute)]?.[tract.geoid] ?? 0),
+      values = [summary.reach_by_tract[mode][reachMinute(summary.reach_minutes, minute)]?.[tract.geoid] ?? 0,
         tractTime(tract, `${mode}_cpb_minutes`)];
     } else if (layer === "deserts") {
       values = [tract.banking_desert == null ? "Unknown" : tract.banking_desert ? "Yes" : "No",
@@ -959,15 +1015,51 @@ async function renderMapTable() {
     } else if (layer === "territory") {
       values = [Array.from(branchRows.get(tract.geoid) ?? []).sort().join(", ") || "Unavailable"];
     } else if (layer === "options") {
-      values = (branchRows.get(tract.geoid) ?? [0, 0, 0, 0, 0]).map(number);
+      values = branchRows.get(tract.geoid) ?? [0, 0, 0, 0, 0];
     } else {
       const categories = showOthers() ? ["cpb_branch", "bank", "credit_union"] : ["cpb_branch"];
       const matches = data.institutions.features.filter(feature =>
         feature.properties.tract === tract.geoid && categories.includes(feature.properties.category));
       values = [matches.map(({properties}) => properties.name).join(", ") || "None"];
     }
-    row.append(...values.map(value => element("td", value)));
+    rows.push({tract, values: [tract.name, tractPlace(tract.geoid), ...values]});
   }
+  const download = $("tract-download");
+  function renderRows() {
+    const sorted = sort.column == null ? rows : rows.toSorted((a, b) => {
+      const x = a.values[sort.column], y = b.values[sort.column];
+      const missing = value => ["Unknown", "Unavailable", "—"].includes(value);
+      if (missing(x) || missing(y)) return Number(missing(x)) - Number(missing(y));
+      const order = typeof x === "number" ? x - y : x.localeCompare(y, "en", {numeric: true});
+      return sort.descending ? -order : order;
+    });
+    for (const [column, cell] of [...header.cells].entries()) {
+      if (column === sort.column) cell.setAttribute("aria-sort", sort.descending ? "descending" : "ascending");
+      else cell.removeAttribute("aria-sort");
+    }
+    body.replaceChildren(...sorted.map(({tract, values}) => {
+      const row = element("tr");
+      const address = element("th");
+      address.scope = "row";
+      const control = element("button", tract.name, "secondary");
+      control.type = "button";
+      control.addEventListener("click", () => {
+        showTable(false);
+        selectTract(tract.geoid);
+        placeOpener = $("map-table-button");
+        $("place-heading").focus();
+      });
+      address.append(control);
+      row.append(address, ...values.slice(1).map(value => element("td", typeof value === "number" ? number(value) : value)));
+      return row;
+    }));
+    download.onclick = () => csvDownload(csvName(titles[layer], mode, minute, network, group),
+      [...names, "Mode", "Minutes", "Network", "Group"],
+      sorted.map(({values}) => [...values.map(value => typeof value === "number" ? Math.round(value) : value),
+        summary.mode_labels[mode], minute, summary.network_labels[network], titleForGroup(group)]));
+  }
+  renderRows();
+  download.disabled = false;
   out.replaceChildren(tbl);
 }
 
