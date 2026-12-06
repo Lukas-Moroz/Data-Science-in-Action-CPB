@@ -19,7 +19,7 @@ Play the six roles in [roleplay.md](roleplay.md) on the current build and produc
 Run [ux_review_prompt.md §3b](../ux_review_prompt.md) as the presenter at Projector 1920×1080. For each question, record the time, the actions taken, whether the answer is visible to the room, and whether text is readable from 20 feet away.
 - Done when every question has a time and a pass or fail against its budget, and failures have a screenshot.
 
-### G-3 · Figure legibility · `todo` (start after Claude posts the route-validation figure)
+### G-3 · Figure legibility · `todo` (the route-validation figure is ready)
 Review `outputs/huff/*.png` and `outputs/route_validation/drive_walk_vs_osrm.png` as slides on a projector. Is the takeaway readable in 5 seconds? Is any text too small? Does any color pair fail for color-blind viewers?
 
 ---
@@ -42,7 +42,7 @@ Exit non-zero on any failure and print which step failed.
 ### C-2 · Apply the approved cuts · `blocked` on G-1 and Claude's review
 Claude will list the approved ledger rows here. Implement them as one commit per screen.
 
-### C-3 · Snap blocks to the connected road network · `doing (Claude)`: the user approved it. Claude is implementing it; Codex, don't touch it
+### C-3 · Snap blocks to the connected road network · `done` (c27445e). Claude implemented it, and private roads are now exit-only too
 Root cause of the Pearl City fault: `snap_points` attaches each block to its nearest road node even when that node sits on a fragment cut off from the island network. Cross-mode checks (70f7665) now mark those blocks "unknown" instead of wrongly "beyond reach", but about 27,000 residents remain unknown. The fix is to snap only to nodes in each mode graph's largest connected component (strongly connected for drive, weakly for walk), keeping `max_snap_km`. Claude re-runs the pipeline and signs off on the numbers. Don't start until this says `todo`.
 
 ---
@@ -52,7 +52,7 @@ Root cause of the Pearl City fault: `snap_points` attaches each block to its nea
 - **Don't change the app** (`dashboard/*.mjs`, `index.html`, `styles.css`, `content/`). Gemini's G-1 audit will lead to UI cuts in C-2, so select elements by role and accessible name, as C-1 does, to survive those changes. If a task can't be done without an app change, write it up in your report instead.
 - Don't run the pipeline, and don't touch `src/` or `dashboard/data/`.
 
-**Data status: `in flux`.** Claude changes this to `data final` when the rerun is checked and committed.
+**Data status: `data final`** as of c27445e. Do the final runs of C-4 and C-5 against this data.
 
 ### C-4 · Automated Q&A drill and crib sheet · `review`
 Script the presenter's answers to [ux_review_prompt.md §3b](../ux_review_prompt.md) Q1–Q18, in `dashboard/tests/qa_drill.mjs`.
@@ -95,7 +95,7 @@ Flag anything over 1 second and name the likely cause (data size, rendering, lay
 
 ## Claude (lead)
 
-- **Route validation against OSRM**: in progress. This compares the dashboard's drive and walk times with the free public OSRM server on 300 sampled blocks. Files: `src/cpb_analysis/route_validation.py`, `tests/test_route_validation.py`, `validate-routes` in `cli.py`, `outputs/route_validation/`. Others: don't touch these files.
+- **Route validation against OSRM**: `done` (28d40c8, results in c27445e). This compares the dashboard's drive and walk times with the free public OSRM server on 300 sampled blocks. Files: `src/cpb_analysis/route_validation.py`, `tests/test_route_validation.py`, `validate-routes` in `cli.py`, `outputs/route_validation/`. Others: don't touch these files.
 - Review G-1, approve the ledger rows for C-2, and review C-1.
 
 ## Waiting on the user
