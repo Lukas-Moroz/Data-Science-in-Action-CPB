@@ -73,6 +73,20 @@ class RoadRoutingTests(unittest.TestCase):
         _, diagnostics = road_travel_matrix(connected, far, points(), max_snap_km=.05)
         self.assertLess(diagnostics["origin_snap_km"][0], .001)
 
+    def test_closed_road_piece_that_cannot_reach_the_network_is_not_a_snap_target(self):
+        from scipy.sparse import csr_matrix
+        from cpb_analysis.routing import connected_snap_nodes
+        # Nodes 0-3: a two-way loop (the island network). Nodes 4-6: a closed
+        # two-way loop, big enough for the area rule but with no way out.
+        # Node 7 is an exit-only spur onto the network: it still qualifies.
+        pairs = [(0, 1), (1, 2), (2, 3), (3, 0), (4, 5), (5, 6), (6, 4)]
+        rows = [a for a, b in pairs] + [b for a, b in pairs] + [7]
+        cols = [b for a, b in pairs] + [a for a, b in pairs] + [0]
+        weights = csr_matrix((np.ones(len(rows)), (rows, cols)), shape=(8, 8))
+        areas = np.array([""] * 7 + ["base"], dtype=object)
+        keep = connected_snap_nodes(weights, areas, min_nodes=3, network_nodes=4)
+        self.assertEqual(keep.tolist(), [True] * 4 + [False] * 3 + [True])
+
     def test_unmatched_snap_is_unknown_and_horizon_is_unreachable(self):
         graph = build_road_graph(network(), "walk")
         origins = points().copy()

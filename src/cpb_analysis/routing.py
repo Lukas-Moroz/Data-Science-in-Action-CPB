@@ -287,7 +287,8 @@ def build_road_graph(osm: dict, mode: str, *, restricted_areas=None, walk_kph=WA
     return RoadGraph(nodes, weights, mode, {
         "mode": mode, "nodes": len(nodes), "directed_edges": len(grouped),
         "snap_to": (f"nearest node in a strongly connected road piece of at least {MIN_SNAP_COMPONENT_NODES} nodes "
-                    "(or the largest piece in its area); nearest node if none is within the snap limit"
+                    "(or the largest piece in its area) that can reach a piece of the whole network of at least "
+                    f"{MIN_NETWORK_NODES} nodes; nearest node if none is within the snap limit"
                     if connected_snap else "nearest node"),
         "nodes_excluded_from_snapping": int((~snap_nodes).sum()) if connected_snap else 0,
         "ways": accepted_ways, "ways_using_default_drive_speed": defaults,
@@ -299,9 +300,10 @@ def build_road_graph(osm: dict, mode: str, *, restricted_areas=None, walk_kph=WA
 
 
 MIN_SNAP_COMPONENT_NODES = 100
+MIN_NETWORK_NODES = 1000
 
 
-def connected_snap_nodes(weights, areas, min_nodes=MIN_SNAP_COMPONENT_NODES):
+def connected_snap_nodes(weights, areas, min_nodes=MIN_SNAP_COMPONENT_NODES, network_nodes=MIN_NETWORK_NODES):
     """Nodes in a strongly connected piece of their area's own roads with at least ``min_nodes`` nodes.
 
     The largest piece in each area always qualifies. Edges between areas are
@@ -322,7 +324,21 @@ def connected_snap_nodes(weights, areas, min_nodes=MIN_SNAP_COMPONENT_NODES):
     for area in np.unique(areas):
         members = np.flatnonzero(areas == area)
         keep[members] |= labels[members] == np.bincount(labels[members]).argmax()
-    return keep
+    return keep & reaches_large_network(weights, network_nodes)
+
+
+def reaches_large_network(weights, min_nodes=MIN_NETWORK_NODES):
+    """Nodes with a path to a strongly connected piece of the whole graph of at least ``min_nodes`` nodes.
+
+    A private complex mapped without its link to a public street is a closed
+    piece of a hundred or more nodes: large enough for the area rule, but a
+    block placed there could never leave it.
+    """
+    _, labels = connected_components(weights, directed=True, connection="strong")
+    sizes = np.bincount(labels)
+    large = np.flatnonzero(sizes[labels] >= min(min_nodes, sizes.max()))
+    found = dijkstra(weights.T.tocsr(), indices=large, min_only=True, unweighted=True)
+    return np.isfinite(found)
 
 
 def _unit_xyz(coordinates):
