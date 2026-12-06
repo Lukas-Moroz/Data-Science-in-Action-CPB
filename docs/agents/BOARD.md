@@ -63,7 +63,7 @@ Script the presenter's answers to [ux_review_prompt.md §3b](../ux_review_prompt
 - A question the dashboard can't answer, or one over budget, isn't a script failure: record it in the crib sheet and the report. The script exits non-zero only when it breaks, for example a missing element or a browser error.
 - Files: `dashboard/tests/qa_drill.mjs` (new), `docs/presentation/` (new), and your report.
 
-### C-5 · Presentation backup kit · `todo`
+### C-5 · Presentation backup kit · `review`
 The presentation shouldn't depend on Wi-Fi, or on this laptop.
 1. **Offline proof:** load the dashboard with every request to anything other than `127.0.0.1` blocked, then run the C-1 smoke steps. List any request that was blocked (fonts, tiles, scripts).
 2. **Backup stills:** `dashboard/tests/backup_stills.mjs` saves 1920×1080 screenshots of the views the talk relies on to `docs/presentation/backup/`:
