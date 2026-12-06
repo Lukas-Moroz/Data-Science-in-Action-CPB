@@ -9,7 +9,7 @@ from collections import defaultdict
 import numpy as np
 import pandas as pd
 import shapefile
-from shapely import intersects_xy, line_merge, make_valid, set_precision, union_all
+from shapely import line_merge, make_valid, set_precision, union_all
 from shapely.geometry import MultiLineString, Polygon, MultiPolygon, box, mapping, shape
 
 from .access_dashboard import CPB_CERT
@@ -25,12 +25,11 @@ NETWORKS = ("cpb", "any")
 ROUTES = tuple(f"{mode}_{network}_minutes" for mode in MODES for network in NETWORKS)
 NEED = {"lmi": "Low- or moderate-income tract", "branch_reliance": "Teller reliance",
         "poverty": "Poverty", "disability": "Disability", "nhpi": "Native Hawaiian or Pacific Islander alone or in combination"}
+# Groups offered in the map's People menu (named for the retired dot layer; kept so summary.json stays stable).
 DOT_GROUPS = ("all_residents", "lmi_residents", "nhpi_alone_or_combination", "b02016_002", "age65_plus",
               "disability", "reliant_income", "hispanic_or_latino", "black_alone_or_combination", "b02015_012")
 DISPLAY_NAMES = {"b02016_002": "Native Hawaiian alone", "b02015_012": "Filipino alone",
                  "lmi_residents": "Residents of low- or moderate-income tracts"}
-PEOPLE_PER_DOT = 25
-SEED = 42
 DATA_LIMIT = 15_000_000
 COORDINATE_GRID = .00001
 MAP_TOLERANCE = .00022
@@ -90,64 +89,12 @@ def load_block_polygons(root, ids):
     return result
 
 
-def dot_counts(population, people_per_dot=PEOPLE_PER_DOT):
-    """Use largest remainders so each block differs by <1 and totals match."""
-    ideal = np.asarray(population, dtype=float) / people_per_dot
-    if not np.isfinite(ideal).all() or (ideal < 0).any():
-        raise ValueError("Dot weights must be known and nonnegative")
-    whole = np.floor(ideal).astype(int)
-    extra = int(np.floor(ideal.sum() + .5)) - whole.sum()
-    whole[np.argsort(-(ideal - whole), kind="stable")[:extra]] += 1
-    return whole
-
-
-def sample_dots(geometry, count, rng):
-    """Area-weighted random points whose published rounded values are inside."""
-    if not count:
-        return []
-    polygons = _polygons(geometry)
-    areas = np.array([polygon.area for polygon in polygons])
-    chosen = rng.multinomial(count, areas / areas.sum())
-    dots = []
-    for polygon, amount in zip(polygons, chosen):
-        west, south, east, north = polygon.bounds
-        remaining = amount
-        # Oversample by the rectangle/polygon area ratio for coastal slivers.
-        acceptance = polygon.area / ((east - west) * (north - south))
-        for _ in range(150):
-            if not remaining:
-                break
-            candidates = rng.uniform([west, south], [east, north],
-                                     size=(min(50000, max(16, int(2 * remaining / acceptance))), 2)).round(5)
-            hits = candidates[intersects_xy(polygon, candidates[:, 0], candidates[:, 1])][:remaining]
-            dots.extend(hits.tolist())
-            remaining -= len(hits)
-        if remaining:
-            raise ValueError("Could not sample the rounded points inside a populated block")
-    rng.shuffle(dots)
-    return dots
-
-
 def _group_population(blocks, key):
     if key == "all_residents":
         return blocks.population.to_numpy()
     if key == "lmi_residents":
         return blocks.population.where(blocks.lmi.eq(True), 0).to_numpy()
     return blocks[key].to_numpy()
-
-
-def _dot_sets(blocks, polygons, groups, land):
-    rng = np.random.default_rng(SEED)
-    counts = {key: dot_counts(_group_population(blocks, key)) for key in groups}
-    max_counts = np.maximum.reduce(list(counts.values()))
-    result = {key: [] for key in counts}
-    for i, block in enumerate(blocks.block_geoid):
-        polygon = polygons[block]
-        onshore = polygon.intersection(land) if max_counts[i] else polygon
-        points = sample_dots(onshore if onshore.area > 0 else polygon, max_counts[i], rng)
-        for key, numbers in counts.items():
-            result[key].extend([*point, i] for point in points[:numbers[i]])
-    return {"block_ids": blocks.block_geoid.tolist(), "groups": result}
 
 
 def encode_block_times(values):
@@ -346,7 +293,7 @@ def _source_list(root, metadata):
     }
 
 
-INITIAL_DATA = ("summary.json", "blocks.json", "dots.json", "tracts.geojson", "deserts.geojson", "institutions.geojson")
+INITIAL_DATA = ("summary.json", "blocks.json", "tracts.geojson", "deserts.geojson", "institutions.geojson")
 
 
 def dashboard_initial_bytes(directory):
@@ -389,8 +336,7 @@ def _summary(root, path, metadata, blocks, tracts):
         "standard_notes": {"drive": "Matches the deposit team's drive-time threshold.",
                            "walk": "Uses the Federal Transit Administration walking catchment as a planning reference.",
                            "bus": "Planning threshold for a scheduled bus or walk trip."},
-        "groups": groups, "dot_groups": dot_groups, "people_per_dot": PEOPLE_PER_DOT,
-        "dot_seed": SEED, "need_factors": NEED, "sources": _source_list(root, metadata),
+        "groups": groups, "dot_groups": dot_groups, "need_factors": NEED, "sources": _source_list(root, metadata),
         "moe_confidence": 90, "relative_error_limit": params["relative_error_limit"],
         "walk_mph": params["walk_mph"], "primary_gate_delay": params["gate_delay_minutes"],
         "curve_columns": RATIO_COLUMNS,
@@ -451,7 +397,7 @@ def export_dashboard(root):
     assets = {
         "tracts.geojson": _collection(tract_features), "deserts.geojson": _collection(deserts),
         "institutions.geojson": _collection(_bank_features(locations, raw_tracts)), "reach.geojson": _collection(reach),
-        "blocks.json": restore_whatif_blocks(root, _blocks_data(blocks)), "dots.json": _dot_sets(blocks, polygons, summary["dot_groups"], land),
+        "blocks.json": restore_whatif_blocks(root, _blocks_data(blocks)),
         "summary.json": summary, "tract_coverage.json": _tract_coverage(blocks, summary["dot_groups"], summary["minutes"]),
     }
     with TemporaryDirectory(dir=output.parent, prefix=".dashboard-export-") as temporary:
