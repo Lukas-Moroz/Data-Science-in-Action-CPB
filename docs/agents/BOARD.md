@@ -4,8 +4,9 @@ Status: `todo` → `doing (<agent>)` → `review` → `done`. Only Claude sets `
 Rules: [AGENTS.md](../../AGENTS.md). Gemini: [GEMINI.md](../../GEMINI.md). Reports go in `docs/agents/reports/<id>.md`.
 
 Now: the dashboard is going public at **https://lukas-moroz.github.io/Data-Science-in-Action-CPB/** so CPB staff can use it on their own, from an emailed link or a QR code, with no presenter there.
-- **Codex:** C-8, C-10, C-11 and C-7 are in review. C-7 captures the finished UI. C-2b and C-9 are done.
-- **Gemini:** G-6 now that C-11 is pushed (once the user pushes). G-4 and G-5 are done.
+- **Codex:** all tasks done. Nothing assigned.
+- **Gemini:** all tasks done (G-6 passed on the public link: phone answer in about 12–17 s against a 30 s target). Nothing assigned.
+- Optional polish from G-6 (scroll hint, tract numbers in search) is not scheduled. The dashboard is ready to share.
 - The public site redeploys on every push to `access-dashboard`, about 2 minutes later. Only the user decides when to push, so test locally on 127.0.0.1 and treat the public URL as "whatever was last pushed".
 
 ---
@@ -41,7 +42,7 @@ CPB staff will open the link with no presenter and no explanation. Play two peop
 - For both: list every word or label they wouldn't understand (jargon such as "Huff", "decay", "MOE", "network") and suggest plain replacements. Don't edit anything.
 - Report: `docs/agents/reports/G-5.md`, with timed paths, screenshots and a Top 3 for Codex.
 
-### G-6 · Final cold run on the public link · `todo` (after C-11 is pushed and the site has redeployed)
+### G-6 · Final cold run on the public link · `done` (7d58035 on `dashboard_design_audit`)
 Repeat R7 (phone) and R8 (desk) from G-5 on **https://lukas-moroz.github.io/Data-Science-in-Action-CPB/**, in fresh private windows. For each G5 finding, say fixed, partly fixed or not fixed, with a screenshot. Then time R7's goal again: how long from opening the link to "how many people in my branch's neighborhood are beyond reach"? Target: under 30 seconds. Report: `docs/agents/reports/G-6.md`.
 
 ---
@@ -233,6 +234,7 @@ From Gemini's G-5 report (`git show dashboard_design_audit:docs/agents/reports/G
 - **Route validation against OSRM**: `done` (28d40c8, results in c27445e). This compares the dashboard's drive and walk times with the free public OSRM server on 300 sampled blocks. Files: `src/cpb_analysis/route_validation.py`, `tests/test_route_validation.py`, `validate-routes` in `cli.py`, `outputs/route_validation/`. Others: don't touch these files.
 - G-1 reviewed; C-2 approved above. Snapping fix f923233 and Hawaiian place names 65b69fe; Sources wording 8b857f4.
 - Data final at b1139cb; Sources validation sentence updated to 95%.
+- G-6 reviewed: all G-5 blockers fixed on the public site. The `summary.json` split from C-8 isn't needed (3.1 s cold load on a phone over Pages), so it's dropped.
 
 ## Waiting on the user
 
