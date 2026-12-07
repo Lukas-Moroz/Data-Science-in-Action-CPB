@@ -232,7 +232,11 @@ function controls() {
       .sort((a, b) => a.properties.name.localeCompare(b.properties.name));
     select.append(option("", "Select a branch"), ...branches.map(({id, properties}) => option(id, properties.name)));
     for (const event of ["focus", "change", "blur"]) {
-      select.addEventListener(event, () => mapView?.focusTerritory(event === "blur" ? "" : select.value));
+      select.addEventListener(event, () => {
+        const branch = event === "blur" ? "" : select.value;
+        if (branch && state.tract) selectTract("");
+        mapView?.focusTerritory(branch);
+      });
     }
   }
   $("ratio-sort").addEventListener("click", () => {
@@ -316,64 +320,13 @@ function segmentDistanceSquared([x, y], [ax, ay], [bx, by]) {
   return (x - ax - ratio * dx) ** 2 + (y - ay - ratio * dy) ** 2;
 }
 
-function interiorLabelPoint(rings) {
-  const heights = [...new Set(rings.flatMap(ring => ring.map(([, y]) => y)))].sort((a, b) => a - b);
-  const low = heights[0], high = heights.at(-1);
-  function pointOnLine(y) {
-    const crossings = [];
-    for (const ring of rings) {
-      for (let i = 1; i < ring.length; i++) {
-        const [ax, ay] = ring[i - 1], [bx, by] = ring[i];
-        if ((ay > y) !== (by > y)) crossings.push(ax + (y - ay) * (bx - ax) / (by - ay));
-      }
-    }
-    crossings.sort((a, b) => a - b);
-    let widest = 0, point;
-    for (let i = 1; i < crossings.length; i += 2) {
-      const width = crossings[i] - crossings[i - 1];
-      if (width > widest) {
-        widest = width;
-        point = [crossings[i - 1] + width / 2, y];
-      }
-    }
-    return point;
-  }
-  let answer, clearance = 0;
-  for (let i = 0; i < 21; i++) {
-    const point = pointOnLine(low + (i + .5) * (high - low) / 21);
-    if (!point) continue;
-    let distance = Infinity;
-    for (const ring of rings) {
-      for (let j = 1; j < ring.length; j++) {
-        distance = Math.min(distance, segmentDistanceSquared(point, ring[j - 1], ring[j]));
-      }
-    }
-    if (distance > clearance) [answer, clearance] = [point, distance];
-  }
-  if (answer) return answer;
-  for (let i = 1; i < heights.length; i++) {
-    const point = pointOnLine((heights[i - 1] + heights[i]) / 2);
-    if (point) return point;
-  }
-}
-
-function withInteriorLabels(territory) {
-  const key = ({mode, branch}) => `${mode}/${branch}`;
-  const anchors = new Map();
-  for (const {geometry, properties} of territory.features) {
-    if (properties.kind !== "area") continue;
-    const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
-    let largest, area = 0;
-    for (const coordinates of polygons) {
-      const size = blockGeometry({type: "Polygon", coordinates}).areaKm2;
-      if (size > area) [largest, area] = [coordinates, size];
-    }
-    if (largest) anchors.set(key(properties), interiorLabelPoint(largest));
-  }
+function withBranchLabels(territory, offices) {
+  const branches = new Map(offices.features.filter(({properties}) => properties.category === "cpb_branch")
+    .map(({id, geometry}) => [String(id), geometry]));
   const features = territory.features.flatMap(feature => {
     if (feature.properties.kind !== "label") return [feature];
-    const coordinates = anchors.get(key(feature.properties));
-    return coordinates ? [{...feature, geometry: {type: "Point", coordinates}}] : [];
+    const geometry = branches.get(feature.properties.branch);
+    return geometry ? [{...feature, geometry}] : [];
   });
   return {...territory, features};
 }
@@ -451,7 +404,10 @@ function nearestPlace([lng, lat]) {
 function selectTract(id, record = true) {
   state.tract = tracts.has(String(id)) ? String(id) : "";
   $("tract").value = state.tract;
-  if (mapReady) mapView.selectTract(state.tract);
+  if (mapReady) {
+    if (state.tract) mapView.focusTerritory("");
+    mapView.selectTract(state.tract);
+  }
   renderPlace();
   renderDrawer();
   if (record) recordView();
@@ -704,7 +660,7 @@ function updateLegend() {
     list.append(line);
   };
   $("branch-map-key").replaceChildren(legendItem("CPB branch", institutions.cpb_branch));
-  const marks = [legendItem("CPB ATM (zoom in)", institutions.cpb_atm)];
+  const marks = [legendItem("CPB branch", institutions.cpb_branch), legendItem("CPB ATM (zoom in)", institutions.cpb_atm)];
   if (showOthers()) marks.push(legendItem("Other bank", institutions.bank), legendItem("Credit union", institutions.credit_union));
   if (state.deserts) marks.push(legendItem("Banking desert tract", desertStyle));
   row("On the map", marks);
@@ -1220,7 +1176,7 @@ function renderMap() {
     }
     const territoryKey = `${state.mode}/${time()}`;
     if (state.view === "territory" && lastTerritory !== territoryKey) {
-      data.labeledTerritory ??= withInteriorLabels(data.territory);
+      data.labeledTerritory ??= withBranchLabels(data.territory, data.institutions);
       mapView.showTerritory(data.labeledTerritory, state.mode, time());
       const select = $("territory-branch");
       if (document.activeElement === select) mapView.focusTerritory(select.value);
@@ -1399,6 +1355,8 @@ async function start() {
     mapView.map.cooperativeGestures.enable();
     mapView.map.once("load", () => {
       mapView.map.setPaintProperty("territory-outline", "line-width", 2);
+      mapView.map.setLayoutProperty("territory-label", "icon-anchor", "bottom");
+      mapView.map.setLayoutProperty("territory-label", "icon-offset", [0, -10]);
       mapReady = true;
       restoreCamera();
       mapView.map.on("moveend", recordCamera);

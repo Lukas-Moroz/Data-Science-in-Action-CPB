@@ -291,16 +291,17 @@ function drill(page, context, save) {
         await select(sites, label, `Select the first planning point near ${name}`);
         await click(card.getByText("Or pick from the list of modeled sites", {exact: true}), "Close modeled sites");
         await card.getByRole("table", {name: "Scenario outcomes by travel mode"}).waitFor();
-        const [gain, first, unknown] = await driveOutcome(card);
-        candidates.push({name, gain, first, unknown});
+        const [gain, first] = await driveOutcome(card);
+        candidates.push({name, gain, first});
       }
       const [winner, other] = candidates.toSorted((a, b) => amount(b.gain) - amount(a.gain));
       await frame(whatif.getByRole("table", {name: "Scenario outcomes by travel mode"}).first(), "Scroll to both result tables");
       const comparison = amount(winner.gain) === amount(other.gain)
         ? "The candidates tie on the estimated gain." : `The point near ${winner.name} ranks higher on modeled CPB access gained.`;
-      const values = candidates.map(({name, gain, first, unknown}) =>
-        `${name} shows ${gain} residents gaining CPB access, ${first} gaining their first branch and ${unknown} with unknown routes`);
-      return `${values.join(". ")}. ${comparison} These exploratory points are block-group population centers without identified branch sites. (${await settings()}.)`;
+      const values = candidates.map(({name, gain, first}) =>
+        `${name} shows ${gain} residents gaining CPB access and ${first} gaining their first branch`);
+      const caveat = await text(whatif.locator("#scenario-unknown"));
+      return `${values.join(". ")}. ${comparison} ${caveat} These exploratory points are block-group population centers without identified branch sites. (${await settings()}.)`;
     },
     async 9() {
       await standard();

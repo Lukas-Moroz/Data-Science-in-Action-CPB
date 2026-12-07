@@ -57,7 +57,7 @@
         <h2 id="map-heading" class="sr-only">Branch reach across Oʻahu</h2>
         <div class="map-shell">
           <div class="map-key">
-            <div><strong id="map-view-context"></strong> <span id="visible-layers"></span> <span id="branch-map-key"></span></div>
+            <div><strong id="map-view-context"></strong> <span id="visible-layers"></span></div>
           </div>
           <div class="map-tools">
             <button type="button" class="tool" id="reset-map">Start over</button>
@@ -65,7 +65,8 @@
             <button type="button" class="tool" id="show-guide" aria-controls="first-visit-guide" aria-expanded="false">How to use</button>
             <button class="tool" id="map-table-button" type="button" aria-expanded="false" aria-controls="map-table">View as table</button>
             <button class="tool" id="copy-map" type="button">Copy map link</button>
-            <a href="#sources">Sources and assumptions</a>
+            <a href="#sources">Sources</a>
+            <span id="branch-map-key"></span>
           </div>
           <div class="map-share">
             <span role="status" id="copy-status"></span>
@@ -163,7 +164,10 @@
       </div>
       <p id="scenario-status" role="status"></p>
       <p id="scenario-unknown" class="muted" hidden></p>
-      <div id="scenario-grid" class="scenario-grid" tabindex="0" aria-label="Branch scenarios"></div>
+      <div class="scenario-scroll">
+        <div id="scenario-grid" class="scenario-grid" tabindex="0" aria-label="Branch scenarios"></div>
+        <span id="scenario-scroll-hint" hidden aria-hidden="true">Scroll for more →</span>
+      </div>
       <details class="scenario-method"><summary>About the what-if tool</summary><dl id="scenario-explainer"></dl></details>
     </section>
   </main>

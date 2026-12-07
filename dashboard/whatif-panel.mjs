@@ -75,9 +75,11 @@ function sortableTable(caption, columns, rows, sort, limit) {
   renderBody();
   container.append(table);
   if (!limit || rows.length <= limit) return container;
-  const toggle = button("Show all groups", () => {
+  const toggleLabel = () => sort.showAll ? `Show top ${limit}` : "Show all groups";
+  const toggle = button(toggleLabel(), () => {
     sort.showAll = !sort.showAll;
     toggle.setAttribute("aria-expanded", String(sort.showAll));
+    toggle.textContent = toggleLabel();
     renderBody();
   });
   toggle.setAttribute("aria-expanded", String(!!sort.showAll));
@@ -103,6 +105,12 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     return site.type === "exploratory" && place ? `Near ${place}` : scenarioSiteName(site, place);
   };
   const grid = document.getElementById("scenario-grid");
+  const scrollHint = document.getElementById("scenario-scroll-hint");
+  const showScrollHint = () => {
+    scrollHint.hidden = grid.scrollWidth - grid.clientWidth - grid.scrollLeft < 2;
+  };
+  grid.addEventListener("scroll", showScrollHint, {passive: true});
+  new ResizeObserver(showScrollHint).observe(grid);
   const addButton = document.getElementById("scenario-add");
   const closeButton = document.getElementById("scenario-remove");
   const startButtons = [addButton, closeButton];
@@ -189,7 +197,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     const groups = new Map();
     const titled = sites(scenario).filter(site => !sources.openCPB.has(site.id) &&
       !site.merged_sites?.some(id => sources.openCPB.has(id))).map(site => [siteTitle(site), site])
-      .sort(([a], [b]) => a.localeCompare(b, "en"));
+      .sort(([a], [b]) => a.replaceAll("ʻ", "").localeCompare(b.replaceAll("ʻ", ""), "en"));
     const counts = new Map();
     for (const [title, site] of titled) {
       const key = site.label ?? "Central Pacific Bank branches";
@@ -217,6 +225,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     });
     section.append(node("summary", `${summary.mode_labels[mode]} · ${minute} min · ${formatted(answer.affected)} ${scenario.action === "add" ? "gain access" : "lose access"}`));
     const adding = scenario.action === "add";
+    section.append(node("p", `Routes are unknown for ${formatted(answer.route_unknown)} residents island-wide.`, "muted"));
     const gate = summary.gate_sensitivity.filter(row => row.network === "cpb" && row.mode === "drive");
     if (mode === "drive" && gate.length) {
       section.append(node("p", `At the drive standard, baseline coverage across the gate-delay checks is ${percent.format(Math.min(...gate.map(row => row.coverage)))} to ${percent.format(Math.max(...gate.map(row => row.coverage)))}.`, "muted"));
@@ -286,7 +295,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
       refreshUnknown();
       const baselines = answers.map(({mode, minutes, result}, order) => ({
         mode: order, modeLabel: `${summary.mode_labels[mode]} · ${minutes} min`,
-        affected: result.affected[0], noBranch: result.no_branch[0], unknown: result.route_unknown[0], result,
+        affected: result.affected[0], noBranch: result.no_branch[0], result,
       }));
       const headlines = sortableTable("Scenario outcomes by travel mode", [
         {key: "mode", label: "Mode", format: row => row.modeLabel},
@@ -294,7 +303,6 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
           format: row => formatted(row.result.affected)},
         {key: "noBranch", label: adding ? "First bank in reach" : "No bank left in reach",
           format: row => formatted(row.result.no_branch)},
-        {key: "unknown", label: "Unknown routes", format: row => formatted(row.result.route_unknown)},
       ], baselines, scenario.sorts.headline ??= {});
       const [drive, walk, bus] = answers;
       const affected = answer => number.format(answer.result.affected[0]);
@@ -359,6 +367,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     actions.append(scenario.mapButton, button("Discard scenario", () => {
       scenarios.splice(scenarios.indexOf(scenario), 1);
       card.remove();
+      showScrollHint();
       highlight(active === scenario ? scenarios.findLast(item => item.site) : active, active !== scenario && picking);
       syncStartButtons();
       resetButton.hidden = !scenarios.length;
@@ -388,6 +397,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     card.append(scenario.heading, field("Action", action), actions, scenario.siteField, scenario.result);
     scenarios.push(scenario);
     grid.append(card);
+    showScrollHint();
     resetButton.hidden = false;
     fillSites(scenario);
     highlight(active);
@@ -399,6 +409,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     resetVersion++;
     scenarios.length = 0;
     grid.replaceChildren();
+    showScrollHint();
     highlight(null);
     resetButton.hidden = true;
     syncStartButtons();

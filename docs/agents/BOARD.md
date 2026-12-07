@@ -191,7 +191,7 @@ C-6 measured a 13.5 s cold load at 4× CPU on Fast 4G, against the local Python 
 4. Re-measure after each change, both locally and on the public URL. Every number on screen must stay identical: the dashboard tests, `smoke.mjs` and `qa_drill.mjs` must pass unchanged.
 - Files: `dashboard/*.mjs`, `index.html`, `perf.mjs`, and `docs/agents/reports/C-8.md`.
 
-### C-10 · Polish from G-4 · `todo` (after C-8, before C-7)
+### C-10 · Polish from G-4 · `review` ([report](reports/C-10.md))
 From Gemini's G-4 report (`git show dashboard_design_audit:docs/agents/reports/G-4.md`) and anything G-5 adds that Claude approves here.
 1. **1093×614 top bar (G4-02).** C-9's How to use button wrapped the bar onto two rows. Get all six actions and the CPB key back on one row; shorten "Sources and assumptions" to "Sources" in the bar if needed (the panel keeps its full title). The first-visit guide's Got it button must be fully visible at 1093×614 (it ends at y=637 now).
 2. **Legend (G4-02).** Add `◆ CPB branch` under ON THE MAP in the legend, next to the ATM entry.
