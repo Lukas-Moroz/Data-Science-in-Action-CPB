@@ -1,0 +1,39 @@
+# Publish the static dashboard to GitHub Pages on every push to access-dashboard.
+# Only dashboard/ is published, without its tests. No build step.
+name: Publish dashboard
+
+on:
+  push:
+    branches: [access-dashboard]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy the dashboard
+        run: |
+          mkdir _site
+          cp -R dashboard/. _site/
+          rm -rf _site/tests
+          touch _site/.nojekyll
+          du -sh _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
