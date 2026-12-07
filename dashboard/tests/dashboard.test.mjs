@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {blockGeometry, curveLookup, dotStatus, gapsByHex, groupBlockCounts, hexClass, hexKey, hexPolygon, needClass,
   needFactorText, needScore, orderedRepresentation, reachMinute, selectedGroupReach} from "../model.mjs";
+import {tractAccess} from "../app.mjs";
 
 const read = url => readFileSync(new URL(url, import.meta.url), "utf8");
 const json = url => JSON.parse(read(url));
@@ -25,6 +26,19 @@ function csv(path, select) {
     return Object.fromEntries(select.map((key, i) => [key, row[indices[i]]]));
   });
 }
+
+test("tract coverage used by the place card and table separates unknown routes from beyond reach", () => {
+  const tract = "15003006100";
+  const route = "walk_cpb_minutes";
+  const coverage = {
+    totals: {[tract]: 96},
+    routes: {[route]: {[tract]: [[5, 30], [8, 63], [15, 80]]}},
+  };
+  const unknown = new Map([[tract, 10]]);
+  assert.deepEqual(tractAccess(coverage, tract, route, 10, unknown), {total: 96, within: 63, beyond: 23, unknown: 10});
+  assert.deepEqual(tractAccess(coverage, tract, route, 15, unknown), {total: 96, within: 80, beyond: 6, unknown: 10});
+  assert.deepEqual(tractAccess(coverage, "absent", route, 15, unknown), {total: 0, within: 0, beyond: 0, unknown: 0});
+});
 
 test("default and selected slider coverage match the Python access curves", () => {
   const python = csv("../../outputs/access_dashboard/access_curves.csv",

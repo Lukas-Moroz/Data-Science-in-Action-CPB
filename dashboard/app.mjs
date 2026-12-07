@@ -11,6 +11,7 @@ const whole = new Intl.NumberFormat("en-US", {maximumFractionDigits: 0});
 const decimal = new Intl.NumberFormat("en-US", {maximumFractionDigits: 2, minimumFractionDigits: 2});
 const percent = new Intl.NumberFormat("en-US", {style: "percent", maximumFractionDigits: 1});
 const minutesFmt = new Intl.NumberFormat("en-US", {maximumFractionDigits: 1});
+const fold = text => text.normalize("NFD").replace(/\p{M}|[ʻ‘’']/gu, "").toLowerCase().trim();
 const statusText = {
   show: "Shown", too_few_to_measure: "Too few residents to measure reliably",
   no_residents: "No residents estimated", unavailable: "Estimate unavailable",
@@ -27,7 +28,7 @@ const titles = {people: "Who can reach a branch", need: "Need factors", deserts:
   reach: "Central Pacific Bank reach", institutions: "Branches and offices"};
 const state = {
   view: "reach", gaps: false, others: false, deserts: false,
-  mode: "drive", network: "cpb", group: "all_residents", tract: "", times: {},
+  mode: "drive", network: "cpb", group: "all_residents", tract: "", branch: "", times: {},
   ratioOrder: "ascending", allGroups: false, table: "people", about: false,
   need: new Set(),
 };
@@ -74,7 +75,10 @@ const load = async (path, bytes = false) => {
   if (!response.ok) throw new Error(`${path} returned ${response.status}`);
   return bytes ? response.arrayBuffer() : response.json();
 };
-const getTractCoverage = () => coverageTask ??= load("./data/tract_coverage.json");
+const getTractCoverage = () => coverageTask ??= load("./data/tract_coverage.json").catch(error => {
+  coverageTask = undefined;
+  throw error;
+});
 const populationGroupsPath = "./data/whatif/groups.json";
 const getPopulationGroups = () => populationTask ??= load(populationGroupsPath)
   .then(groups => data.groups = groups)
@@ -342,18 +346,18 @@ function tractAt(point) {
 function placeSearch() {
   const input = $("place-search");
   const matches = $("place-matches");
-  const fold = text => text.normalize("NFD").replace(/\p{M}|[ʻ‘’']/gu, "").toLowerCase().trim();
   const kinds = {city: "City", town: "Town", village: "Village", suburb: "Neighborhood", quarter: "Neighborhood",
     neighbourhood: "Neighborhood", hamlet: "Place"};
   const places = data.places.features.map(({properties, geometry}) => ({
     name: properties.name, detail: kinds[properties.kind] ?? "Place", search: fold(properties.name),
-    coordinates: geometry.coordinates, tract: null,
+    coordinates: geometry.coordinates, tract: null, priority: 0,
   }));
   const offices = data.institutions.features.filter(({properties}) => properties.category !== "cpb_atm" && tracts.has(properties.tract))
     .map(({properties, geometry}) => ({
       // Different banks share mall addresses and branch names, so name the bank.
       name: properties.name, detail: `${properties.bank ?? institutions[properties.category].label} · ${properties.address}`,
       search: fold(`${properties.name} ${properties.bank ?? ""} ${properties.address}`), coordinates: geometry.coordinates, tract: properties.tract,
+      priority: properties.category === "cpb_branch" ? 1 : 2,
     }));
   input.addEventListener("input", () => {
     matches.replaceChildren();
@@ -361,7 +365,7 @@ function placeSearch() {
     if (!query) return;
     const starts = item => item.search.startsWith(query) ? 0 : 1;
     const results = [...places, ...offices].filter(item => item.search.includes(query))
-      .sort((a, b) => starts(a) - starts(b));
+      .sort((a, b) => starts(a) - starts(b) || a.priority - b.priority);
     const list = element("ul");
     for (const item of results.slice(0, 8)) {
       const row = element("li");
@@ -372,13 +376,14 @@ function placeSearch() {
         input.value = "";
         matches.replaceChildren();
         if (!$("map-table").hidden) showTable(false);
-        selectTract(item.tract ?? tractAt(item.coordinates), false);
+        selectTract(item.tract ?? tractAt(item.coordinates), false, item.tract ? item.name : "");
         if (mapReady) {
           mapView.map.jumpTo({center: item.coordinates, zoom: 13});
         }
         recordView();
         placeOpener = input;
-        (state.tract ? $("place-heading") : input).focus();
+        if (state.tract) focusPlace();
+        else input.focus();
       });
       row.append(button);
       list.append(row);
@@ -401,8 +406,9 @@ function nearestPlace([lng, lat]) {
   return best;
 }
 
-function selectTract(id, record = true) {
+function selectTract(id, record = true, branch = "") {
   state.tract = tracts.has(String(id)) ? String(id) : "";
+  state.branch = state.tract ? branch : "";
   $("tract").value = state.tract;
   if (mapReady) {
     if (state.tract) mapView.focusTerritory("");
@@ -414,6 +420,12 @@ function selectTract(id, record = true) {
 }
 
 let placeOpener;
+
+function focusPlace() {
+  const phone = matchMedia("(max-width: 580px)").matches;
+  $("place-heading").focus({preventScroll: phone});
+  if (phone) $("map").scrollIntoView({block: "start"});
+}
 
 function closePlace() {
   selectTract("");
@@ -574,6 +586,12 @@ function renderPlace() {
   node.append(element("h3", tract.name));
   const landmark = data.places.features.find(({geometry}) => tractAt(geometry.coordinates) === tract.geoid);
   if (landmark) node.append(element("p", `Includes ${landmark.properties.name}`, "muted"));
+  if (state.branch) node.append(element("p", `${state.branch} is in this tract.`));
+  const coverage = element("div");
+  coverage.id = "place-coverage";
+  coverage.setAttribute("aria-live", "polite");
+  node.append(coverage);
+  renderPlaceCoverage();
   if (tract.banking_desert) {
     node.append(element("p", "Banking desert", "tag"));
     node.append(element("p", "This classification uses straight-line distance. The standard limits are 2 miles for urban, 5 for suburban, and 10 for rural tracts.", "muted"));
@@ -608,6 +626,29 @@ function renderPlace() {
   groups.append(element("summary", "Population group estimates"));
   addPairs(groups, Object.entries(tract.group_shares).map(([key, values]) => [titleForGroup(key), estimate(values)]));
   node.append(groups);
+}
+
+let placeCoverageRequest = 0;
+async function renderPlaceCoverage() {
+  const output = $("place-coverage");
+  if (!output) return;
+  const request = ++placeCoverageRequest;
+  const {mode, network, group, tract} = state;
+  const minute = time();
+  const route = `${mode}_${network}_minutes`;
+  const context = element("p", `${summary.mode_labels[mode]} · ${minute} min · ${summary.network_labels[network]} · ${titleForGroup(group)}`, "muted");
+  output.replaceChildren(context, element("p", "Loading tract coverage…"));
+  try {
+    const [coverage] = await Promise.all([getTractCoverage(), group !== "all_residents" && getPopulationGroups()]);
+    if (request !== placeCoverageRequest || !output.isConnected) return;
+    const {within, beyond, unknown} = tractAccess(coverage[group], tract, route, minute, unknownByTract(route, group));
+    output.replaceChildren(context);
+    addPairs(output, [["Within reach", number(within)], ["Beyond reach", number(beyond)], ["Route unknown", number(unknown)]]);
+  } catch (error) {
+    if (request === placeCoverageRequest && output.isConnected) {
+      output.replaceChildren(context, element("p", `Tract coverage could not load. ${error.message}`));
+    }
+  }
 }
 
 function explainerList(content) {
@@ -666,15 +707,24 @@ function updateLegend() {
   row("On the map", marks);
   const trip = `${summary.mode_labels[state.mode].toLowerCase()} · ${time()} min`;
   const unit = unitFor(state.group);
+  const compact = $("map-reach-key");
+  compact.hidden = state.view !== "reach" || state.gaps;
   if (state.view === "reach" && state.gaps) {
     const labels = HEX_BREAKS.map((limit, i) => HEX_BREAKS[i + 1] ? `${number(limit)}–${number(HEX_BREAKS[i + 1] - 1)}` : `${number(limit)}+`);
     row(`${titleForGroup(state.group)} beyond reach (${trip})`,
       labels.map((label, i) => legendItem(label, {color: hexColors[i], shape: "hex"})),
-      `Each hexagon is about 1 km across and counts ${unit} who can't reach ${state.network === "cpb" ? "a CPB branch" : "any branch"}. Blank means no one, or everyone is within reach.`);
+      `Each hexagon is about 0.6 mile across and counts ${unit} who can't reach ${state.network === "cpb" ? "a CPB branch" : "any branch"}. Blank means no one, or everyone is within reach.`);
   } else if (state.view === "reach") {
     const keys = state.network === "cpb" ? Object.keys(reachStyles) : ["reached", "outside", "unknown"];
+    const short = {reached: state.network === "cpb" ? "CPB" : "Reached", alternate: "Other only", outside: "No branch", unknown: "Unknown"};
+    const label = key => state.network === "cpb" ? reachStyles[key].label : anyReachLabels[key];
+    compact.replaceChildren(...keys.map(key => {
+      const item = legendItem(short[key], reachStyles[key]);
+      item.title = label(key);
+      return item;
+    }));
     row(`Can people reach a branch? (${trip})`, [
-      ...keys.map(key => legendItem(state.network === "cpb" ? reachStyles[key].label : anyReachLabels[key], reachStyles[key])),
+      ...keys.map(key => legendItem(key === "unknown" ? `${label(key)} · starting point not linked to the road network` : label(key), reachStyles[key])),
       legendItem("Paler: fewer people in the selected group", {color: reachStyles.reached.color, shape: "fade"}),
     ], "Blank land has no modeled population for the selected group based on the 2020 Census distribution.");
   } else if (state.view === "need") {
@@ -901,10 +951,9 @@ function csvName(title, mode, minute, network, group) {
   return `oahu-${slug(title)}-${mode}-${minute}min-${slug(summary.network_labels[network])}-${slug(titleForGroup(group))}.csv`;
 }
 
-function renderRanking(route, minute) {
-  // Rank the group chosen in People, so the table matches the headline above the map.
-  const group = selectedCoverage[state.group] ? state.group : "all_residents";
-  const coverage = selectedCoverage[group];
+let unknownCache;
+function unknownByTract(route, group) {
+  if (unknownCache?.route === route && unknownCache.group === group) return unknownCache.counts;
   const {counts} = groupCounts(group);
   const unknown = new Map();
   const mask = 1 << data.blocks.routes.indexOf(route);
@@ -914,14 +963,26 @@ function renderRanking(route, minute) {
       unknown.set(tract, (unknown.get(tract) ?? 0) + counts[i]);
     }
   });
+  unknownCache = {route, group, counts: unknown};
+  return unknown;
+}
+
+export function tractAccess(coverage, tract, route, minute, unknownCounts) {
+  const total = coverage.totals[tract] ?? 0;
+  const within = tractReached(coverage.routes[route][tract], minute);
+  const unknown = unknownCounts.get(tract) ?? 0;
+  return {total, within, beyond: Math.max(0, total - within - unknown), unknown};
+}
+
+function renderRanking(route, minute) {
+  const group = selectedCoverage[state.group] ? state.group : "all_residents";
+  const coverage = selectedCoverage[group];
+  const unknown = unknownByTract(route, group);
   const ranked = [];
   for (const tract of tracts.values()) {
-    const total = coverage.totals[tract.geoid];
+    const {total, beyond, unknown: unclassified} = tractAccess(coverage, tract.geoid, route, minute, unknown);
     if (!(total > 0)) continue;
-    const unclassified = unknown.get(tract.geoid) ?? 0;
-    const reached = tractReached(coverage.routes[route][tract.geoid], minute);
-    const count = Math.max(0, total - reached - unclassified);
-    ranked.push({tract, count, share: count / total, unclassified});
+    ranked.push({tract, count: beyond, share: beyond / total, unclassified});
   }
   const measure = $("rank-measure").value;
   ranked.sort((a, b) => b[measure] - a[measure] || a.tract.geoid.localeCompare(b.tract.geoid));
@@ -973,7 +1034,6 @@ async function renderMapTable() {
       selectedCoverage = coverage;
     } catch (error) {
       if (tableVersion !== version) return;
-      coverageTask = undefined;
       $("rank-download").disabled = true;
       $("rank-results").textContent = `Ranked estimates unavailable. ${error.message}`;
       out.textContent = error.message;
@@ -988,7 +1048,7 @@ async function renderMapTable() {
   const tbl = element("table");
   tbl.append(element("caption", `${titles[layer]} by census tract`, "sr-only"));
   const columns = {
-    people: [`${titleForGroup(group)} reached`, "Estimate in tract"],
+    people: [`${titleForGroup(group)} reached`, "Estimate in tract", "Beyond reach", "Route unknown"],
     need: ["Flagged factors", "Factors with unknown status"], deserts: ["Banking desert", "Community type"],
     reach: ["Reachable blocks", "Nearest branch time"], institutions: ["Branches and offices"],
     territory: ["Nearest CPB branches across populated blocks"],
@@ -1014,11 +1074,12 @@ async function renderMapTable() {
   }
   const body = tbl.createTBody();
   const rows = [];
+  const unknown = layer === "people" ? unknownByTract(route, group) : null;
   for (const tract of tracts.values()) {
     let values;
     if (layer === "people") {
-      const entry = selectedCoverage[group];
-      values = [tractReached(entry.routes[route][tract.geoid], minute), entry.totals[tract.geoid] ?? 0];
+      const {within, total, beyond, unknown: unclassified} = tractAccess(selectedCoverage[group], tract.geoid, route, minute, unknown);
+      values = [within, total, beyond, unclassified];
     } else if (layer === "need") {
       const counts = needScore(tract.need_flags, state.need);
       values = [counts.flagged, counts.unknown];
@@ -1041,6 +1102,7 @@ async function renderMapTable() {
     rows.push({tract, values: [tract.name, tractPlace(tract.geoid), ...values]});
   }
   const download = $("tract-download");
+  const search = $("tract-table-search");
   function renderRows() {
     const sorted = sort.column == null ? rows : rows.toSorted((a, b) => {
       const x = a.values[sort.column], y = b.values[sort.column];
@@ -1053,7 +1115,9 @@ async function renderMapTable() {
       if (column === sort.column) cell.setAttribute("aria-sort", sort.descending ? "descending" : "ascending");
       else cell.removeAttribute("aria-sort");
     }
-    body.replaceChildren(...sorted.map(({tract, values}) => {
+    const query = fold(search.value);
+    const filtered = query ? sorted.filter(({values}) => fold(`${values[0]} ${values[1]}`).includes(query)) : sorted;
+    body.replaceChildren(...filtered.map(({tract, values}) => {
       const row = element("tr");
       const address = element("th");
       address.scope = "row";
@@ -1063,17 +1127,23 @@ async function renderMapTable() {
         showTable(false);
         selectTract(tract.geoid);
         placeOpener = $("map-table-button");
-        $("place-heading").focus();
+        focusPlace();
       });
       address.append(control);
       row.append(address, ...values.slice(1).map(value => element("td", typeof value === "number" ? number(value) : value)));
       return row;
     }));
+    if (!filtered.length) {
+      const cell = body.insertRow().insertCell();
+      cell.colSpan = names.length;
+      cell.textContent = "No tracts match your search.";
+    }
     download.onclick = () => csvDownload(csvName(titles[layer], mode, minute, network, group),
       [...names, "Mode", "Minutes", "Network", "Group"],
       sorted.map(({values}) => [...values.map(value => typeof value === "number" ? Math.round(value) : value),
         summary.mode_labels[mode], minute, summary.network_labels[network], titleForGroup(group)]));
   }
+  search.oninput = renderRows;
   renderRows();
   download.disabled = false;
   out.replaceChildren(tbl);
@@ -1224,6 +1294,7 @@ function update() {
   $("map-url").hidden = true;
   const rows = getCurves(state.mode, state.network, time());
   renderMapClaim(rows);
+  if (state.tract) renderPlaceCoverage();
   updateLegend();
   renderRepresentation(rows);
   if (state.about) renderExplainer();
@@ -1369,4 +1440,6 @@ async function start() {
   document.body.dataset.ready = "true";
 }
 
-start().catch(error => { $("load-status").textContent = `Dashboard could not load. ${error.message}`; });
+if (typeof document !== "undefined") {
+  start().catch(error => { $("load-status").textContent = `Dashboard could not load. ${error.message}`; });
+}

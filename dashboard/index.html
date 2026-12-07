@@ -65,7 +65,7 @@
             <button type="button" class="tool" id="show-guide" aria-controls="first-visit-guide" aria-expanded="false">How to use</button>
             <button class="tool" id="map-table-button" type="button" aria-expanded="false" aria-controls="map-table">View as table</button>
             <button class="tool" id="copy-map" type="button">Copy map link</button>
-            <a href="#sources">Sources</a>
+            <a id="map-sources" href="#sources">Sources</a>
             <span id="branch-map-key"></span>
           </div>
           <div class="map-share">
@@ -85,21 +85,23 @@
           </div>
           <div class="map-frame">
             <div class="map-stage">
-              <div id="map" aria-label="Map of branch access on Oʻahu. Use Find a place, or the census tract list, to select a place without the map."></div>
+              <div class="map-canvas">
+                <div id="map" aria-label="Map of branch access on Oʻahu. Use Find a place, or the census tract list, to select a place without the map."></div>
+                <div id="map-reach-key" role="group" aria-label="Branch reach colors" hidden></div>
+              </div>
               <div id="pin-center" hidden aria-hidden="true">+</div>
               <div id="map-message" hidden></div>
               <aside id="first-visit-guide" class="first-visit-guide" aria-labelledby="guide-heading" hidden>
                 <h3 id="guide-heading" tabindex="-1">Try these</h3>
                 <ul>
-                  <li><strong>See who is beyond reach:</strong> the number above the map counts residents beyond a 10-minute drive to a CPB branch. Turn on Gaps only to see where they live.</li>
+                  <li><strong>See who is beyond reach:</strong> the number above the map counts residents beyond a 10-minute drive to a CPB branch. Turn on Gaps only (on a phone, under Map filters) to see where they live.</li>
                   <li><strong>Find a neighborhood:</strong> type a place or a branch in Find a place or branch.</li>
-                  <li><strong>Change the trip:</strong> pick Walk or Bus, or move the time limit.</li>
-                  <li><strong>See who is left out:</strong> open Who is within reach to compare groups such as seniors, low- and moderate-income residents and Native Hawaiians.</li>
+                  <li><strong>Change the trip:</strong> pick Walk or Bus, or move the time limit (on a phone, under Map filters).</li>
+                  <li><strong>See who is left out:</strong> open Who is within reach to compare groups such as residents 65 and older, residents of low- or moderate-income tracts and Native Hawaiians.</li>
                   <li><strong>Test a branch:</strong> in What-if, choose Test a new site and drop a pin, or Test closing a branch.</li>
                 </ul>
                 <button class="tool" id="dismiss-guide" type="button">Got it</button>
               </aside>
-              <details class="legend-box" open><summary>Legend</summary><div class="legend" id="legend" aria-label="Map legend"></div></details>
             </div>
             <aside class="drawer" id="drawer" hidden aria-label="Place and map details">
               <section class="place" id="place-panel" aria-labelledby="place-heading" hidden>
@@ -117,6 +119,7 @@
                 <div id="explanation"></div>
               </section>
             </aside>
+            <details class="legend-box" open><summary>Legend</summary><div class="legend" id="legend" aria-label="Map legend"></div></details>
           </div>
           <p class="map-footnote" id="map-footnote"></p>
         </div>
@@ -129,6 +132,7 @@
             <div class="table-scroll" id="rank-results" tabindex="0" aria-label="Ranked tracts"></div>
             <button type="button" class="secondary" id="rank-download" disabled>Download top 10 as CSV</button>
           </section>
+          <label class="field tract-table-filter">Filter tracts by number or place<input type="search" id="tract-table-search" aria-controls="map-table-content" autocomplete="off"></label>
           <div id="map-table-content" class="table-scroll" tabindex="0" aria-label="Tract table"></div>
         </div>
       </section>

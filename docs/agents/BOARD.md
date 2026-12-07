@@ -200,7 +200,7 @@ From Gemini's G-4 report (`git show dashboard_design_audit:docs/agents/reports/G
 5. **Small text and selects (G4-03, G4-05).** Search-result details and hints go from 12 to 14 px, and the map scale bar from 10 to 12 px. Remove the duplicate dropdown arrow on selects (`appearance: none` on the ones with a custom chevron).
 - Files: `dashboard/app.mjs`, `whatif-panel.mjs`, `index.html`, `styles.css`, the drill and smoke scripts if labels change, and `docs/agents/reports/C-10.md` with screenshots at 1093×614 and 1920×1080.
 
-### C-11 · Cold-visitor fixes from G-5 · `todo` (after C-10)
+### C-11 · Cold-visitor fixes from G-5 · `review` ([report](reports/C-11.md))
 From Gemini's G-5 report (`git show dashboard_design_audit:docs/agents/reports/G-5.md`). A branch manager on a phone took 62–85 s to learn how many people in their neighborhood are beyond reach. Target: under 30 s.
 1. **Place card answers "is my neighborhood covered?" (G5-02).** At the top of the place card, for the current mode, time, network and group: `Within reach`, `Beyond reach` and `Route unknown`, each a count of residents in this tract, with ± where the table has it. Take the values from the same source as the tract table, so the card and the table row always agree; add a unit test for that. When the search result was a branch, show its name on the card ("Kalihi Branch is in this tract").
 2. **Search order (G5-04).** When two results match equally well, CPB branches come before other banks and credit unions, so "Kāneʻohe" lists Kāneʻohe Branch above competitors.

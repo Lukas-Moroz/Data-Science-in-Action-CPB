@@ -250,7 +250,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
       return {group: population.groups[key].label, hidden: !visible, countPair: value.count, ratioPair: value.ratio,
         count: visible && value.count[0] != null ? Math.abs(value.count[0]) : null,
         ratio: visible ? value.ratio[0] : null,
-        priority: visible ? Number(low) : 2, status: visible ? (low ? "Low-reliability estimate" : "Shown") : withheld};
+        priority: visible ? Number(low) : 2, status: visible ? (low ? "Small sample, use with caution" : "Shown") : withheld};
     }).sort((a, b) => a.group.localeCompare(b.group));
     const columns = [{key: "group", label: "Group", format: row => row.group},
       {key: "count", label: adding ? "Gain ± MOE" : "Loss ± MOE",
