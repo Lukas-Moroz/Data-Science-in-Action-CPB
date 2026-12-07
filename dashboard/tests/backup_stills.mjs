@@ -41,9 +41,9 @@ async function findPlace(ui, name) {
   await ui.place.getByRole("heading", {name: "Place card", exact: true}).waitFor({state: "visible"});
 }
 
-async function startScenario(ui) {
+async function startScenario(ui, label = "Test a new site") {
   await ui.nav("What-if").click();
-  await ui.button(/^(Start a scenario|Add another scenario)$/).click();
+  await ui.button(label).click();
   const card = ui.whatif.getByRole("article").last();
   await card.getByRole("combobox", {name: "Action", exact: true}).waitFor();
   return card;
@@ -121,7 +121,7 @@ async function stills(page, url) {
   const mapHeading = ui.claim;
   const mapShot = name => steadyFrame(page, name,
     page.getByRole("region", {name: "Branch reach across Oʻahu", exact: true}));
-  const reset = () => ui.button("Reset map view").click();
+  const reset = () => ui.button("Start over").click();
   await openDashboard(page, url);
   await steadyFrame(page, "01-headline");
   await ui.combo("Branches that count").selectOption({label: "Any bank or credit union"});
@@ -142,8 +142,7 @@ async function stills(page, url) {
   await mapShot("06-territory");
   await reset();
 
-  const closure = await startScenario(ui);
-  await closure.getByRole("combobox", {name: "Action", exact: true}).selectOption({label: "Remove a branch"});
+  const closure = await startScenario(ui, "Test closing a branch");
   const branches = closure.getByRole("combobox", {name: "Branch to remove", exact: true});
   const branch = await branches.getByRole("option", {name: /McCully/i}).first().textContent();
   await branches.selectOption({label: branch});

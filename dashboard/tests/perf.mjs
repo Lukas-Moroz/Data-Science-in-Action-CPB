@@ -121,14 +121,14 @@ async function measure(browser, url) {
     assert.equal(await slider.inputValue(), "10", "Expected the requested 10-minute starting cutoff");
     const drag = await time(() => render(() => dragSlider(page, slider, 30)));
 
-    await ui.button("Reset map view").click();
+    await ui.button("Start over").click();
     await ui.search.fill("Nānākuli");
     await ui.placeOption("Nānākuli").click();
     await ui.button("Clear selection").click();
     await ui.nav("What-if").scrollIntoViewIfNeeded();
     const whatif = await time(async () => {
       await ui.nav("What-if").click();
-      await ui.button("Start a scenario").click();
+      await ui.button("Test a new site").click();
       await ui.button("Drop a pin on the map").click();
       await ui.button("Place pin at map center").click();
       const heading = ui.whatif.getByRole("heading", {name: /New branch at the pin.*near Nānākuli/});
@@ -138,7 +138,7 @@ async function measure(browser, url) {
     });
 
     await ui.button("Clear all scenarios").click();
-    await ui.button("Reset map view").click();
+    await ui.button("Start over").click();
     const tableButton = ui.button("View as table");
     await tableButton.scrollIntoViewIfNeeded();
     const table = await time(async () => {

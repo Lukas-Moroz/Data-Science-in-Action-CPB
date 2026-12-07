@@ -155,7 +155,7 @@ Regenerate everything from C-4 and C-5 against the final data and the C-2 interf
    - **Q18:** the one-click recovery is "Start over" (C-2 1c).
 - Files: the C-4, C-5 and C-6 scripts and outputs, plus your report `docs/agents/reports/C-7.md`. Don't change the app.
 
-### C-2b · Give the map its height back at 1093×614 · `todo` (do now)
+### C-2b · Give the map its height back at 1093×614 · `review`
 After C-2, the presenter view at 1093×614 stacks the context line, the CPB key, the action buttons, the claim card and the 3-line footnote above the map. The map is left a strip about 300 px tall, with the legend below the fold ([screenshot](reports/screens/C-2-map-1093x614.png)). The map is what the room looks at, so:
 - Put Start over, About this map, View as table, Copy map link and the Sources link on **one row**, with the CPB branch key inline in the context line or in the legend, not on a row of its own.
 - Move the map footnote **below the map**, keeping its words. It may fall below the fold at 1093×614; at 1920×1080 it must be fully visible.
