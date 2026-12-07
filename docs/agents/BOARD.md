@@ -4,8 +4,8 @@ Status: `todo` → `doing (<agent>)` → `review` → `done`. Only Claude sets `
 Rules: [AGENTS.md](../../AGENTS.md). Gemini: [GEMINI.md](../../GEMINI.md). Reports go in `docs/agents/reports/<id>.md`.
 
 Now: the dashboard is going public at **https://lukas-moroz.github.io/Data-Science-in-Action-CPB/** so CPB staff can use it on their own, from an emailed link or a QR code, with no presenter there.
-- **Codex, in order:** C-2b → C-9 (first-visit guide and student-project note) → C-8 (speed on the public link) → C-7 (final runs, last because it captures the finished UI).
-- **Gemini, in order:** G-4 once C-2b is in review → G-5 once C-9 is in review.
+- **Codex, in order:** finish C-8 (in progress) → C-10 (G-4 polish) → C-7 (final runs, last because it captures the finished UI). C-2b and C-9 are done.
+- **Gemini:** G-5 (in progress). G-4 is done.
 - The public site redeploys on every push to `access-dashboard`, about 2 minutes later. Only the user decides when to push, so test locally on 127.0.0.1 and treat the public URL as "whatever was last pushed".
 
 ---
@@ -27,7 +27,7 @@ Review `outputs/huff/*.png` and `outputs/route_validation/drive_walk_vs_osrm.png
 - Read the files from the main worktree (`~/Documents/GitHub/Data-Science-in-Action-CPB/outputs/`). Claude is regenerating them now, so numbers may shift by a little; judge the layout, text size and color, not the values.
 - For each figure: pass or fail at 1920×1080 viewed from 20 feet, the smallest text in points, and one concrete fix. Don't edit the figures.
 
-### G-4 · Check C-2 and the final data · `todo` (start when C-2b says `review`)
+### G-4 · Check C-2 and the final data · `done` (2246e62 on `dashboard_design_audit`; follow-ups in C-10)
 Rebase first (`git rebase access-dashboard`), and use the main server at `127.0.0.1:8765`.
 1. Re-run R1, R3 and R5 from [roleplay.md](roleplay.md) at their viewports. For each G-1 finding that C-2 addressed (G1-03 to G1-10), say fixed, partly fixed or not fixed, with a screenshot.
 2. Pearl City recheck on **drive, 10 min, CPB**: tract 80.08, just west of Pearl Highlands Branch, should now be blue. Then sweep the whole island at 1920×1080 for any orange or brown block sitting right next to a CPB branch diamond, and list each with the tract and the place name.
@@ -155,7 +155,7 @@ Regenerate everything from C-4 and C-5 against the final data and the C-2 interf
    - **Q18:** the one-click recovery is "Start over" (C-2 1c).
 - Files: the C-4, C-5 and C-6 scripts and outputs, plus your report `docs/agents/reports/C-7.md`. Don't change the app.
 
-### C-2b · Give the map its height back at 1093×614 · `review`
+### C-2b · Give the map its height back at 1093×614 · `done` (56cbc64)
 After C-2, the presenter view at 1093×614 stacks the context line, the CPB key, the action buttons, the claim card and the 3-line footnote above the map. The map is left a strip about 300 px tall, with the legend below the fold ([screenshot](reports/screens/C-2-map-1093x614.png)). The map is what the room looks at, so:
 - Put Start over, About this map, View as table, Copy map link and the Sources link on **one row**, with the CPB branch key inline in the context line or in the legend, not on a row of its own.
 - Move the map footnote **below the map**, keeping its words. It may fall below the fold at 1093×614; at 1920×1080 it must be fully visible.
@@ -164,7 +164,7 @@ After C-2, the presenter view at 1093×614 stacks the context line, the CPB key,
 - Also update the selectors in `backup_stills.mjs` and `perf.mjs` for the new C-2 labels (your C-2 report flagged them), so C-7 can run cleanly.
 - Files: `dashboard/app.mjs`, `index.html`, `styles.css`, the two scripts, and `docs/agents/reports/C-2b.md`.
 
-### C-9 · First-visit guide and student-project note · `review`
+### C-9 · First-visit guide and student-project note · `done` (94eb25a); the 1093×614 fit goes to C-10
 CPB staff will open the public link alone. Give them a 20-second start.
 1. **Header note.** Change the header subtitle to: `UH Data in Action student project · for Central Pacific Bank`. At the end of the Sources panel, add: `Built by University of Hawaiʻi students from public data. Not an official Central Pacific Bank tool. Figures are estimates.`
 2. **First-visit guide.** A small dismissible panel over the map on the first visit (remember the dismissal in `localStorage`; no network). Reopen it from a "How to use" button next to About this map. Don't show it when the URL already carries shared settings (a copied map link), so the presenter's links open straight to the view. It must not cover the headline number. Text, exactly:
@@ -180,13 +180,22 @@ CPB staff will open the public link alone. Give them a 20-second start.
 - Update `smoke.mjs` and `qa_drill.mjs` to dismiss the guide (or open the page with a shared-settings URL) so they keep passing. Add a smoke step: a fresh context shows the guide; after Got it and a reload it stays hidden.
 - Files: `dashboard/app.mjs`, `index.html`, `styles.css`, the two scripts, and `docs/agents/reports/C-9.md` with screenshots at 390×844, 1093×614 and 1920×1080.
 
-### C-8 · Speed on the public link · `todo` (after C-9)
+### C-8 · Speed on the public link · `doing (Codex)`: paused when Codex hit its usage limit. Uncommitted edits to `app.mjs`, `index.html`, `model.mjs` and `perf.mjs` are in the main worktree. Codex: pick up from them. Everyone else: leave them alone; the local server is showing them, so screenshots taken now include half-finished C-8 changes. Baseline so far: map drawn in a median 14.0 s on the plain local server and 4.8 s with gzip.
 C-6 measured a 13.5 s cold load at 4× CPU on Fast 4G, against the local Python server, which doesn't compress files. GitHub Pages compresses JSON, so measure the real thing first.
 1. Run `perf.mjs` against the public URL (once it has been pushed) and against 127.0.0.1: cold load to map drawn, Fast 4G and 4× CPU, five runs, median. Record the bytes transferred and how many of them were compressed.
 2. If the public cold load is over **5 s**, cut it. Start with C-6's list: load only what the default map needs first; fetch territory, other modes' curves and the What-if inventory after the map is drawn or when first needed; render the top-10 rows before the full table. A phone visitor should see the map and the headline before anything else loads.
 3. **Data packaging is Claude's.** If splitting `summary.json` or another data file would help, write the proposal (which keys go where, expected sizes) in your report, and Claude will change the export. Don't edit `src/` or `dashboard/data/`.
 4. Re-measure after each change, both locally and on the public URL. Every number on screen must stay identical: the dashboard tests, `smoke.mjs` and `qa_drill.mjs` must pass unchanged.
 - Files: `dashboard/*.mjs`, `index.html`, `perf.mjs`, and `docs/agents/reports/C-8.md`.
+
+### C-10 · Polish from G-4 · `todo` (after C-8, before C-7)
+From Gemini's G-4 report (`git show dashboard_design_audit:docs/agents/reports/G-4.md`) and anything G-5 adds that Claude approves here.
+1. **1093×614 top bar (G4-02).** C-9's How to use button wrapped the bar onto two rows. Get all six actions and the CPB key back on one row; shorten "Sources and assumptions" to "Sources" in the bar if needed (the panel keeps its full title). The first-visit guide's Got it button must be fully visible at 1093×614 (it ends at y=637 now).
+2. **Legend (G4-02).** Add `◆ CPB branch` under ON THE MAP in the legend, next to the ATM entry.
+3. **Branch areas (G4-01).** Kapolei Branch's area really does run up the Waiʻanae coast, since that coast has no CPB branch, so an interior point lands near Mākaha. Anchor each branch's label and its "Find a branch's area" popup **at the branch itself** instead. Opening a place card closes the branch popup, so two are never open together.
+4. **What-if (G4-04).** A visible cue when a card runs past the right edge (a fade and "Scroll for more →"). Drop the per-card "Unknown routes" column, since the shared note above the cards already gives it; keep it in the expanded breakdowns. Sort branch names ignoring the ʻokina, so ʻEwa sorts under E. The groups toggle reads "Show all groups" / "Show top 8".
+5. **Small text and selects (G4-03, G4-05).** Search-result details and hints go from 12 to 14 px, and the map scale bar from 10 to 12 px. Remove the duplicate dropdown arrow on selects (`appearance: none` on the ones with a custom chevron).
+- Files: `dashboard/app.mjs`, `whatif-panel.mjs`, `index.html`, `styles.css`, the drill and smoke scripts if labels change, and `docs/agents/reports/C-10.md` with screenshots at 1093×614 and 1920×1080.
 
 ### C-2 candidates from C-4: merged into C-2 above, except performance
 - **Q18:** Reset map view should also clear What-if markers, or the presenter needs one obvious "Start over".
