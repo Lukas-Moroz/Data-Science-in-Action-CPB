@@ -4,7 +4,7 @@ Status: `todo` → `doing (<agent>)` → `review` → `done`. Only Claude sets `
 Rules: [AGENTS.md](../../AGENTS.md). Gemini: [GEMINI.md](../../GEMINI.md). Reports go in `docs/agents/reports/<id>.md`.
 
 Now: the dashboard is going public at **https://lukas-moroz.github.io/Data-Science-in-Action-CPB/** so CPB staff can use it on their own, from an emailed link or a QR code, with no presenter there.
-- **Codex, in order:** finish C-8 (in progress) → C-10 (G-4 polish) → C-11 (G-5 cold-visitor fixes) → C-7 (final runs, last because it captures the finished UI). C-2b and C-9 are done.
+- **Codex:** C-8, C-10, C-11 and C-7 are in review. C-7 captures the finished UI. C-2b and C-9 are done.
 - **Gemini:** G-6, after C-11 is pushed. G-4 and G-5 are done.
 - The public site redeploys on every push to `access-dashboard`, about 2 minutes later. Only the user decides when to push, so test locally on 127.0.0.1 and treat the public URL as "whatever was last pushed".
 
@@ -148,7 +148,7 @@ Flag anything over 1 second and name the likely cause (data size, rendering, lay
 
 ---
 
-### C-7 · Final runs on final data · `todo`: start after C-8, so it captures the finished UI
+### C-7 · Final runs on final data · `review` ([report](reports/C-7.md))
 Regenerate everything from C-4 and C-5 against the final data and the C-2 interface, and add one measurement to C-6.
 1. Rerun `qa_drill.mjs` and regenerate `docs/presentation/crib_sheet.md` and the drill screenshots. The crib sheet header should name the data-final commit from the line above.
 2. Rerun `backup_stills.mjs` from a fresh copy outside the repo, and refresh the nine stills and `offline-proof.json`.

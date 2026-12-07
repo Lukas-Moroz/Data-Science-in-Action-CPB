@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {mkdir, readFile, writeFile} from "node:fs/promises";
 import {join} from "node:path";
-import {dashboard, defaultURL, dragSlider, launchChrome, openDashboard, presentation} from "./qa_drill.mjs";
+import {dashboard, defaultURL, dismissGuide, dragSlider, launchChrome, openDashboard, presentation} from "./qa_drill.mjs";
 
 const stillSize = {width: 1920, height: 1080};
 const folder = join(presentation, "backup");
@@ -74,6 +74,7 @@ async function smoke(page, url) {
   const ui = dashboard(page);
   const claimNumber = page.locator("#claim-number");
   await openDashboard(page, url);
+  await dismissGuide(page);
   assert.deepEqual(errors, [], "Browser errors loading the offline map");
   const summary = await page.evaluate(async () => {
     const response = await fetch(new URL("data/summary.json", document.baseURI));
@@ -101,6 +102,7 @@ async function steadyFrame(page, name, anchor) {
   if (anchor) await anchor.evaluate(element => element.scrollIntoView({block: "start"}));
   // Give queued map source updates time to finish, then require two identical frames.
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.locator("#map-message").waitFor({state: "hidden"});
   const deadline = performance.now() + 8000;
   let previous;
   while (performance.now() < deadline) {
@@ -123,6 +125,7 @@ async function stills(page, url) {
     page.getByRole("region", {name: "Branch reach across Oʻahu", exact: true}));
   const reset = () => ui.button("Start over").click();
   await openDashboard(page, url);
+  await dismissGuide(page);
   await steadyFrame(page, "01-headline");
   await ui.combo("Branches that count").selectOption({label: "Any bank or credit union"});
   await mapShot("02-any-bank");

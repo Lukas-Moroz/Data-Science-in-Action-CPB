@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {dashboard, defaultURL, dragSlider, launchChrome, openDashboard} from "./qa_drill.mjs";
+import {dashboard, defaultURL, dismissGuide, dragSlider, launchChrome, openDashboard} from "./qa_drill.mjs";
 
 const viewport = {width: 1093, height: 614};
 const deviceScaleFactor = 1.25;
@@ -87,7 +87,7 @@ function durations(page) {
   });
 }
 
-async function measure(browser, url, coldOnly) {
+async function measure(browser, url, {coldOnly, networkThrottle}) {
   const context = await browser.newContext({viewport, deviceScaleFactor, serviceWorkers: "block"});
   try {
     const page = await context.newPage();
@@ -99,7 +99,7 @@ async function measure(browser, url, coldOnly) {
     await client.send("Emulation.setCPUThrottlingRate", {rate: cpuRate});
     await client.send("Network.enable");
     await client.send("Network.setCacheDisabled", {cacheDisabled: true});
-    await client.send("Network.emulateNetworkConditions", fast4G);
+    if (networkThrottle) await client.send("Network.emulateNetworkConditions", fast4G);
     await page.addInitScript(() => {
       const observer = new MutationObserver(() => {
         const headline = document.getElementById("claim-number");
@@ -116,6 +116,7 @@ async function measure(browser, url, coldOnly) {
       assert.deepEqual(errors, [], "Browser errors during cold load");
       return {cold, loadDetails};
     }
+    await dismissGuide(page);
     const render = await probeMap(page, client);
     const ui = dashboard(page);
     const headline = page.locator("#claim-number");
@@ -176,6 +177,7 @@ async function main() {
   const args = process.argv.slice(2);
   const url = new URL(args.find(arg => !arg.startsWith("--")) ?? defaultURL).href;
   const coldOnly = args.includes("--cold-only");
+  const networkThrottle = args.includes("--no-network-throttle") ? null : fast4G;
   const board = await readFile(new URL("../../docs/agents/BOARD.md", import.meta.url), "utf8");
   const dataStatus = board.match(/Data status: `([^`]+)`/)?.[1] ?? "unknown";
   const browser = await launchChrome();
@@ -183,7 +185,7 @@ async function main() {
   try {
     for (let run = 1; run <= repetitions; run++) {
       try {
-        const result = await measure(browser, url, coldOnly);
+        const result = await measure(browser, url, {coldOnly, networkThrottle});
         runs.push(result);
         const labels = {cold: "load", modes: "modes", drag: "drag", whatif: "What-if", table: "table"};
         console.error(`Run ${run}/${repetitions}: ${Object.entries(labels).filter(([name]) => name in result)
@@ -197,7 +199,7 @@ async function main() {
       return {name, medianMs: Math.round(median), overBudget: median > budgetMs};
     });
     console.log(JSON.stringify({url, dataStatus, browser: browser.version(), platform: process.platform,
-      viewport, deviceScaleFactor, cpuRate, fast4G, budgetMs, metrics, runs}, null, 2));
+      viewport, deviceScaleFactor, cpuRate, fast4G: networkThrottle, budgetMs, metrics, runs}, null, 2));
   } finally {
     await browser.close();
   }

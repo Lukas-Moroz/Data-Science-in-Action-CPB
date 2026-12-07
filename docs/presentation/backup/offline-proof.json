@@ -1,6 +1,6 @@
 {
-  "url": "http://127.0.0.1:8784/",
-  "dataStatus": "in flux",
+  "url": "http://127.0.0.1:8789/",
+  "dataStatus": "data final (b1139cb)",
   "smokeViewports": [
     "1093×614 @1.25×",
     "1920×1080 @1×"
