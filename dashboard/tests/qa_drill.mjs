@@ -26,6 +26,11 @@ export async function openDashboard(page, url) {
   await page.waitForFunction(() => document.body.dataset.mapDrawn === "true");
 }
 
+export async function dismissGuide(page) {
+  const guide = page.getByRole("complementary", {name: "Try these"});
+  if (await guide.isVisible()) await guide.getByRole("button", {name: "Got it", exact: true}).click();
+}
+
 export function dashboard(page) {
   const button = name => page.getByRole("button", {name, exact: typeof name === "string"});
   const radio = name => page.getByRole("radio", {name, exact: true});
@@ -480,6 +485,7 @@ async function main() {
           const page = await context.newPage();
           page.setDefaultTimeout(12_000);
           await openDashboard(page, url);
+          await dismissGuide(page);
           const run = drill(page, context, (id, suffix, target = page) =>
             target.screenshot({path: join(folder, `Q${id}-${size}${suffix}.png`), timeout: 30_000}));
           for (const id of order) {

@@ -57,6 +57,19 @@ async function runViewport(browser, url, summary, {width, height, scale}) {
       await page.waitForFunction(() => document.body.dataset.mapDrawn === "true");
     });
 
+    await step("First visit. Dismiss the guide and check that it stays hidden", async () => {
+      const guide = page.getByRole("complementary", {name: "Try these"});
+      if (new URL(url).search || new URL(url).hash === "#access-map") {
+        assert.equal(await guide.isVisible(), false, "A shared view opened the welcome guide");
+        return;
+      }
+      await guide.waitFor({state: "visible"});
+      await guide.getByRole("button", {name: "Got it", exact: true}).click();
+      await page.reload({timeout});
+      await page.waitForFunction(() => document.body.dataset.mapDrawn === "true");
+      assert.equal(await guide.isVisible(), false, "The guide reopened after dismissal and reload");
+    });
+
     await step("2. Match the default headline to summary.json", async () => {
       assert.ok(await modeControl("Drive").isChecked(), "Expected Drive to be selected on load");
       assert.equal(await page.locator("#network").inputValue(), "cpb");

@@ -99,6 +99,44 @@ function setView(view) {
   for (const box of $("view-options").querySelectorAll("input")) box.checked = box.value === state.view;
 }
 
+function initializeGuide() {
+  const key = "oahu-bank-access-guide-dismissed";
+  const guide = $("first-visit-guide");
+  const opener = $("show-guide");
+  const setOpen = open => {
+    guide.hidden = !open;
+    opener.setAttribute("aria-expanded", String(open));
+  };
+  function dismiss() {
+    setOpen(false);
+    try {
+      localStorage.setItem(key, "1");
+    } catch {
+      // The guide remains usable when the browser blocks storage.
+    }
+    opener.focus();
+  }
+  let dismissed = false;
+  try {
+    dismissed = localStorage.getItem(key) === "1";
+  } catch {
+    // A private session or file viewer may block storage.
+  }
+  const sharedView = location.search || location.hash === "#access-map";
+  setOpen(!dismissed && !sharedView);
+  opener.addEventListener("click", () => {
+    setOpen(true);
+    $("guide-heading").focus();
+  });
+  $("dismiss-guide").addEventListener("click", dismiss);
+  guide.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      dismiss();
+    }
+  });
+}
+
 function controls() {
   const filterToggle = $("toggle-filters");
   const showFilters = open => filterToggle.setAttribute("aria-expanded", String(open));
@@ -1310,6 +1348,7 @@ async function start() {
     $("jump-results").addEventListener("click", () => whatif.showResults());
   }
   controls();
+  initializeGuide();
   placeSearch();
   initializeMapHistory();
   renderPlace();

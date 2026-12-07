@@ -105,7 +105,8 @@ select { appearance: none; color: var(--ink); width: 100%; min-width: 0; border:
 #claim-text { font-weight: var(--strong); }
 .claim-detail { color: var(--muted); margin-top: .25rem !important; }
 #branch-map-key { display: inline-block; margin-inline-start: .4rem; white-space: nowrap; }
-.map-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; padding: .35rem .8rem; background: var(--paper); font-size: var(--s14); }
+.map-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .4rem; padding: .35rem .6rem; background: var(--paper); font-size: var(--s14); }
+@media (min-width: 961px) { .map-tools .tool { padding-inline: .5rem; } }
 .map-share { background: var(--paper); font-size: var(--s14); }
 .map-share #copy-status:not(:empty) { display: block; padding: .2rem .8rem; }
 @media (min-width: 961px) and (max-height: 740px) {
@@ -257,4 +258,28 @@ tr.unavailable { color: var(--muted); background: #f5f6f5; }
   #representation .plot { margin-inline: .72rem; }
   #representation .plot-scale { height: 2.5rem; }
   #representation .plot-scale .tick:nth-child(2) { top: 1.2rem; }
+}
+
+.first-visit-guide {
+  position: absolute; z-index: 2; inset: .6rem 3.55rem auto auto;
+  width: min(27rem, calc(100% - 4.3rem)); padding: .7rem .85rem;
+  border: 1px solid var(--line); border-radius: .55rem; background: var(--paper);
+  box-shadow: 0 .3rem 1rem #17242133; font-size: var(--s14);
+}
+.first-visit-guide h3 { margin: 0; }
+.first-visit-guide ul { margin: .4rem 0 .55rem; padding-inline-start: 1.15rem; }
+.first-visit-guide li + li { margin-block-start: .3rem; }
+.first-visit-guide #dismiss-guide { display: block; min-height: 44px; margin-inline-start: auto; }
+@media (max-width: 580px) {
+  .masthead-inner { padding: .45rem .6rem; gap: .45rem; }
+  .title-block { gap: .15rem; }
+  .masthead nav { gap: .65rem; }
+  .lens { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .5rem; padding: .55rem; }
+  .lens .find, #toggle-filters[aria-expanded="true"] { margin-bottom: 0; }
+  .map-key, .claim-card { padding: .35rem .55rem; }
+  .map-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; padding: .25rem .45rem; }
+  .map-tools .tool { padding-inline: .3rem; }
+  .first-visit-guide { inset: .25rem .3rem auto; width: auto; padding: .45rem .6rem; line-height: 1.27; }
+  .first-visit-guide ul { margin: .3rem 0 .4rem; }
+  .first-visit-guide li + li { margin-block-start: .25rem; }
 }

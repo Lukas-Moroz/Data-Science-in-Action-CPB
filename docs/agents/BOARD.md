@@ -164,7 +164,7 @@ After C-2, the presenter view at 1093×614 stacks the context line, the CPB key,
 - Also update the selectors in `backup_stills.mjs` and `perf.mjs` for the new C-2 labels (your C-2 report flagged them), so C-7 can run cleanly.
 - Files: `dashboard/app.mjs`, `index.html`, `styles.css`, the two scripts, and `docs/agents/reports/C-2b.md`.
 
-### C-9 · First-visit guide and student-project note · `todo` (after C-2b)
+### C-9 · First-visit guide and student-project note · `review`
 CPB staff will open the public link alone. Give them a 20-second start.
 1. **Header note.** Change the header subtitle to: `UH Data in Action student project · for Central Pacific Bank`. At the end of the Sources panel, add: `Built by University of Hawaiʻi students from public data. Not an official Central Pacific Bank tool. Figures are estimates.`
 2. **First-visit guide.** A small dismissible panel over the map on the first visit (remember the dismissal in `localStorage`; no network). Reopen it from a "How to use" button next to About this map. Don't show it when the URL already carries shared settings (a copied map link), so the presenter's links open straight to the view. It must not cover the headline number. Text, exactly:

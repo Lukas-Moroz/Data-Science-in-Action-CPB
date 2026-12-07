@@ -13,7 +13,7 @@
   <a class="skip" href="#lens">Skip to the map settings</a>
   <header class="masthead">
     <div class="masthead-inner">
-      <div class="title-block"><h1>Oʻahu Bank Access</h1><p>UH Data in Action · Central Pacific Bank</p></div>
+      <div class="title-block"><h1>Oʻahu Bank Access</h1><p>UH Data in Action student project · for Central Pacific Bank</p></div>
       <nav aria-label="Dashboard sections"><a href="#access-map">Map</a><a href="#representation">Who is within reach</a><a href="#sources">Sources</a><a id="whatif-nav" href="#whatif" hidden>What-if</a></nav>
     </div>
   </header>
@@ -60,6 +60,7 @@
           <div class="map-tools">
             <button type="button" class="tool" id="reset-map">Start over</button>
             <button type="button" class="tool" id="about-map" aria-controls="drawer" aria-expanded="false">About this map</button>
+            <button type="button" class="tool" id="show-guide" aria-controls="first-visit-guide" aria-expanded="false">How to use</button>
             <button class="tool" id="map-table-button" type="button" aria-expanded="false" aria-controls="map-table">View as table</button>
             <button class="tool" id="copy-map" type="button">Copy map link</button>
             <a href="#sources">Sources and assumptions</a>
@@ -84,6 +85,17 @@
               <div id="map" aria-label="Map of branch access on Oʻahu. Use Find a place, or the census tract list, to select a place without the map."></div>
               <div id="pin-center" hidden aria-hidden="true">+</div>
               <div id="map-message" hidden></div>
+              <aside id="first-visit-guide" class="first-visit-guide" aria-labelledby="guide-heading" hidden>
+                <h3 id="guide-heading" tabindex="-1">Try these</h3>
+                <ul>
+                  <li><strong>See who is beyond reach:</strong> the number above the map counts residents beyond a 10-minute drive to a CPB branch. Turn on Gaps only to see where they live.</li>
+                  <li><strong>Find a neighborhood:</strong> type a place or a branch in Find a place or branch.</li>
+                  <li><strong>Change the trip:</strong> pick Walk or Bus, or move the time limit.</li>
+                  <li><strong>See who is left out:</strong> open Who is within reach to compare groups such as seniors, low- and moderate-income residents and Native Hawaiians.</li>
+                  <li><strong>Test a branch:</strong> in What-if, choose Test a new site and drop a pin, or Test closing a branch.</li>
+                </ul>
+                <button class="tool" id="dismiss-guide" type="button">Got it</button>
+              </aside>
               <details class="legend-box" open><summary>Legend</summary><div class="legend" id="legend" aria-label="Map legend"></div></details>
             </div>
             <aside class="drawer" id="drawer" hidden aria-label="Place and map details">
@@ -139,6 +151,7 @@
       <p>Routes are unknown where a block's starting point did not connect to the road network, shown when a block has no drive route at all, or no walking route although its drive is only a few minutes. Those residents are left out of the counts rather than counted as beyond reach.</p>
       <p>± is the survey margin of error at 90% confidence.</p>
       <ul id="source-list"></ul><p id="sensitivity-note"></p>
+      <p>Built by University of Hawaiʻi students from public data. Not an official Central Pacific Bank tool. Figures are estimates.</p>
     </details>
     <section class="panel scenario-panel" id="whatif" aria-labelledby="whatif-heading" hidden>
       <div class="section-heading">
