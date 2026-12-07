@@ -32,11 +32,11 @@ const state = {
   need: new Set(),
 };
 let summary, getCurves, mapView, tracts, data, explanations, selectedCoverage;
-let coverageTask, renderingError, whatif;
+let coverageTask, populationTask, renderingError, whatif;
 let scenarioMarkers = {sites: [], pins: []};
 const scenarioPins = new Map();
 let mapReady = false;
-let blockIds, blockTracts, blockAreas, blockHexes;
+let blockIds, blockTracts, blockAreas, blockCentroids, blockHexes;
 const countCache = new Map();
 
 function element(tag, txt = "", className) {
@@ -75,6 +75,13 @@ const load = async (path, bytes = false) => {
   return bytes ? response.arrayBuffer() : response.json();
 };
 const getTractCoverage = () => coverageTask ??= load("./data/tract_coverage.json");
+const populationGroupsPath = "./data/whatif/groups.json";
+const getPopulationGroups = () => populationTask ??= load(populationGroupsPath)
+  .then(groups => data.groups = groups)
+  .catch(error => {
+    populationTask = undefined;
+    throw error;
+  });
 const time = () => state.times[state.mode];
 const titleForGroup = key => summary.groups[key]?.label ?? key;
 const censusTerm = value => value == null ? "Unknown" : value.charAt(0).toUpperCase() + value.slice(1);
@@ -998,11 +1005,16 @@ async function renderMapTable() {
   const minute = time();
   const route = `${mode}_${network}_minutes`;
   $("tract-download").disabled = true;
+  $("rank-download").disabled = true;
   $("rank-download").hidden = layer !== "people";
   $("rank-panel").hidden = layer !== "people";
   if (layer === "people") {
     try {
-      selectedCoverage ??= await getTractCoverage();
+      const [coverage] = await Promise.all([
+        selectedCoverage ?? getTractCoverage(),
+        group !== "all_residents" && getPopulationGroups(),
+      ]);
+      selectedCoverage = coverage;
     } catch (error) {
       if (tableVersion !== version) return;
       coverageTask = undefined;
@@ -1011,8 +1023,11 @@ async function renderMapTable() {
       out.textContent = error.message;
       return;
     }
-    if (tableVersion !== version) return;
+    if (tableVersion !== version || $("map-table").hidden) return;
     renderRanking(route, minute);
+    // Give the ranked rows a paint before building the full tract table.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    if (tableVersion !== version || $("map-table").hidden) return;
   }
   const tbl = element("table");
   tbl.append(element("caption", `${titles[layer]} by census tract`, "sr-only"));
@@ -1129,6 +1144,7 @@ function blockStatuses() {
 
 function hexFeatures(statuses, counts) {
   const unit = unitFor(state.group);
+  blockHexes ??= blockCentroids.map(point => hexKey(point));
   return Array.from(gapsByHex(statuses, counts, blockHexes), ([key, count], i) => ({
     type: "Feature", id: i, geometry: hexPolygon(key),
     properties: {count: Math.round(count), class: hexClass(count),
@@ -1140,6 +1156,18 @@ function renderMap() {
   if (!mapReady || renderingError) return;
   cancelAnimationFrame(mapFrame);
   mapFrame = requestAnimationFrame(() => {
+    const message = $("map-message");
+    if (state.group !== "all_residents" && !data.groups) {
+      message.textContent = "Loading the selected population on the map…";
+      message.hidden = false;
+      getPopulationGroups().then(renderMap).catch(error => {
+        if (state.group !== "all_residents" && !renderingError) {
+          message.textContent = `The selected population could not load on the map. ${error.message}`;
+        }
+      });
+      return;
+    }
+    message.hidden = true;
     const viewKey = `${state.view}/${state.gaps}`;
     if (viewKey !== lastView) {
       mapView.setView(state.view, state.gaps);
@@ -1277,21 +1305,21 @@ function prepareBlocks(territory) {
   if (shapes.length !== blockIds.length) throw new Error("Block shapes do not match the block table.");
   const geometry = shapes.map(feature => blockGeometry(feature.geometry));
   blockAreas = geometry.map(item => item.areaKm2);
-  blockHexes = geometry.map(item => hexKey(item.centroid));
+  blockCentroids = geometry.map(item => item.centroid);
   data.blockShapes = {type: "FeatureCollection", features: shapes.map((feature, id) =>
     ({type: "Feature", id, geometry: feature.geometry, properties: {}}))};
 }
 
 async function start() {
-  const [summaryData, blockData, tractData, deserts, bankData, content, territory, groups, places, roads] = await Promise.all([
+  const [summaryData, blockData, tractData, deserts, bankData, content, territory, places, roads] = await Promise.all([
     load("./data/summary.json"), load("./data/blocks.json"), load("./data/tracts.geojson"),
     load("./data/deserts.geojson"), load("./data/institutions.geojson"), load("./content/explainers.json"),
-    load("./data/whatif/territory.geojson"), load("./data/whatif/groups.json"),
+    load("./data/whatif/territory.geojson"),
     load("./data/places.geojson"), load("./data/roads.geojson"),
   ]);
   summary = summaryData;
   explanations = content;
-  data = {summary, blocks: blockData, tracts: tractData, deserts, institutions: bankData, territory, groups, places, roads};
+  data = {summary, blocks: blockData, tracts: tractData, deserts, institutions: bankData, territory, places, roads};
   tracts = new Map(tractData.features.map(({id, properties}) => [id, properties]));
   getCurves = curveLookup(summary);
   state.times = {...summary.standards};
@@ -1301,7 +1329,9 @@ async function start() {
     Object.assign(titles, {territory: "Branch territory", options: "Branch options"});
     $("whatif").hidden = $("whatif-nav").hidden = false;
     fillExplainer($("scenario-explainer"), explanations.whatif);
-    whatif = createWhatifPanel({blocks: blockData, summary, fetchData: load, readTimes: () => ({times: state.times, mode: state.mode}),
+    whatif = createWhatifPanel({blocks: blockData, summary,
+      fetchData: (path, bytes) => path === populationGroupsPath ? getPopulationGroups() : load(path, bytes),
+      readTimes: () => ({times: state.times, mode: state.mode}),
       placeNear: nearestPlace,
       onPickError(message) { $("pick-banner").querySelector("[role=status]").textContent = message; },
       onMarkers(sites, action, selected, picking, pin, fromMap, pins) {

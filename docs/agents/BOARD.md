@@ -183,7 +183,7 @@ CPB staff will open the public link alone. Give them a 20-second start.
 - Update `smoke.mjs` and `qa_drill.mjs` to dismiss the guide (or open the page with a shared-settings URL) so they keep passing. Add a smoke step: a fresh context shows the guide; after Got it and a reload it stays hidden.
 - Files: `dashboard/app.mjs`, `index.html`, `styles.css`, the two scripts, and `docs/agents/reports/C-9.md` with screenshots at 390×844, 1093×614 and 1920×1080.
 
-### C-8 · Speed on the public link · `doing (Codex)`: paused when Codex hit its usage limit. Uncommitted edits to `app.mjs`, `index.html`, `model.mjs` and `perf.mjs` are in the main worktree. Codex: pick up from them. Everyone else: leave them alone; the local server is showing them, so screenshots taken now include half-finished C-8 changes. Baseline so far: map drawn in a median 14.0 s on the plain local server and 4.8 s with gzip.
+### C-8 · Speed on the public link · `review` ([report](reports/C-8.md))
 C-6 measured a 13.5 s cold load at 4× CPU on Fast 4G, against the local Python server, which doesn't compress files. GitHub Pages compresses JSON, so measure the real thing first.
 1. Run `perf.mjs` against the public URL (once it has been pushed) and against 127.0.0.1: cold load to map drawn, Fast 4G and 4× CPU, five runs, median. Record the bytes transferred and how many of them were compressed.
 2. If the public cold load is over **5 s**, cut it. Start with C-6's list: load only what the default map needs first; fetch territory, other modes' curves and the What-if inventory after the map is drawn or when first needed; render the top-10 rows before the full table. A phone visitor should see the map and the headline before anything else loads.

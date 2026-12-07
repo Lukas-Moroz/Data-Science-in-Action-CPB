@@ -1,14 +1,21 @@
 export function curveLookup(summary) {
   const entries = new Map();
-  for (const [key, values] of Object.entries(summary.curves)) {
-    for (const valuesForGroup of values) {
-      const row = Object.fromEntries(summary.curve_columns.map((name, i) => [name, valuesForGroup[i]]));
-      const index = `${key}/${row.minutes}`;
-      if (!entries.has(index)) entries.set(index, new Map());
-      entries.get(index).set(row.group, row);
+  const minuteColumn = summary.curve_columns.indexOf("minutes");
+  return (mode, network, minute) => {
+    const pair = `${mode}/${network}`;
+    const cutoff = String(minute);
+    const key = `${pair}/${cutoff}`;
+    if (!entries.has(key)) {
+      const rows = new Map();
+      for (const values of summary.curves[pair] ?? []) {
+        if (String(values[minuteColumn]) !== cutoff) continue;
+        const row = Object.fromEntries(summary.curve_columns.map((name, i) => [name, values[i]]));
+        rows.set(row.group, row);
+      }
+      entries.set(key, rows);
     }
-  }
-  return (mode, network, minute) => entries.get(`${mode}/${network}/${minute}`) ?? new Map();
+    return entries.get(key);
+  };
 }
 
 export function routeAt(row, index) {

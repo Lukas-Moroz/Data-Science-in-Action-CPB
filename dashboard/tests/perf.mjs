@@ -65,23 +65,29 @@ function durations(page) {
     const navigation = performance.getEntriesByType("navigation")[0];
     const map = performance.getEntriesByName("access-map-drawn")[0];
     const resources = performance.getEntriesByType("resource")
-      .filter(entry => entry.transferSize > 0)
+      .filter(entry => entry.transferSize > 0 && entry.responseEnd <= map.startTime)
       .map(entry => ({
         path: new URL(entry.name).pathname,
         transferBytes: entry.transferSize,
+        encodedBytes: entry.encodedBodySize,
+        decodedBytes: entry.decodedBodySize,
         ms: Math.round(entry.duration),
         completedAtMs: Math.round(entry.responseEnd),
       }));
     return {
       mapDrawnMs: Math.round(map.startTime),
+      headlineMs: Math.round(performance.getEntriesByName("cpb-perf-headline").at(0)?.startTime ?? 0),
       documentResponseMs: Math.round(navigation.responseEnd),
       initialTransferBytes: resources.reduce((sum, item) => sum + item.transferBytes, navigation.transferSize),
+      compressedTransferBytes: resources.reduce((sum, item) =>
+        sum + (item.encodedBytes < item.decodedBytes ? item.transferBytes : 0),
+      navigation.encodedBodySize < navigation.decodedBodySize ? navigation.transferSize : 0),
       largest: resources.sort((a, b) => b.transferBytes - a.transferBytes).slice(0, 5),
     };
   });
 }
 
-async function measure(browser, url) {
+async function measure(browser, url, coldOnly) {
   const context = await browser.newContext({viewport, deviceScaleFactor, serviceWorkers: "block"});
   try {
     const page = await context.newPage();
@@ -94,9 +100,22 @@ async function measure(browser, url) {
     await client.send("Network.enable");
     await client.send("Network.setCacheDisabled", {cacheDisabled: true});
     await client.send("Network.emulateNetworkConditions", fast4G);
+    await page.addInitScript(() => {
+      const observer = new MutationObserver(() => {
+        const headline = document.getElementById("claim-number");
+        if (!headline?.textContent || !headline.getClientRects().length) return;
+        performance.mark("cpb-perf-headline");
+        observer.disconnect();
+      });
+      observer.observe(document, {subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"]});
+    });
 
     const cold = await time(() => openDashboard(page, url));
     const loadDetails = await durations(page);
+    if (coldOnly) {
+      assert.deepEqual(errors, [], "Browser errors during cold load");
+      return {cold, loadDetails};
+    }
     const render = await probeMap(page, client);
     const ui = dashboard(page);
     const headline = page.locator("#claim-number");
@@ -154,7 +173,9 @@ async function measure(browser, url) {
 }
 
 async function main() {
-  const url = new URL(process.argv[2] ?? defaultURL).href;
+  const args = process.argv.slice(2);
+  const url = new URL(args.find(arg => !arg.startsWith("--")) ?? defaultURL).href;
+  const coldOnly = args.includes("--cold-only");
   const board = await readFile(new URL("../../docs/agents/BOARD.md", import.meta.url), "utf8");
   const dataStatus = board.match(/Data status: `([^`]+)`/)?.[1] ?? "unknown";
   const browser = await launchChrome();
@@ -162,14 +183,16 @@ async function main() {
   try {
     for (let run = 1; run <= repetitions; run++) {
       try {
-        const result = await measure(browser, url);
+        const result = await measure(browser, url, coldOnly);
         runs.push(result);
-        console.error(`Run ${run}/${repetitions}: load ${(result.cold / 1000).toFixed(2)} s, modes ${(result.modes / 1000).toFixed(2)} s, drag ${(result.drag / 1000).toFixed(2)} s, What-if ${(result.whatif / 1000).toFixed(2)} s, table ${(result.table / 1000).toFixed(2)} s`);
+        const labels = {cold: "load", modes: "modes", drag: "drag", whatif: "What-if", table: "table"};
+        console.error(`Run ${run}/${repetitions}: ${Object.entries(labels).filter(([name]) => name in result)
+          .map(([name, label]) => `${label} ${(result[name] / 1000).toFixed(2)} s`).join(", ")}`);
       } catch (error) {
         throw new Error(`Run ${run}/${repetitions}: ${error.message}`, {cause: error});
       }
     }
-    const metrics = ["cold", "modes", "drag", "whatif", "table"].map(name => {
+    const metrics = (coldOnly ? ["cold"] : ["cold", "modes", "drag", "whatif", "table"]).map(name => {
       const median = runs.map(run => run[name]).sort((a, b) => a - b)[Math.floor(repetitions / 2)];
       return {name, medianMs: Math.round(median), overBudget: median > budgetMs};
     });
