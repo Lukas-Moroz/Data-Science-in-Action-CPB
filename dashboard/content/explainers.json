@@ -175,7 +175,7 @@
         "url": "https://ncua.gov/analysis/credit-union-corporate-call-report-data/quarterly-data"
       }
     ],
-    "how": "Each hexagon is about 1 km across. Its color gives the estimated number of people in the selected group who live in census blocks beyond the selected travel time, summed by each block's center. Hexagons add up to the headline count.",
+    "how": "Each hexagon is about 0.6 mile across. Its color gives the estimated number of people in the selected group who live in census blocks beyond the selected travel time, summed by each block's center. Hexagons add up to the headline count.",
     "watch": "Counts are survey estimates for census tracts, spread across blocks by 2020 population, so read the classes, not exact numbers. People with unknown routes are left out, as in the headline. Neighborhoods built since 2020 may be undercounted."
   },
   "places": {

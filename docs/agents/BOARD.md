@@ -4,8 +4,8 @@ Status: `todo` → `doing (<agent>)` → `review` → `done`. Only Claude sets `
 Rules: [AGENTS.md](../../AGENTS.md). Gemini: [GEMINI.md](../../GEMINI.md). Reports go in `docs/agents/reports/<id>.md`.
 
 Now: the dashboard is going public at **https://lukas-moroz.github.io/Data-Science-in-Action-CPB/** so CPB staff can use it on their own, from an emailed link or a QR code, with no presenter there.
-- **Codex, in order:** finish C-8 (in progress) → C-10 (G-4 polish) → C-7 (final runs, last because it captures the finished UI). C-2b and C-9 are done.
-- **Gemini:** G-5 (in progress). G-4 is done.
+- **Codex, in order:** finish C-8 (in progress) → C-10 (G-4 polish) → C-11 (G-5 cold-visitor fixes) → C-7 (final runs, last because it captures the finished UI). C-2b and C-9 are done.
+- **Gemini:** G-6, after C-11 is pushed. G-4 and G-5 are done.
 - The public site redeploys on every push to `access-dashboard`, about 2 minutes later. Only the user decides when to push, so test locally on 127.0.0.1 and treat the public URL as "whatever was last pushed".
 
 ---
@@ -34,12 +34,15 @@ Rebase first (`git rebase access-dashboard`), and use the main server at `127.0.
 3. Readability from 20 feet at Projector 1920×1080: the headline, the legend, the What-if result and the top-10 table. Flag any text below 14 px.
 - Report: `docs/agents/reports/G-4.md`, same table format.
 
-### G-5 · Cold visitor on the public link · `todo` (start when C-9 says `review`)
+### G-5 · Cold visitor on the public link · `done` (847ea88 on `dashboard_design_audit`; fixes approved in C-11)
 CPB staff will open the link with no presenter and no explanation. Play two people, using the local build that has C-9 (`127.0.0.1:8765`, in a fresh private window so the first-visit guide appears), and the public URL if it has been pushed:
 - **R7 · Branch manager on a phone (390×844), from a QR code on a slide.** Goal: "Is my branch's neighborhood covered, and who isn't?" Time to a first useful answer, and every point where they'd give up: a blank screen while loading, unreadable text, a control they can't find.
 - **R8 · SVP at a desk (1366×768 @125%), from a link in an email.** Goal: "Could we use this to decide on a branch?" They try the first-visit guide's suggestions in order. Does each one work as described? Do they understand what blue, orange, brown and lavender mean without the presenter? Do they understand that it's a student project from public data?
 - For both: list every word or label they wouldn't understand (jargon such as "Huff", "decay", "MOE", "network") and suggest plain replacements. Don't edit anything.
 - Report: `docs/agents/reports/G-5.md`, with timed paths, screenshots and a Top 3 for Codex.
+
+### G-6 · Final cold run on the public link · `todo` (after C-11 is pushed and the site has redeployed)
+Repeat R7 (phone) and R8 (desk) from G-5 on **https://lukas-moroz.github.io/Data-Science-in-Action-CPB/**, in fresh private windows. For each G5 finding, say fixed, partly fixed or not fixed, with a screenshot. Then time R7's goal again: how long from opening the link to "how many people in my branch's neighborhood are beyond reach"? Target: under 30 seconds. Report: `docs/agents/reports/G-6.md`.
 
 ---
 
@@ -196,6 +199,23 @@ From Gemini's G-4 report (`git show dashboard_design_audit:docs/agents/reports/G
 4. **What-if (G4-04).** A visible cue when a card runs past the right edge (a fade and "Scroll for more →"). Drop the per-card "Unknown routes" column, since the shared note above the cards already gives it; keep it in the expanded breakdowns. Sort branch names ignoring the ʻokina, so ʻEwa sorts under E. The groups toggle reads "Show all groups" / "Show top 8".
 5. **Small text and selects (G4-03, G4-05).** Search-result details and hints go from 12 to 14 px, and the map scale bar from 10 to 12 px. Remove the duplicate dropdown arrow on selects (`appearance: none` on the ones with a custom chevron).
 - Files: `dashboard/app.mjs`, `whatif-panel.mjs`, `index.html`, `styles.css`, the drill and smoke scripts if labels change, and `docs/agents/reports/C-10.md` with screenshots at 1093×614 and 1920×1080.
+
+### C-11 · Cold-visitor fixes from G-5 · `todo` (after C-10)
+From Gemini's G-5 report (`git show dashboard_design_audit:docs/agents/reports/G-5.md`). A branch manager on a phone took 62–85 s to learn how many people in their neighborhood are beyond reach. Target: under 30 s.
+1. **Place card answers "is my neighborhood covered?" (G5-02).** At the top of the place card, for the current mode, time, network and group: `Within reach`, `Beyond reach` and `Route unknown`, each a count of residents in this tract, with ± where the table has it. Take the values from the same source as the tract table, so the card and the table row always agree; add a unit test for that. When the search result was a branch, show its name on the card ("Kalihi Branch is in this tract").
+2. **Search order (G5-04).** When two results match equally well, CPB branches come before other banks and credit unions, so "Kāneʻohe" lists Kāneʻohe Branch above competitors.
+3. **Phone layout (G5-01, G5-04).** On a phone, selecting a place keeps the map in view with the card below it, rather than scrolling the map off the top. "Map filters" shows every control (no clipped People select); scroll the drawer itself if needed. "View as table" scrolls sideways inside its own box instead of widening the page. Drop the duplicate "Sources and assumptions" button from the action row on phones, since the top nav has Sources. On a phone the guide shows the top of the map above it, or sits below the map; Got it stays thumb-reachable.
+4. **Tract table filter (G5-04).** A text box above the tract table filters rows by tract number or place name.
+5. **Color key in view (G5-03).** A compact one-line key overlaid at the map's bottom-left, with the four reach colors and short labels, visible at 1093×614 and on a phone without scrolling. The full legend stays below the map. In the full legend, the Route unknown entry adds: `starting point not linked to the road network`.
+6. **Wording.** Exactly these; nothing else:
+   - Guide, bullet 1: `...Turn on Gaps only (on a phone, under Map filters) to see where they live.`
+   - Guide, bullet 3: `Change the trip: pick Walk or Bus, or move the time limit (on a phone, under Map filters).`
+   - Guide, bullet 4: `See who is left out: open Who is within reach to compare groups such as residents 65 and older, residents of low- or moderate-income tracts and Native Hawaiians.`
+   - Hexagon note in the legend (`app.mjs`): `about 1 km across` becomes `about 0.6 mile across`. Claude will change the same phrase in `content/explainers.json`.
+   - What-if status `Low-reliability estimate` becomes `Small sample, use with caution`.
+   - The place card shows each percentage with the same rounding everywhere: G-5 saw 19.4% ± 5.4% under Need and 19% ± 5.3% under Population groups for the same tract. Use one formatter. If the two really are different estimates, say so in the report instead.
+- **Not approved, leave as is:** renaming Gaps only, Route unknown, ±, Census tract or the Sources citations; the "deposit team" note (the audience is CPB, and the user has confirmed it).
+- Files: `dashboard/app.mjs`, `whatif-panel.mjs`, `map.mjs`, `index.html`, `styles.css`, tests, the drill and smoke scripts if labels change, and `docs/agents/reports/C-11.md` with screenshots at 390×844 and 1093×614.
 
 ### C-2 candidates from C-4: merged into C-2 above, except performance
 - **Q18:** Reset map view should also clear What-if markers, or the presenter needs one obvious "Start over".
