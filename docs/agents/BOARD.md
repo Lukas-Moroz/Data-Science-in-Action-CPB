@@ -5,7 +5,7 @@ Rules: [AGENTS.md](../../AGENTS.md). Gemini: [GEMINI.md](../../GEMINI.md). Repor
 
 Now: the dashboard is going public at **https://lukas-moroz.github.io/Data-Science-in-Action-CPB/** so CPB staff can use it on their own, from an emailed link or a QR code, with no presenter there.
 - **Codex:** C-8, C-10, C-11 and C-7 are in review. C-7 captures the finished UI. C-2b and C-9 are done.
-- **Gemini:** G-6, after C-11 is pushed. G-4 and G-5 are done.
+- **Gemini:** G-6 now that C-11 is pushed (once the user pushes). G-4 and G-5 are done.
 - The public site redeploys on every push to `access-dashboard`, about 2 minutes later. Only the user decides when to push, so test locally on 127.0.0.1 and treat the public URL as "whatever was last pushed".
 
 ---
@@ -148,7 +148,7 @@ Flag anything over 1 second and name the likely cause (data size, rendering, lay
 
 ---
 
-### C-7 · Final runs on final data · `review` ([report](reports/C-7.md))
+### C-7 · Final runs on final data · `done` (4eb52c0)
 Regenerate everything from C-4 and C-5 against the final data and the C-2 interface, and add one measurement to C-6.
 1. Rerun `qa_drill.mjs` and regenerate `docs/presentation/crib_sheet.md` and the drill screenshots. The crib sheet header should name the data-final commit from the line above.
 2. Rerun `backup_stills.mjs` from a fresh copy outside the repo, and refresh the nine stills and `offline-proof.json`.
@@ -183,7 +183,7 @@ CPB staff will open the public link alone. Give them a 20-second start.
 - Update `smoke.mjs` and `qa_drill.mjs` to dismiss the guide (or open the page with a shared-settings URL) so they keep passing. Add a smoke step: a fresh context shows the guide; after Got it and a reload it stays hidden.
 - Files: `dashboard/app.mjs`, `index.html`, `styles.css`, the two scripts, and `docs/agents/reports/C-9.md` with screenshots at 390×844, 1093×614 and 1920×1080.
 
-### C-8 · Speed on the public link · `review` ([report](reports/C-8.md))
+### C-8 · Speed on the public link · `done` (6765982)
 C-6 measured a 13.5 s cold load at 4× CPU on Fast 4G, against the local Python server, which doesn't compress files. GitHub Pages compresses JSON, so measure the real thing first.
 1. Run `perf.mjs` against the public URL (once it has been pushed) and against 127.0.0.1: cold load to map drawn, Fast 4G and 4× CPU, five runs, median. Record the bytes transferred and how many of them were compressed.
 2. If the public cold load is over **5 s**, cut it. Start with C-6's list: load only what the default map needs first; fetch territory, other modes' curves and the What-if inventory after the map is drawn or when first needed; render the top-10 rows before the full table. A phone visitor should see the map and the headline before anything else loads.
@@ -191,7 +191,7 @@ C-6 measured a 13.5 s cold load at 4× CPU on Fast 4G, against the local Python 
 4. Re-measure after each change, both locally and on the public URL. Every number on screen must stay identical: the dashboard tests, `smoke.mjs` and `qa_drill.mjs` must pass unchanged.
 - Files: `dashboard/*.mjs`, `index.html`, `perf.mjs`, and `docs/agents/reports/C-8.md`.
 
-### C-10 · Polish from G-4 · `review` ([report](reports/C-10.md))
+### C-10 · Polish from G-4 · `done` (656d049)
 From Gemini's G-4 report (`git show dashboard_design_audit:docs/agents/reports/G-4.md`) and anything G-5 adds that Claude approves here.
 1. **1093×614 top bar (G4-02).** C-9's How to use button wrapped the bar onto two rows. Get all six actions and the CPB key back on one row; shorten "Sources and assumptions" to "Sources" in the bar if needed (the panel keeps its full title). The first-visit guide's Got it button must be fully visible at 1093×614 (it ends at y=637 now).
 2. **Legend (G4-02).** Add `◆ CPB branch` under ON THE MAP in the legend, next to the ATM entry.
@@ -200,7 +200,7 @@ From Gemini's G-4 report (`git show dashboard_design_audit:docs/agents/reports/G
 5. **Small text and selects (G4-03, G4-05).** Search-result details and hints go from 12 to 14 px, and the map scale bar from 10 to 12 px. Remove the duplicate dropdown arrow on selects (`appearance: none` on the ones with a custom chevron).
 - Files: `dashboard/app.mjs`, `whatif-panel.mjs`, `index.html`, `styles.css`, the drill and smoke scripts if labels change, and `docs/agents/reports/C-10.md` with screenshots at 1093×614 and 1920×1080.
 
-### C-11 · Cold-visitor fixes from G-5 · `review` ([report](reports/C-11.md))
+### C-11 · Cold-visitor fixes from G-5 · `done` (5fb3734)
 From Gemini's G-5 report (`git show dashboard_design_audit:docs/agents/reports/G-5.md`). A branch manager on a phone took 62–85 s to learn how many people in their neighborhood are beyond reach. Target: under 30 s.
 1. **Place card answers "is my neighborhood covered?" (G5-02).** At the top of the place card, for the current mode, time, network and group: `Within reach`, `Beyond reach` and `Route unknown`, each a count of residents in this tract, with ± where the table has it. Take the values from the same source as the tract table, so the card and the table row always agree; add a unit test for that. When the search result was a branch, show its name on the card ("Kalihi Branch is in this tract").
 2. **Search order (G5-04).** When two results match equally well, CPB branches come before other banks and credit unions, so "Kāneʻohe" lists Kāneʻohe Branch above competitors.
