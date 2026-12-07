@@ -3,7 +3,10 @@
 Status: `todo` → `doing (<agent>)` → `review` → `done`. Only Claude sets `done`.
 Rules: [AGENTS.md](../../AGENTS.md). Gemini: [GEMINI.md](../../GEMINI.md). Reports go in `docs/agents/reports/<id>.md`.
 
-Now: **Codex does C-2** (approved below). **Gemini does G-3**, then G-4 once C-2 is in review. C-7 waits for `data final`.
+Now: the dashboard is going public at **https://lukas-moroz.github.io/Data-Science-in-Action-CPB/** so CPB staff can use it on their own, from an emailed link or a QR code, with no presenter there.
+- **Codex, in order:** C-2b → C-9 (first-visit guide and student-project note) → C-8 (speed on the public link) → C-7 (final runs, last because it captures the finished UI).
+- **Gemini, in order:** G-4 once C-2b is in review → G-5 once C-9 is in review.
+- The public site redeploys on every push to `access-dashboard`, about 2 minutes later. Only the user decides when to push, so test locally on 127.0.0.1 and treat the public URL as "whatever was last pushed".
 
 ---
 
@@ -30,6 +33,13 @@ Rebase first (`git rebase access-dashboard`), and use the main server at `127.0.
 2. Pearl City recheck on **drive, 10 min, CPB**: tract 80.08, just west of Pearl Highlands Branch, should now be blue. Then sweep the whole island at 1920×1080 for any orange or brown block sitting right next to a CPB branch diamond, and list each with the tract and the place name.
 3. Readability from 20 feet at Projector 1920×1080: the headline, the legend, the What-if result and the top-10 table. Flag any text below 14 px.
 - Report: `docs/agents/reports/G-4.md`, same table format.
+
+### G-5 · Cold visitor on the public link · `todo` (start when C-9 says `review`)
+CPB staff will open the link with no presenter and no explanation. Play two people, using the local build that has C-9 (`127.0.0.1:8765`, in a fresh private window so the first-visit guide appears), and the public URL if it has been pushed:
+- **R7 · Branch manager on a phone (390×844), from a QR code on a slide.** Goal: "Is my branch's neighborhood covered, and who isn't?" Time to a first useful answer, and every point where they'd give up: a blank screen while loading, unreadable text, a control they can't find.
+- **R8 · SVP at a desk (1366×768 @125%), from a link in an email.** Goal: "Could we use this to decide on a branch?" They try the first-visit guide's suggestions in order. Does each one work as described? Do they understand what blue, orange, brown and lavender mean without the presenter? Do they understand that it's a student project from public data?
+- For both: list every word or label they wouldn't understand (jargon such as "Huff", "decay", "MOE", "network") and suggest plain replacements. Don't edit anything.
+- Report: `docs/agents/reports/G-5.md`, with timed paths, screenshots and a Top 3 for Codex.
 
 ---
 
@@ -135,11 +145,11 @@ Flag anything over 1 second and name the likely cause (data size, rendering, lay
 
 ---
 
-### C-7 · Final runs on final data · `todo`: start right after C-2b
+### C-7 · Final runs on final data · `todo`: start after C-8, so it captures the finished UI
 Regenerate everything from C-4 and C-5 against the final data and the C-2 interface, and add one measurement to C-6.
 1. Rerun `qa_drill.mjs` and regenerate `docs/presentation/crib_sheet.md` and the drill screenshots. The crib sheet header should name the data-final commit from the line above.
 2. Rerun `backup_stills.mjs` from a fresh copy outside the repo, and refresh the nine stills and `offline-proof.json`.
-3. Rerun `perf.mjs` twice: as before, and with **no network throttling but 4× CPU**. The talk is served from 127.0.0.1, so the second run is the one that matters on the day. Report both.
+3. Rerun `perf.mjs` three times: as before, with **no network throttling but 4× CPU**, and against the public URL. The talk is served from 127.0.0.1, so the second run is the one that matters on the day. Report both.
 4. Add a **"Presenter notes"** block to the top of the crib sheet, generated and not typed. Include:
    - **Q7:** closing McCully loses 0 residents by drive at 10 minutes, because other CPB branches are close. Read and include the walk and bus losses from the What-if result, so the presenter has a non-zero answer.
    - **Q18:** the one-click recovery is "Start over" (C-2 1c).
@@ -153,6 +163,30 @@ After C-2, the presenter view at 1093×614 stacks the context line, the CPB key,
 - Done when, at 1093×614, the map canvas starts no lower than y = 270 px and runs to the bottom of the viewport, and at 1920×1080 the whole island, the legend and the footnote are visible without scrolling. Include before and after screenshots at both sizes.
 - Also update the selectors in `backup_stills.mjs` and `perf.mjs` for the new C-2 labels (your C-2 report flagged them), so C-7 can run cleanly.
 - Files: `dashboard/app.mjs`, `index.html`, `styles.css`, the two scripts, and `docs/agents/reports/C-2b.md`.
+
+### C-9 · First-visit guide and student-project note · `todo` (after C-2b)
+CPB staff will open the public link alone. Give them a 20-second start.
+1. **Header note.** Change the header subtitle to: `UH Data in Action student project · for Central Pacific Bank`. At the end of the Sources panel, add: `Built by University of Hawaiʻi students from public data. Not an official Central Pacific Bank tool. Figures are estimates.`
+2. **First-visit guide.** A small dismissible panel over the map on the first visit (remember the dismissal in `localStorage`; no network). Reopen it from a "How to use" button next to About this map. Don't show it when the URL already carries shared settings (a copied map link), so the presenter's links open straight to the view. It must not cover the headline number. Text, exactly:
+   - Title: `Try these`
+   - `See who is beyond reach: the number above the map counts residents beyond a 10-minute drive to a CPB branch. Turn on Gaps only to see where they live.`
+   - `Find a neighborhood: type a place or a branch in Find a place or branch.`
+   - `Change the trip: pick Walk or Bus, or move the time limit.`
+   - `See who is left out: open Who is within reach to compare groups such as seniors, low- and moderate-income residents and Native Hawaiians.`
+   - `Test a branch: in What-if, choose Test a new site and drop a pin, or Test closing a branch.`
+   - Button: `Got it`
+   If a control's name above doesn't match the page exactly, use the page's name and say so in your report; don't rename the control.
+3. **Phone.** At 390×844 the guide fits the screen without scrolling inside it, and Got it is reachable with a thumb.
+- Update `smoke.mjs` and `qa_drill.mjs` to dismiss the guide (or open the page with a shared-settings URL) so they keep passing. Add a smoke step: a fresh context shows the guide; after Got it and a reload it stays hidden.
+- Files: `dashboard/app.mjs`, `index.html`, `styles.css`, the two scripts, and `docs/agents/reports/C-9.md` with screenshots at 390×844, 1093×614 and 1920×1080.
+
+### C-8 · Speed on the public link · `todo` (after C-9)
+C-6 measured a 13.5 s cold load at 4× CPU on Fast 4G, against the local Python server, which doesn't compress files. GitHub Pages compresses JSON, so measure the real thing first.
+1. Run `perf.mjs` against the public URL (once it has been pushed) and against 127.0.0.1: cold load to map drawn, Fast 4G and 4× CPU, five runs, median. Record the bytes transferred and how many of them were compressed.
+2. If the public cold load is over **5 s**, cut it. Start with C-6's list: load only what the default map needs first; fetch territory, other modes' curves and the What-if inventory after the map is drawn or when first needed; render the top-10 rows before the full table. A phone visitor should see the map and the headline before anything else loads.
+3. **Data packaging is Claude's.** If splitting `summary.json` or another data file would help, write the proposal (which keys go where, expected sizes) in your report, and Claude will change the export. Don't edit `src/` or `dashboard/data/`.
+4. Re-measure after each change, both locally and on the public URL. Every number on screen must stay identical: the dashboard tests, `smoke.mjs` and `qa_drill.mjs` must pass unchanged.
+- Files: `dashboard/*.mjs`, `index.html`, `perf.mjs`, and `docs/agents/reports/C-8.md`.
 
 ### C-2 candidates from C-4: merged into C-2 above, except performance
 - **Q18:** Reset map view should also clear What-if markers, or the presenter needs one obvious "Start over".
