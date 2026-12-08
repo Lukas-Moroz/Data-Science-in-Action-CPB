@@ -268,7 +268,7 @@ From `git show dashboard_design_audit:docs/agents/reports/G-6.md`.
 3. **G6-02 guide.** At 1093×614 the first-visit guide covers less of the map: dock it to the right side of the map, below the zoom buttons, at most 360 px wide. Got it stays fully visible.
 - Files: `dashboard/app.mjs`, `whatif-panel.mjs`, `styles.css`, tests, `docs/agents/reports/C-16.md` with screenshots at 1093×614.
 
-### C-17 · Map colors that read apart · `todo` (start now; map.mjs isn't part of C-15)
+### C-17 · Map colors that read apart · `review` ([report](reports/C-17.md))
 The user: "Other bank or credit union only" and "No branch within reach" look like shades of one color, and "Route unknown" looks like a pale CPB blue. Claude ran the dataviz validator (`validate_palette.js`, all pairs, surface `#faf6e8`). The current set fails: unknown vs other-only ΔE 14.6 normal vision. The new set passes all checks at full strength (worst CVD ΔE 21.4). Gold is under 3:1 against land, like today's orange, so the legend and table view stay. C-12's gain and loss colors stay; each is at least ΔE 31 from every veiled base color.
 1. `reachColors` in `map.mjs`: reached `#2a7bbf`, alternate `#e0a423`, outside `#b3242f`, unknown `#8f9296`.
 2. **Route unknown gets texture and no fade.** Pale versions of any gray merge with pale blue and gold (ΔE under 9 at 35–50% strength), so draw unknown blocks at full strength regardless of the selected group's density, with a 45° hatch (white lines about 1.5 px every 6 px over the gray), via a MapLibre `fill-pattern` image. The legend and the compact key swatch show the same hatch.

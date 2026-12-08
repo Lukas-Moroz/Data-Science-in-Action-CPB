@@ -3,13 +3,12 @@ import {HEX_BREAKS} from "./model.mjs";
 import {scenarioSiteName, territoryLabelFits, TIME_TICKS} from "./whatif-model.mjs";
 import {renderRankedPins} from "./whatif.mjs";
 
-// One color rule across the map: blue = CPB reaches, orange = CPB doesn't
-// (darker = no bank at all), green = need only, near-black = branches.
+// Blue is CPB reach, gold is another bank only, red is no bank and hatched gray is unknown.
 export const reachStyles = {
-  reached: {color: "#3b8cc4", label: "Reaches a CPB branch"},
-  alternate: {color: "#eba66c", label: "Other bank or credit union only"},
-  outside: {color: "#a4532b", label: "No branch within reach"},
-  unknown: {color: "#cdc9de", label: "Route unknown"},
+  reached: {color: "#2a7bbf", label: "Reaches a CPB branch"},
+  alternate: {color: "#e0a423", label: "Other bank or credit union only"},
+  outside: {color: "#b3242f", label: "No branch within reach"},
+  unknown: {color: "#8f9296", label: "Route unknown", shape: "hatch"},
 };
 export const anyReachLabels = {reached: "Reaches a bank or credit union", outside: "No branch within reach", unknown: "Route unknown"};
 export const needColors = ["#e3e8cf", "#b5d6b0", "#74b394", "#33806a"];
@@ -106,6 +105,24 @@ function textImage(name, {size, weight, color, halo = "#fffdf4", haloWidth = 3},
 
 const reachColor = ["match", ["coalesce", ["feature-state", "status"], "none"],
   ...Object.entries(reachStyles).flatMap(([key, {color}]) => [key, color]), "rgba(0,0,0,0)"];
+const unknownReach = ["==", ["feature-state", "status"], "unknown"];
+
+function unknownHatch() {
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 16;
+  const context = tile.getContext("2d");
+  context.fillStyle = reachStyles.unknown.color;
+  context.fillRect(0, 0, 16, 16);
+  context.strokeStyle = "#fff";
+  context.lineWidth = 3;
+  context.beginPath();
+  for (const offset of [0, 16, 32]) {
+    context.moveTo(-4, offset + 4);
+    context.lineTo(20, offset - 20);
+  }
+  context.stroke();
+  return context.getImageData(0, 0, 16, 16);
+}
 // Fade blocks where few people (of the selected group) live, so large, nearly
 // empty rural blocks don't carry the heaviest ink.
 const densityOpacity = ["interpolate", ["linear"], ["coalesce", ["feature-state", "density"], 0],
@@ -175,7 +192,7 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
   const blank = asCollection([]);
   const saveState = () => { document.body.dataset.mapReady = "true"; };
   const viewLayers = {
-    reach: ["reach-blocks"],
+    reach: ["reach-blocks", "reach-unknown"],
     gaps: ["hexes"],
     need: ["need-blocks"],
     territory: ["territory", "territory-beyond", "territory-outline", "territory-label"],
@@ -218,6 +235,7 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
     renderImpact();
   });
   map.once("load", () => {
+    map.addImage("unknown-route-hatch", unknownHatch(), {pixelRatio: 2});
     for (const [key, design] of Object.entries(institutions)) map.addImage(key, icon(design, key === "cpb_branch" ? "branch" : "dot"), {pixelRatio: 2});
     for (const [key, design] of Object.entries(scenarioStyles)) map.addImage(`scenario-${key}`, icon(design, "branch"), {pixelRatio: 2});
     refreshPlaceImages();
@@ -233,7 +251,9 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
     map.addSource("places", {type: "geojson", data: data.places});
     map.addLayer({id: "land", type: "fill", source: "tracts", paint: {"fill-color": "#faf6e8"}});
     map.addLayer({id: "reach-blocks", type: "fill", source: "blocks",
-      paint: {"fill-color": reachColor, "fill-opacity": densityOpacity}});
+      paint: {"fill-color": reachColor, "fill-opacity": ["case", unknownReach, 0, densityOpacity]}});
+    map.addLayer({id: "reach-unknown", type: "fill", source: "blocks",
+      paint: {"fill-pattern": "unknown-route-hatch", "fill-opacity": ["case", unknownReach, 1, 0]}});
     map.addLayer({id: "need-blocks", type: "fill", source: "blocks", layout: {visibility: "none"}, paint: {
       "fill-color": ["case", ["boolean", ["feature-state", "needUnknown"], false], needUnknownColor,
         ["match", ["coalesce", ["feature-state", "need"], 0], ...needColors.flatMap((color, index) => [index, color]), needColors[0]]],
