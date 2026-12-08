@@ -27,7 +27,11 @@ export function createTour({steps, total = steps.length, capture, apply, restore
     caption.textContent = "";
     try {
       const text = await apply(step, () => version === request);
-      if (version === request) caption.textContent = text;
+      if (version === request) {
+        caption.textContent = step.demo === "mccully"
+          ? text.replace(/^Closing it would cost /, "Closing McCully Branch would cost ")
+          : text;
+      }
     } catch (error) {
       if (version === request) caption.textContent = error.message;
     }

@@ -162,7 +162,7 @@ select { appearance: none; color: var(--ink); width: 100%; min-width: 0; border:
 .legend-item { display: inline-flex; align-items: center; gap: .3rem; }
 .legend-note { width: 100%; font-size: var(--s14); color: var(--muted); }
 .swatch { width: .85rem; height: .85rem; display: inline-block; flex: none; background: var(--symbol); border: 1px solid rgba(0,0,0,.35); }
-.swatch.hatch { background: repeating-linear-gradient(45deg, var(--symbol) 0 4.5px, white 4.5px 6px); }
+.swatch.hatch { background: repeating-linear-gradient(135deg, var(--symbol) 0 1px, transparent 1px 5.66px), #faf6e8; }
 .swatch.circle { border-radius: 50%; }
 .swatch.ring { border-radius: 50%; border: 2px solid var(--symbol); background: transparent; }
 .swatch.triangle { border: none; clip-path: polygon(50% 0, 100% 95%, 0 95%); }

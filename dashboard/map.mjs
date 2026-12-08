@@ -111,10 +111,8 @@ function unknownHatch() {
   const tile = document.createElement("canvas");
   tile.width = tile.height = 16;
   const context = tile.getContext("2d");
-  context.fillStyle = reachStyles.unknown.color;
-  context.fillRect(0, 0, 16, 16);
-  context.strokeStyle = "#fff";
-  context.lineWidth = 3;
+  context.strokeStyle = reachStyles.unknown.color;
+  context.lineWidth = 2;
   context.beginPath();
   for (const offset of [0, 16, 32]) {
     context.moveTo(-4, offset + 4);
