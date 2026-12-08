@@ -192,7 +192,7 @@
   "best_sites": {
     "title": "Where would a new branch help most?",
     "what": "The five modeled sites that would bring the most Oʻahu residents within a 10-minute drive of a Central Pacific Bank branch, each in a different part of the island.",
-    "note": "Ranked for a 10-minute drive. Each site counts residents who are beyond a 10-minute drive to any CPB branch today and would be within one. The five sites reach different neighborhoods, so their gains roughly add up.",
+    "note": "Each site counts residents who are beyond a 10-minute drive to any CPB branch today and would be within one. The five sites reach different neighborhoods, so their gains roughly add up.",
     "military": "Residents of military installations are left out of the ranking: {military} of them live beyond a 10-minute drive, but they reach a branch only through a gate, and installations have their own banking.",
     "jobs": "Office jobs within 10 min: jobs in information, finance, real estate, professional services and company management within a 10-minute drive, a measure of business activity near the site.",
     "how": "Click a row to load that site as a scenario and see the neighborhoods it would reach. Click a second row to compare.",
