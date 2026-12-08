@@ -188,5 +188,52 @@
     ],
     "how": "Town names show at every zoom. Neighborhood names appear as you zoom in. Major highways are drawn as faint tan lines.",
     "watch": "Names come from an archived OpenStreetMap snapshot (December 2026). Neighborhood boundaries are informal, so a name marks an area, not a border."
+  },
+  "best_sites": {
+    "title": "Where would a new branch help most?",
+    "what": "The five modeled sites that would bring the most Oʻahu residents within a 10-minute drive of a Central Pacific Bank branch, each in a different part of the island.",
+    "note": "Ranked for a 10-minute drive. Each site counts residents who are beyond a 10-minute drive to any CPB branch today and would be within one. The five sites reach different neighborhoods, so their gains roughly add up.",
+    "military": "Residents of military installations are left out of the ranking: {military} of them live beyond a 10-minute drive, but they reach a branch only through a gate, and installations have their own banking.",
+    "jobs": "Office jobs within 10 min: jobs in information, finance, real estate, professional services and company management within a 10-minute drive. In the deposit model, this is what best predicted a branch's deposits.",
+    "how": "Click a row to load that site as a scenario and see the neighborhoods it would reach. Click a second row to compare.",
+    "watch": "This ranks sites by residents gained, which is one input to a decision, not a recommendation. Rent, staffing and property availability aren't modeled. The sites that reach the most underserved residents have few office jobs nearby, so the deposit model would not favor them.",
+    "sources": [
+      {
+        "label": "Census LEHD workplace jobs (LODES 2022)",
+        "url": "https://lehd.ces.census.gov/data/"
+      },
+      {
+        "label": "Teammate deposit model (KantaS12/cpb-branch-model)",
+        "url": "https://github.com/KantaS12/cpb-branch-model"
+      },
+      {
+        "label": "American Community Survey estimates",
+        "url": "https://www.census.gov/programs-surveys/acs/data.html"
+      }
+    ]
+  },
+  "deposits": {
+    "title": "Deposits",
+    "bands": {
+      "below": "Below what this location would predict",
+      "about": "About what this location would predict",
+      "above": "Above what this location would predict"
+    },
+    "caveat": "From a teammate model of 201 Hawaiʻi branches that predicts deposits from the bank, county, branch age and office jobs within a 10-minute drive. Three in four branches hold between half and double their prediction, so only branches outside that range are called below or above. Deposits are booked to the branch that holds the account, so business and visitor accounts can lift a branch above its prediction.",
+    "sources_line": "Branch deposits: FDIC Summary of Deposits, June 2026. Expected-deposit bands: a teammate model (KantaS12/cpb-branch-model, commit 08fc2a8) that explains about half the differences in deposits between branches it was not trained on. Office jobs: Census LODES 2022 workplace jobs, counted within a 10-minute drive on this dashboard's road network.",
+    "sources": [
+      {
+        "label": "FDIC Summary of Deposits",
+        "url": "https://banks.data.fdic.gov/bankfind-suite/SOD"
+      },
+      {
+        "label": "Teammate deposit model (KantaS12/cpb-branch-model)",
+        "url": "https://github.com/KantaS12/cpb-branch-model"
+      },
+      {
+        "label": "Census LEHD workplace jobs (LODES 2022)",
+        "url": "https://lehd.ces.census.gov/data/"
+      }
+    ]
   }
 }
