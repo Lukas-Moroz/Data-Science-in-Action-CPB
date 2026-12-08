@@ -7,7 +7,7 @@ Now: the dashboard is going public at **https://lukas-moroz.github.io/Data-Scien
 - **Round 2 goal (user, 8 Dec):** the dashboard is shown live during the final presentation and sent to CPB afterwards as a take-home. It has to look good on the projector while the presenter talks, be easy to walk through, and answer **"where would a new branch help most?"**, which today it can't do without guessing pins.
 - **Codex:** C-12 to C-17 done. C-18 is in review.
 - **Claude:** L-1 to L-3 ready. L-4 (talk script) next.
-- **Gemini:** G-7 after C-18 is in review.
+- **Gemini:** G-7 done. Nothing assigned.
 - The public site redeploys on every push to `access-dashboard`, about 2 minutes later. Only the user decides when to push, so test locally on 127.0.0.1 and treat the public URL as "whatever was last pushed".
 
 ---
@@ -48,7 +48,7 @@ Repeat R7 (phone) and R8 (desk) from G-5 on **https://lukas-moroz.github.io/Data
 
 ---
 
-### G-7 · Projector and take-home check · `todo` (after C-18 is in review)
+### G-7 · Projector and take-home check · `done` (1cc0813 on `dashboard_design_audit`; fixes in C-19)
 On 127.0.0.1 at 1920×1080 and 1280×720: run the Tour (C-15) as the presenter and judge each step from 20 feet: is the change on the map visible, is the banner readable, does anything overlap? Then at 1366×768 @125% as a CPB staffer opening the emailed link with no presenter: take the tour, then find the best site for a new branch and the deposits for their own branch. Report: `docs/agents/reports/G-7.md`, with screenshots and a Top 3 for Codex.
 
 ## Codex (code)
@@ -281,6 +281,17 @@ The user: "Other bank or credit union only" and "No branch within reach" look li
 2. **Stop 4 names the branch (C-15).** Without the deposits file the caption starts "Closing it would cost…". Make it `Closing McCully Branch would cost {walk} residents walking access and almost no one driving access.` With the deposits file it stays `McCully holds about what its location predicts. Closing it would cost …`.
 3. Re-run `backup_stills.mjs` after item 1.
 - Files: `dashboard/map.mjs`, `styles.css`, `tour.mjs`, `backup_stills.mjs` and the stills, `docs/agents/reports/C-18.md`.
+
+### C-19 · Polish from G-7 · `todo` (start now)
+From `git show dashboard_design_audit:docs/agents/reports/G-7.md`. G7-05's wording is Claude's and is already done in `content/deposits.json`.
+1. **A color key is always on screen (G7-01).** Show the compact key at every viewport size, not only small ones: at 1280×720 the full legend is below the fold, so the room sees no key at all. At 1920×1080 the compact key and the full legend can both show.
+2. **Tour strip above the map for every stop (G7-01, G7-07).** Stops 1–3 dock where stops 4–5 already do, so the strip never covers the North Shore or comes near the zoom buttons. Moving from stop 3 back to the map scrolls the page so the masthead and toolbar are in view.
+3. **Branch popup and place card agree (G7-02).** The map popup for a branch in Which branch serves where? shows only the branch name, office jobs and a `Details` link, never the deposits block, so it can't clip in a 384 px map. Picking a branch from Find a branch's area opens the place card with the same branch block as search does, deposits included when the local files exist.
+4. **Clean exits (G7-03).** The ranked-site markers 1–5 show only while the user is working with the ranking: when a ranked row is hovered, focused or loaded. Close on the Tour and Start over both remove them, along with any scenario the Tour loaded.
+5. **Scroll cue clear of card headings (G7-04).** `Scroll for more →` must not overlap "Branch scenario 3" at 1093×614. Put it in its own row above the strip, or give headings clearance.
+6. **Branch figures at 16 px (G7-06).** The deposits line, band and office-jobs line in the place card go from 14 to 16 px. The map scale bar stays at 12 px.
+7. **Small fixes (G7-07).** Remove the double chevron on the Branches that count and People selects. Keep the ʻEwa Beach label clear of its branch diamond.
+- Files: `dashboard/app.mjs`, `tour.mjs`, `whatif-panel.mjs`, `map.mjs`, `styles.css`, `index.html`, tests and smoke if labels change, `docs/agents/reports/C-19.md` with screenshots at 1280×720 (tour stops 1, 2 and 5) and 1093×614 (Mānoa from Find a branch's area; three scenarios with the scroll cue).
 
 ### C-2 candidates from C-4: merged into C-2 above, except performance
 - **Q18:** Reset map view should also clear What-if markers, or the presenter needs one obvious "Start over".
