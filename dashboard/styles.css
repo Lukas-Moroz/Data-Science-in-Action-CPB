@@ -93,6 +93,14 @@ select { appearance: none; color: var(--ink); width: 100%; min-width: 0; border:
 .map-frame { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "map" "legend" "drawer"; }
 .map-stage { grid-area: map; position: relative; min-width: 0; --pin-map-height: clamp(270px, calc(100dvh - 440px), 620px); }
 .map-canvas { position: relative; }
+.scenario-impact {
+  position: absolute; z-index: 1; top: .55rem; left: .55rem; right: 3.45rem;
+  display: flex; align-items: baseline; gap: .4rem 1rem; flex-wrap: wrap;
+  width: fit-content; max-width: calc(100% - 4rem); padding: .4rem .65rem;
+  border: 1px solid var(--line); border-radius: .4rem; background: var(--paper);
+  font-weight: var(--strong); box-shadow: 0 .15rem .5rem #17242126;
+}
+.scenario-impact a { white-space: nowrap; }
 #map { height: var(--pin-map-height); }
 #map-reach-key { display: none; }
 @media (max-width: 1279px) {

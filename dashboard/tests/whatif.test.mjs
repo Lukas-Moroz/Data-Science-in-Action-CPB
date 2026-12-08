@@ -2,7 +2,7 @@ import {readFileSync} from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {computeScenario, decodeSite, nearestSite, optionsForBlock, SCENARIO_MODES, scenarioMapSites, scenarioSiteName, scenarioSiteTitle,
-  territoryId, territoryLabelFits} from "../whatif-model.mjs";
+  scenarioImpact, territoryId, territoryLabelFits} from "../whatif-model.mjs";
 import {territoryLabelStyle} from "../map.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url));
@@ -34,7 +34,27 @@ test("three additions and two closures reproduce the independent Python fixture"
     for (const mode of index.modes) {
       const actual = computeScenario(blocks, groups, decodeSite(bytes, index, mode),
         {action: scenario.action, branch: site.branch, mode, minutes: fixture.standards[mode]});
-      checkNumbers(actual, scenario.result[mode], `${site.id}/${mode}`);
+      const {changedBlocks, ...table} = actual;
+      checkNumbers(table, scenario.result[mode], `${site.id}/${mode}`);
+    }
+  }
+});
+
+test("shaded blocks sum to the same population as the scenario table", () => {
+  for (const scenario of fixture.scenarios) {
+    const site = [...index.additions, ...index.removals].find(row => row.id === scenario.id);
+    const buffer = read(`../data/whatif/${site.id}.bin`);
+    for (const mode of index.modes) {
+      const result = computeScenario(blocks, groups, decodeSite(buffer, index, mode),
+        {action: scenario.action, branch: site.branch, mode, minutes: fixture.standards[mode]});
+      for (const group of ["all_residents", "age65_plus"]) {
+        const impact = scenarioImpact(result, groups, group);
+        assert.ok(impact);
+        const {estimates} = groups.groups[group === "all_residents" ? "population" : group];
+        const total = impact.blocks.reduce((sum, i) => sum + groups.fractions[i] * estimates[groups.block_tract[i]][0], 0);
+        const table = group === "all_residents" ? result.affected : result.groups[group].count;
+        checkNumbers(total, table[0], `${site.id}/${mode}/${group}`);
+      }
     }
   }
 });

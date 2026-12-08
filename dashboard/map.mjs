@@ -21,6 +21,8 @@ export const scenarioStyles = {
   exploratory: {color: "#713e95", shape: "triangle"},
   remove: {color: "#a3314d", shape: "cross"},
 };
+export const scenarioImpactColors = {add: "#004c32", remove: "#a00073"};
+export const scenarioVeil = {color: "#fffdf4", opacity: .6};
 export const institutions = {
   cpb_branch: {label: "Central Pacific Bank branch", color: "#15191b", shape: "diamond"},
   cpb_atm: {label: "Central Pacific Bank ATM (zoom in)", color: "#15191b", shape: "ring"},
@@ -128,6 +130,7 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
   map.on("error", event => showError(event.error?.message ?? "The map could not load."));
   const hover = new maplibre.Popup({closeButton: false, closeOnClick: false, offset: 10});
   const focus = new maplibre.Popup({closeButton: false, closeOnClick: false, offset: 10});
+  const container = map.getContainer();
   let current = null, pin = null, pinMove = null, pinPosition = null;
   let territoryData, territoryMode, territoryLabels, labelPixelRatio, placePixelRatio;
   const labelSizes = new Map();
@@ -174,6 +177,43 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
     need: ["need-blocks"],
     territory: ["territory", "territory-beyond", "territory-outline", "territory-label"],
   };
+  let impact, framedImpact;
+  function frameImpact(features) {
+    if (!container.clientWidth || !container.clientHeight) return;
+    const bounds = new maplibre.LngLatBounds(impact.coordinates, impact.coordinates);
+    for (const {geometry} of features) {
+      const rings = geometry.type === "Polygon" ? geometry.coordinates : geometry.coordinates.flat();
+      for (const ring of rings) for (const coordinates of ring) bounds.extend(coordinates);
+    }
+    const banner = document.getElementById("scenario-impact");
+    const padding = {top: banner.offsetHeight + 22, bottom: 48, left: 30, right: 56};
+    map.fitBounds(bounds, {padding, maxZoom: 13, duration: 550, linear: true});
+    framedImpact = impact.key;
+  }
+
+  function renderImpact() {
+    const source = map.getSource("scenario-impact");
+    if (!source) return;
+    const visible = !!impact?.available;
+    for (const layer of ["scenario-veil", "scenario-impact"]) {
+      map.setLayoutProperty(layer, "visibility", visible ? "visible" : "none");
+    }
+    if (!visible) {
+      if (framedImpact) source.setData(blank);
+      framedImpact = undefined;
+      return;
+    }
+    if (impact.key === framedImpact) return;
+    const features = impact.blocks.map(index => data.blockShapes.features[index]);
+    source.setData(asCollection(features));
+    map.setPaintProperty("scenario-impact", "fill-color", scenarioImpactColors[impact.action]);
+    frameImpact(features);
+  }
+
+  container.addEventListener("scenario-impact", event => {
+    impact = event.detail;
+    renderImpact();
+  });
   map.once("load", () => {
     for (const [key, design] of Object.entries(institutions)) map.addImage(key, icon(design, key === "cpb_branch" ? "branch" : "dot"), {pixelRatio: 2});
     for (const [key, design] of Object.entries(scenarioStyles)) map.addImage(`scenario-${key}`, icon(design, "branch"), {pixelRatio: 2});
@@ -185,6 +225,7 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
     map.addSource("institutions", {type: "geojson", data: data.institutions});
     map.addSource("territory", {type: "geojson", data: blank});
     map.addSource("scenario-sites", {type: "geojson", data: blank});
+    map.addSource("scenario-impact", {type: "geojson", data: blank});
     map.addSource("roads", {type: "geojson", data: data.roads});
     map.addSource("places", {type: "geojson", data: data.places});
     map.addLayer({id: "land", type: "fill", source: "tracts", paint: {"fill-color": "#faf6e8"}});
@@ -240,6 +281,10 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
       }});
     map.addLayer({id: "territory-label", type: "symbol", source: "territory", filter: ["==", ["get", "kind"], "label"],
       layout: {"icon-image": ["concat", "territory-label-", ["get", "branch"]], "icon-overlap": "never", visibility: "none"}});
+    map.addLayer({id: "scenario-veil", type: "background", layout: {visibility: "none"},
+      paint: {"background-color": scenarioVeil.color, "background-opacity": scenarioVeil.opacity}});
+    map.addLayer({id: "scenario-impact", type: "fill", source: "scenario-impact", layout: {visibility: "none"},
+      paint: {"fill-color": scenarioImpactColors.add}});
     map.addLayer({id: "scenario-sites", type: "symbol", source: "scenario-sites", layout: {
       "icon-image": ["concat", "scenario-", ["get", "kind"]], "icon-overlap": "always",
       "icon-size": ["case", ["boolean", ["get", "selected"], false], .94, .48],
@@ -281,7 +326,12 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
       refreshTerritoryLabelImages();
       refreshPlaceImages();
       fitTerritoryLabels();
+      if (impact?.available) {
+        framedImpact = undefined;
+        renderImpact();
+      }
     });
+    renderImpact();
     saveState();
   });
   const setState = (id, values) => map.setFeatureState({source: "blocks", id}, values);

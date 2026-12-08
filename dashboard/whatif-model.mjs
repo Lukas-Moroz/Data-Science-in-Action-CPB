@@ -116,6 +116,7 @@ export function computeScenario(blocks, population, siteTimes, {action, branch, 
   const added = action === "add";
   const removed = added ? -1 : blocks.branch_ids.indexOf(branch);
   const rows = Object.values(blocks.rows);
+  const changedBlocks = [];
   if (siteTimes.length !== rows.length || rows.length !== population.block_tract.length ||
     (!added && removed < 0)) throw new Error("Scenario inputs do not match the dashboard release.");
 
@@ -135,7 +136,10 @@ export function computeScenario(blocks, population, siteTimes, {action, branch, 
     const changed = added ? underservedBefore && reachedAfter : reachedBefore && underservedAfter;
     const alternative = added ? anyBefore : anyAfter;
     const tract = population.block_tract[i], fraction = population.fractions[i];
-    if (changed) weights.changed[tract] += fraction;
+    if (changed) {
+      changedBlocks.push(i);
+      weights.changed[tract] += fraction;
+    }
     if (changed && alternative > limit && alternative !== UNKNOWN_ROUTE) weights.noBranch[tract] += fraction;
     if (unknownBefore || unknownAfter) weights.unknown[tract] += fraction;
     if (reachedAfter) weights.reached[tract] += fraction;
@@ -164,5 +168,16 @@ export function computeScenario(blocks, population, siteTimes, {action, branch, 
     };
   }
   return {affected: estimate("population", weights.changed), no_branch: estimate("population", weights.noBranch),
-    route_unknown: estimate("population", weights.unknown), underserved, groups: changes};
+    route_unknown: estimate("population", weights.unknown), underserved, groups: changes, changedBlocks};
+}
+
+export function scenarioImpact(result, population, group) {
+  const everyone = group === "all_residents";
+  const change = result.groups[group];
+  if (!everyone && change?.display_status !== "show") return null;
+  const estimate = everyone ? result.affected : change.count;
+  if (estimate[0] == null) return null;
+  const {estimates, unit} = population.groups[everyone ? "population" : group];
+  return {estimate, unit, blocks: result.changedBlocks.filter(index =>
+    population.fractions[index] > 0 && estimates[population.block_tract[index]][0] > 0)};
 }

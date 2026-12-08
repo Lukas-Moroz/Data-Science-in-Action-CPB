@@ -222,13 +222,13 @@ From Gemini's G-5 report (`git show dashboard_design_audit:docs/agents/reports/G
 - **Not approved, leave as is:** renaming Gaps only, Route unknown, ±, Census tract or the Sources citations; the "deposit team" note (the audience is CPB, and the user has confirmed it).
 - Files: `dashboard/app.mjs`, `whatif-panel.mjs`, `map.mjs`, `index.html`, `styles.css`, tests, the drill and smoke scripts if labels change, and `docs/agents/reports/C-11.md` with screenshots at 390×844 and 1093×614.
 
-### C-12 · Show the change on the map · `todo` (start now)
+### C-12 · Show the change on the map · `review` ([report](reports/C-12.md))
 Today a What-if result is a table below the map, and the map itself doesn't change. The room should *see* the gain.
 1. **Shade the blocks that change.** When the active scenario has a result, draw the blocks whose CPB reach changes at the current mode, time limit and group, on top of the reach colors: those that **gain** reach (add a branch) in one color and those that **lose** it (close a branch) in another. Neither may be one of the four reach colors (blue, orange, brown, lavender). Run the palette through the dataviz validator against the map's colors and put its output in the report. Everything else on the map fades to about 40% while a scenario is shown. Take the block list from the same calculation that fills the scenario table, so the map and the table can't disagree; add a unit test that the shaded population equals the table's number.
 2. **Result banner on the map.** A one-line overlay at the top of the map: `+26,854 residents within a 10-minute drive of CPB` (closing: `−16,629 residents within a 15-minute walk of CPB`), with ± as in the table, and a `Details ↓` link to the scenario card. Read the number from the scenario result; never hard-code it. With 2 or 3 scenarios, the banner shows the active one and names it ("Scenario 2").
 3. **Frame it.** When a result arrives, fit the map to the changed blocks plus the pin or branch, with padding, so the whole change is in view at 1920×1080, 1280×720 and 1093×614.
 4. **Clear it.** Start over, Clear all scenarios and Discard scenario remove the shading, the fade and the banner.
-- Files: `dashboard/whatif.mjs`, `whatif-panel.mjs`, `map.mjs`, `model.mjs` (only to expose the block list), `styles.css`, `index.html`, tests, and `docs/agents/reports/C-12.md` with screenshots of the Nānākuli pin and the McCully closing at 1920×1080 and 1093×614.
+- Files: `dashboard/whatif.mjs`, `whatif-panel.mjs`, `map.mjs`, `whatif-model.mjs` (only to expose the scenario block list), `styles.css`, `index.html`, tests, and `docs/agents/reports/C-12.md` with screenshots of the Nānākuli pin and the McCully closing at 1920×1080 and 1093×614.
 
 ### C-13 · Branch card: deposits and nearby office jobs · `todo` (after L-3 says `ready`)
 Uses the teammate deposit model. Claude puts the data in `dashboard/data/branch_profiles.json` and the wording in `dashboard/content/explainers.json` under `deposits`.

@@ -1,4 +1,5 @@
-import {computeScenario, decodeSite, nearestSite, SCENARIO_MODES, scenarioMapSites, scenarioSiteName} from "./whatif-model.mjs";
+import {computeScenario, decodeSite, nearestSite, SCENARIO_MODES, scenarioImpact, scenarioMapSites, scenarioSiteName} from "./whatif-model.mjs";
+import {showScenarioImpact} from "./whatif.mjs";
 
 const number = new Intl.NumberFormat("en-US", {maximumFractionDigits: 0});
 const decimal = new Intl.NumberFormat("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -149,6 +150,29 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
       !!sources && scenarios.length >= sources.index.scenario_limit;
   }
 
+  function publishImpact() {
+    const {times, mode} = readTimes();
+    const minutes = times[mode];
+    const answer = active?.answers?.find(row => row.mode === mode && row.minutes === minutes);
+    if (!answer || picking) {
+      showScenarioImpact(null);
+      return;
+    }
+    const group = document.getElementById("group").value;
+    const impact = scenarioImpact(answer.result, sources.population, group);
+    const site = sites(active).find(row => row.id === active.site);
+    const prefix = scenarios.length > 1 ? `Scenario ${scenarios.indexOf(active) + 1} · ` : "";
+    const groupLabel = group === "all_residents" ? "" : ` · ${summary.groups[group].label}`;
+    const trip = mode === "bus" ? "bus ride" : mode;
+    const sign = !impact?.estimate[0] ? "" : active.action === "add" ? "+" : "−";
+    const text = impact
+      ? `${prefix}${sign}${formatted(impact.estimate)} ${impact.unit === "households" ? "households" : "residents"} within a ${minutes}-minute ${trip} of CPB${groupLabel}`
+      : `${prefix}${withheld}${groupLabel}`;
+    const coordinates = active.pin?.coordinates ?? site.coordinates;
+    showScenarioImpact({text, result: active.result, action: active.action, blocks: impact?.blocks ?? [],
+      available: !!impact, coordinates, key: [active.id, active.site, mode, minutes, group, ...coordinates].join("/")});
+  }
+
   function highlight(scenario, chooseOnMap = false) {
     active?.mapButton.setAttribute("aria-pressed", "false");
     active = scenario;
@@ -164,6 +188,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     refreshUnknown();
     onMarkers(pinning ? [] : scenarioMapSites(scenario ? sites(scenario) : [], scenario?.site, picking),
       scenario?.action, scenario?.site, picking, scenario?.pin?.coordinates ?? null, !!scenario?.fromMap, pins);
+    publishImpact();
   }
 
   function labelControls(scenario) {
@@ -317,6 +342,8 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
       headlines.classList.add("scenario-outcomes");
       scenario.result.replaceChildren(node("h4", heading), match, node("p", claim, "scenario-claim"),
         headlines, ...answers.map(({mode, minutes, result}) => renderMode(scenario, mode, minutes, result, population)));
+      scenario.showImpact.hidden = false;
+      if (scenario === active) publishImpact();
       if (!picking) notice.textContent = "Scenario results updated.";
     } catch (error) {
       if (request === scenario.request && scenarios.includes(scenario)) scenario.result.textContent = error.message;
@@ -329,6 +356,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     scenario.select.value = id;
     scenario.site = id;
     scenario.answers = null;
+    scenario.showImpact.hidden = true;
     highlight(scenario);
     if (id) {
       scenario.result.replaceChildren(node("p", "Loading site travel times…", "muted"));
@@ -364,17 +392,24 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     });
     scenario.mapButton.setAttribute("aria-pressed", "false");
     scenario.mapButton.setAttribute("aria-controls", "map");
-    actions.append(scenario.mapButton, button("Discard scenario", () => {
+    scenario.showImpact = button("Show on map", () => {
+      if (!document.getElementById("map-table").hidden) document.getElementById("map-table-button").click();
+      highlight(scenario);
+      document.getElementById("map").scrollIntoView({block: "start"});
+    });
+    scenario.showImpact.hidden = true;
+    actions.append(scenario.mapButton, scenario.showImpact, button("Discard scenario", () => {
       scenarios.splice(scenarios.indexOf(scenario), 1);
       card.remove();
       showScrollHint();
-      highlight(active === scenario ? scenarios.findLast(item => item.site) : active, active !== scenario && picking);
+      highlight(active === scenario ? null : active, active !== scenario && picking);
       syncStartButtons();
       resetButton.hidden = !scenarios.length;
       (scenario.action === "add" ? addButton : closeButton).focus();
       notice.textContent = "Scenario discarded.";
     }));
     scenario.result = node("div", null, "scenario-result");
+    scenario.result.id = `scenario-result-${scenario.id}`;
     scenario.result.tabIndex = -1;
     action.addEventListener("change", () => {
       scenario.action = action.value;
@@ -473,6 +508,9 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
       if (focus === "button") active?.mapButton.focus();
     },
     showResults() { active?.result.focus(); },
-    update() { for (const scenario of scenarios) render(scenario); },
+    update() {
+      if (active) publishImpact();
+      for (const scenario of scenarios) render(scenario);
+    },
   };
 }

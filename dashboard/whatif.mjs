@@ -2,6 +2,25 @@ import {Marker} from "./vendor/maplibre-gl.mjs";
 
 const offsets = {ArrowUp: [0, -12], ArrowDown: [0, 12], ArrowLeft: [-12, 0], ArrowRight: [12, 0]};
 
+export function showScenarioImpact(impact) {
+  const banner = document.getElementById("scenario-impact");
+  const link = document.getElementById("scenario-impact-details");
+  banner.hidden = !impact;
+  if (impact) {
+    document.getElementById("scenario-impact-text").textContent = impact.text;
+    link.href = `#${impact.result.id}`;
+    link.onclick = event => {
+      event.preventDefault();
+      impact.result.focus();
+      impact.result.scrollIntoView({block: "start"});
+    };
+  } else {
+    document.getElementById("scenario-impact-text").textContent = "";
+    link.onclick = null;
+  }
+  document.getElementById("map").dispatchEvent(new CustomEvent("scenario-impact", {detail: impact}));
+}
+
 export function renderScenarioPins(map, markers, pins, onMove) {
   const visible = new Set(pins.map(({id}) => id));
   for (const [id, {marker}] of markers) {
