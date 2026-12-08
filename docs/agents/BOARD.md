@@ -5,9 +5,9 @@ Rules: [AGENTS.md](../../AGENTS.md). Gemini: [GEMINI.md](../../GEMINI.md). Repor
 
 Now: the dashboard is going public at **https://lukas-moroz.github.io/Data-Science-in-Action-CPB/** so CPB staff can use it on their own, from an emailed link or a QR code, with no presenter there.
 - **Round 2 goal (user, 8 Dec):** the dashboard is shown live during the final presentation and sent to CPB afterwards as a take-home. It has to look good on the projector while the presenter talks, be easy to walk through, and answer **"where would a new branch help most?"**, which today it can't do without guessing pins.
-- **Codex:** C-12 and C-16 done. C-13, C-14, C-17 and the full five-stop C-15 Tour are in review.
+- **Codex:** C-12 to C-17 done. C-18 (two follow-ups) now.
 - **Claude:** L-1 to L-3 ready. L-4 (talk script) next.
-- **Gemini:** G-7 after C-12 to C-16 are in review.
+- **Gemini:** G-7 after C-18 is in review.
 - The public site redeploys on every push to `access-dashboard`, about 2 minutes later. Only the user decides when to push, so test locally on 127.0.0.1 and treat the public URL as "whatever was last pushed".
 
 ---
@@ -48,7 +48,7 @@ Repeat R7 (phone) and R8 (desk) from G-5 on **https://lukas-moroz.github.io/Data
 
 ---
 
-### G-7 · Projector and take-home check · `todo` (after C-12 to C-16 are in review)
+### G-7 · Projector and take-home check · `todo` (after C-18 is in review)
 On 127.0.0.1 at 1920×1080 and 1280×720: run the Tour (C-15) as the presenter and judge each step from 20 feet: is the change on the map visible, is the banner readable, does anything overlap? Then at 1366×768 @125% as a CPB staffer opening the emailed link with no presenter: take the tour, then find the best site for a new branch and the deposits for their own branch. Report: `docs/agents/reports/G-7.md`, with screenshots and a Top 3 for Codex.
 
 ## Codex (code)
@@ -230,7 +230,7 @@ Today a What-if result is a table below the map, and the map itself doesn't chan
 4. **Clear it.** Start over, Clear all scenarios and Discard scenario remove the shading, the fade and the banner.
 - Files: `dashboard/whatif.mjs`, `whatif-panel.mjs`, `map.mjs`, `whatif-model.mjs` (only to expose the scenario block list), `styles.css`, `index.html`, tests, and `docs/agents/reports/C-12.md` with screenshots of the Nānākuli pin and the McCully closing at 1920×1080 and 1093×614.
 
-### C-13 · Branch card: deposits and nearby office jobs · `review` ([report](reports/C-13.md))
+### C-13 · Branch card: deposits and nearby office jobs · `done` (84425c7)
 **Deposits are local only (user, 8 Dec).** They show when the dashboard runs on 127.0.0.1 and never on github.io: the Pages workflow deletes `data/branch_deposits.json` and `content/deposits.json`. The app fetches both as optional files. If either is missing (404), the card shows only the office-jobs line, Sources has no deposits paragraph, and nothing logs a console error. Office jobs (`data/branch_profiles.json`) are public. Test both cases: with the files, and with them removed, as on Pages.
 1. When the place card or the branch popup shows a CPB branch, add a short block: deposits (`${deposits}M in deposits, June 2026`), the band (`About what this location would predict`, `Below…`, `Above…`, taken verbatim from the content file), and `Office jobs within a 10-minute drive: {n}`, with every number read from the data file.
 2. One line under it, linking to Sources: `caveat` from `content/deposits.json`. Band labels come from its `bands`. Add its `sources_line` as a paragraph in the Sources panel, after the OSRM paragraph.
@@ -238,7 +238,7 @@ Today a What-if result is a table below the map, and the map itself doesn't chan
 3. Branches missing from the file show nothing extra (no "n/a").
 - Files: `dashboard/app.mjs`, `styles.css`, tests, `docs/agents/reports/C-13.md` with screenshots of McCully, Kāneʻohe and Mānoa at 1920×1080.
 
-### C-14 · "Where would a new branch help most?" · `review` ([report](reports/C-14.md))
+### C-14 · "Where would a new branch help most?" · `done` (23bd2d1)
 Claude puts a ranked list in `dashboard/data/best_sites.json` and the wording in `explainers.json` under `best_sites`.
 1. In What-if, above the scenario cards, a compact ranked list titled `best_sites.title`, five rows. Each row: rank, place name, address or "Exploratory point", `+gain ± gain_moe residents`, and office jobs within 10 min. Under the list: `best_sites.note`, then `best_sites.military` with `{military}` filled from `military_beyond`, and `best_sites.jobs` as the office-jobs column's explanation (a tooltip or footnote). Each row's number is that site **on its own**, exactly what its scenario shows: add a unit test that loading each row gives a banner number equal to the row's `gain`.
 2. **One click per row** loads that site as a new scenario (the same as choosing it from the modeled-sites list), runs C-12's shading and banner, and fits the map. Clicking row 2 while row 1 is loaded adds a second scenario, so stacking rows 1 and 2 is two clicks.
@@ -247,7 +247,7 @@ Claude puts a ranked list in `dashboard/data/best_sites.json` and the wording in
 - Data: `best_sites.json` = `{standard: {mode, minutes}, ranked_on, max_overlap, military_beyond, military_beyond_moe, rows: [{rank, site_id, place, address (null for exploratory), kind, gain, gain_moe, gain_civilian, office_jobs_10min}]}`. `site_id` matches `whatif/index.json` additions. Rows are ranked by `gain_civilian`; display `gain`.
 - Files: `dashboard/whatif-panel.mjs`, `whatif.mjs`, `map.mjs`, `styles.css`, `index.html`, tests, smoke step (click row 1, banner shows a number above 0), `docs/agents/reports/C-14.md` with screenshots at 1920×1080, 1280×720 and 390×844.
 
-### C-15 · Demo stops for the talk and the take-home · `review` ([report](reports/C-15.md))
+### C-15 · Demo stops for the talk and the take-home · `done` (a1318fa); follow-ups in C-18
 The presenter has 2–3 minutes. CPB staff at home need the same path without a presenter.
 1. A `Tour` control in the top bar (it must still fit on one row at 1093×614) opens a small step strip over the map: `1 of 5`, a one-sentence caption, `Back` and `Next`, and `Close`. Each step sets the dashboard state in one go, using the existing shared-link state, and animates the map there.
 2. The stops, with captions exactly as written; the numbers in braces come from the screen at run time, never hard-coded:
@@ -268,13 +268,19 @@ From `git show dashboard_design_audit:docs/agents/reports/G-6.md`.
 3. **G6-02 guide.** At 1093×614 the first-visit guide covers less of the map: dock it to the right side of the map, below the zoom buttons, at most 360 px wide. Got it stays fully visible.
 - Files: `dashboard/app.mjs`, `whatif-panel.mjs`, `styles.css`, tests, `docs/agents/reports/C-16.md` with screenshots at 1093×614.
 
-### C-17 · Map colors that read apart · `review` ([report](reports/C-17.md))
+### C-17 · Map colors that read apart · `done` (e8d1f19); follow-ups in C-18
 The user: "Other bank or credit union only" and "No branch within reach" look like shades of one color, and "Route unknown" looks like a pale CPB blue. Claude ran the dataviz validator (`validate_palette.js`, all pairs, surface `#faf6e8`). The current set fails: unknown vs other-only ΔE 14.6 normal vision. The new set passes all checks at full strength (worst CVD ΔE 21.4). Gold is under 3:1 against land, like today's orange, so the legend and table view stay. C-12's gain and loss colors stay; each is at least ΔE 31 from every veiled base color.
 1. `reachColors` in `map.mjs`: reached `#2a7bbf`, alternate `#e0a423`, outside `#b3242f`, unknown `#8f9296`.
 2. **Route unknown gets texture and no fade.** Pale versions of any gray merge with pale blue and gold (ΔE under 9 at 35–50% strength), so draw unknown blocks at full strength regardless of the selected group's density, with a 45° hatch (white lines about 1.5 px every 6 px over the gray), via a MapLibre `fill-pattern` image. The legend and the compact key swatch show the same hatch.
 3. Everything that shows these four colors changes together: map fills, the compact key, the full legend, the place card and table chips, the backup stills script and any "any bank" variant (`anyReachLabels`). Need colors, hexagons, institutions and scenario colors don't change.
 4. Re-run `backup_stills.mjs` so `docs/presentation/backup/` matches.
 - Files: `dashboard/map.mjs`, `styles.css`, `app.mjs` only if a chip color lives there, `backup_stills.mjs`, the regenerated stills, `docs/agents/reports/C-17.md` with before/after screenshots at 1920×1080 (default view, Gaps only, and zoomed into Honolulu where unknown blocks sit next to CPB blocks).
+
+### C-18 · Follow-ups from Claude's review of C-15 and C-17 · `todo` (start now)
+1. **Unknown routes recede (C-17).** The solid gray under the hatch makes the large, nearly empty mountain blocks the loudest thing on the island view, though they hold only about 8,930 residents. Drop the solid fill: draw unknown blocks as thin gray stripes (`#8f9296`, about 1 px every 6 px, 45°) over the land color, still at a fixed opacity and never faded by density. The stripes, not the fill, tell it apart from pale blue. Same swatch in the compact key and the legend. Before/after screenshots at 1920×1080, island view and Honolulu close-up.
+2. **Stop 4 names the branch (C-15).** Without the deposits file the caption starts "Closing it would cost…". Make it `Closing McCully Branch would cost {walk} residents walking access and almost no one driving access.` With the deposits file it stays `McCully holds about what its location predicts. Closing it would cost …`.
+3. Re-run `backup_stills.mjs` after item 1.
+- Files: `dashboard/map.mjs`, `styles.css`, `tour.mjs`, `backup_stills.mjs` and the stills, `docs/agents/reports/C-18.md`.
 
 ### C-2 candidates from C-4: merged into C-2 above, except performance
 - **Q18:** Reset map view should also clear What-if markers, or the presenter needs one obvious "Start over".
