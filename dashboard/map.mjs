@@ -126,7 +126,7 @@ function unknownHatch() {
 const densityOpacity = ["interpolate", ["linear"], ["coalesce", ["feature-state", "density"], 0],
   0, .1, 50, .28, 500, .62, 3000, .86, 10000, .95];
 
-export function makeMap(data, onTract, showError, onScenario = () => {}, onPin = () => false) {
+export function makeMap(data, onTract, showError, onScenario, onPin, branchPopup) {
   const map = new maplibre.Map({
     container: "map",
     style: {version: 8, sources: {}, layers: [{id: "ocean", type: "background", paint: {"background-color": "#d9ecee"}}]},
@@ -149,7 +149,7 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
   const container = map.getContainer();
   const rankedPins = [];
   container.addEventListener("ranked-sites", event => renderRankedPins(map, rankedPins, event.detail));
-  let current = null, pin = null, pinMove = null, pinPosition = null;
+  let current = null, pin = null, pinMove = null, pinPosition = null, currentView = "reach";
   let territoryData, territoryMode, territoryLabels, labelPixelRatio, placePixelRatio;
   const labelSizes = new Map();
   const labelImage = branch => `territory-label-${branch}`;
@@ -287,7 +287,8 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
       map.addLayer({id: `places-${rank}`, type: "symbol", source: "places", minzoom,
         filter: ["==", ["get", "rank"], rank],
         layout: {"icon-image": ["concat", "place-", ["to-string", ["id"]]], "icon-overlap": "never",
-          "icon-anchor": "bottom", "icon-offset": [0, -4], "icon-padding": 3,
+          "icon-anchor": "bottom", "icon-offset": ["case", ["==", ["get", "name"], "ʻEwa Beach"],
+            ["literal", [-8, -12]], ["literal", [0, -4]]], "icon-padding": 3,
           "symbol-sort-key": ["case", ["==", ["get", "name"], "Honolulu"], 0, 1]}});
     }
     map.addLayer({id: "atms", type: "symbol", source: "institutions", minzoom: 12,
@@ -315,6 +316,15 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
       const site = map.queryRenderedFeatures(event.point, {layers: ["scenario-sites"]})[0];
       if (site && onScenario(site.properties.site)) return;
       if (onPin([event.lngLat.lng, event.lngLat.lat])) return;
+      if (currentView === "territory") {
+        const branch = map.queryRenderedFeatures(event.point, {layers: ["institutions"]})
+          .find(feature => feature.properties.category === "cpb_branch");
+        if (branch) {
+          hover.remove();
+          focus.setLngLat(branch.geometry.coordinates).setDOMContent(branchPopup(branch.id)).addTo(map);
+          return;
+        }
+      }
       const land = map.queryRenderedFeatures(event.point, {layers: ["land"]})[0];
       onTract(land?.id ?? "", event.lngLat);
     });
@@ -328,6 +338,15 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
         hover.remove();
         return;
       }
+      const where = feature.geometry.type === "Point" ? feature.geometry.coordinates : event.lngLat;
+      if (currentView === "territory") {
+        const branch = feature.properties.category === "cpb_branch" ? feature.id : feature.properties.branch;
+        if (branch) {
+          if (focus.isOpen()) hover.remove();
+          else hover.setLngLat(where).setDOMContent(branchPopup(branch)).addTo(map);
+          return;
+        }
+      }
       const container = document.createElement("div");
       const title = document.createElement("strong");
       title.textContent = feature.properties.name ?? feature.properties.label;
@@ -338,10 +357,11 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
         line.textContent = feature.properties[key];
         container.append(line);
       }
-      const where = feature.geometry.type === "Point" ? feature.geometry.coordinates : event.lngLat;
       hover.setLngLat(where).setDOMContent(container).addTo(map);
     });
-    map.on("mouseout", () => hover.remove());
+    map.on("mouseout", event => {
+      if (!event.originalEvent?.relatedTarget?.closest?.(".branch-popup")) hover.remove();
+    });
     map.on("zoomend", fitTerritoryLabels);
     map.on("resize", () => {
       refreshTerritoryLabelImages();
@@ -359,6 +379,7 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
   return {
     map,
     setView(view, gaps) {
+      currentView = view;
       const active = new Set(view === "reach" ? viewLayers[gaps ? "gaps" : "reach"] : viewLayers[view]);
       for (const ids of Object.values(viewLayers)) {
         for (const id of ids) map.setLayoutProperty(id, "visibility", active.has(id) ? "visible" : "none");
@@ -397,11 +418,12 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
     },
     focusTerritory(branch) {
       focus.remove();
+      hover.remove();
       const feature = territoryLabels?.find(({properties}) => properties.branch === branch && properties.mode === territoryMode);
       if (!feature) return;
       const coordinates = feature.geometry.coordinates;
       if (!map.getBounds().contains(coordinates)) map.jumpTo({center: coordinates});
-      focus.setLngLat(coordinates).setText(feature.properties.name).addTo(map);
+      focus.setLngLat(coordinates).setDOMContent(branchPopup(branch)).addTo(map);
     },
     showScenarioSites(sites, action, selected, placeNear = () => null) {
       hover.remove();

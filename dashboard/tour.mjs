@@ -1,6 +1,8 @@
 export function createTour({steps, total = steps.length, capture, apply, restore}) {
   const strip = document.getElementById("tour-strip");
-  const home = strip.parentElement;
+  const dock = strip.parentElement;
+  const home = dock.parentElement;
+  const mapFrame = dock.nextElementSibling;
   const launch = document.getElementById("start-tour");
   const guide = document.getElementById("guide-tour");
   const back = document.getElementById("tour-back");
@@ -17,8 +19,9 @@ export function createTour({steps, total = steps.length, capture, apply, restore
     const step = steps[position];
     const parent = step.section ? document.getElementById(step.section) : home;
     const focus = document.activeElement;
-    if (strip.parentElement !== parent) {
-      parent.prepend(strip);
+    if (dock.parentElement !== parent) {
+      if (parent === home) home.insertBefore(dock, mapFrame);
+      else parent.prepend(dock);
       if (strip.contains(focus)) focus.focus({preventScroll: true});
     }
     progress.textContent = `${position + 1} of ${total}`;
@@ -53,7 +56,7 @@ export function createTour({steps, total = steps.length, capture, apply, restore
     const initial = saved;
     saved = undefined;
     strip.hidden = true;
-    home.prepend(strip);
+    if (dock.parentElement !== home) home.insertBefore(dock, mapFrame);
     launch.setAttribute("aria-expanded", "false");
     restore(initial);
     launch.focus({preventScroll: true});

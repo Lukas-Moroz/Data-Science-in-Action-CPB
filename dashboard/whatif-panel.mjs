@@ -127,7 +127,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
   const ranked = document.getElementById("best-sites");
   const rankedButtons = new Map();
   let sources, indexTask, inventoryTask, rankingsTask, rankings, active, picking = false, resetVersion = 0, nextId = 0;
-  let rankedVisible = false;
+  let rankedPinsVisible = false, hoveredRank, focusedRank, rankedScenario;
   let presented;
   const getIndex = () => indexTask ??= fetchData("./data/whatif/index.json").catch(error => {
     indexTask = undefined;
@@ -140,18 +140,18 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     document.getElementById("best-sites-standard").hidden = mode === rankings.standard.mode && times[mode] === rankings.standard.minutes;
   }
 
-  function setRankedVisibility(visible) {
-    rankedVisible = visible;
-    if (rankings) showRankedSites(visible ? rankings.rows : []);
+  function updateRankedPins() {
+    const visible = !!rankings && !!(hoveredRank || focusedRank || rankedScenario);
+    if (visible === rankedPinsVisible) return;
+    rankedPinsVisible = visible;
+    showRankedSites(visible ? rankings.rows : []);
   }
 
   async function openRankings() {
-    if (rankedVisible && rankings) return rankings;
-    rankedVisible = true;
+    if (rankings) return rankings;
     try {
       rankingsTask ??= Promise.all([fetchData("./data/best_sites.json"), fetchData("./content/explainers.json"), getIndex()]);
       const [rankingData, {best_sites: copy}, index] = await rankingsTask;
-      if (!rankedVisible) return;
       if (!rankings) {
         const coordinates = new Map(index.additions.map(site => [site.id, site.coordinates]));
         rankings = {...rankingData, rows: rankingData.rows.map(row => ({...row, coordinates: coordinates.get(row.site_id)}))};
@@ -165,6 +165,16 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
           const select = button("", () => chooseRankedSite(row));
           select.classList.add("ranked-site");
           select.setAttribute("aria-describedby", "best-sites-jobs");
+          select.addEventListener("pointerenter", () => { hoveredRank = select; updateRankedPins(); });
+          select.addEventListener("pointerleave", () => {
+            if (hoveredRank === select) hoveredRank = null;
+            updateRankedPins();
+          });
+          select.addEventListener("focus", () => { focusedRank = select; updateRankedPins(); });
+          select.addEventListener("blur", () => {
+            if (focusedRank === select) focusedRank = null;
+            updateRankedPins();
+          });
           const place = node("span");
           place.append(node("strong", row.place), node("small", row.address ?? "Exploratory point", "muted"));
           select.append(node("span", row.rank, "site-rank"), place,
@@ -178,11 +188,9 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
         updateRankedStandard();
         syncStartButtons();
       }
-      setRankedVisibility(true);
       return rankings;
     } catch (error) {
       rankingsTask = undefined;
-      rankedVisible = false;
       notice.textContent = `Ranked sites could not load. ${error.message}`;
     }
   }
@@ -203,9 +211,8 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
 
   async function chooseRankedSite(row) {
     useRankingStandard();
-    setRankedVisibility(true);
-    await openModeledScenario("add", row.site_id);
-    document.getElementById("access-map").scrollIntoView({block: "start"});
+    const scenario = await openModeledScenario("add", row.site_id, {ranked: true});
+    if (scenarios.includes(scenario)) document.getElementById("access-map").scrollIntoView({block: "start"});
   }
 
   document.getElementById("whatif-nav").addEventListener("click", openRankings);
@@ -213,9 +220,6 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     if (!presented && entries.some(entry => entry.isIntersecting)) openRankings();
   });
   rankingObserver.observe(ranked.parentElement);
-  for (const link of document.querySelectorAll(".masthead nav a:not(#whatif-nav)")) {
-    link.addEventListener("click", () => setRankedVisibility(false));
-  }
 
   function sites(scenario) {
     return sources.index[scenario.action === "add" ? "additions" : "removals"];
@@ -271,10 +275,12 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
       available: !!impact, coordinates, key: [active.id, active.site, mode, minutes, group, ...coordinates].join("/")});
   }
 
-  function highlight(scenario, chooseOnMap = false) {
+  function highlight(scenario, chooseOnMap = false, showRanking = true) {
     active?.mapButton.setAttribute("aria-pressed", "false");
     active = scenario;
     picking = chooseOnMap;
+    rankedScenario = showRanking && !picking && scenario?.rankedSite ? scenario : null;
+    updateRankedPins();
     active?.mapButton.setAttribute("aria-pressed", String(picking));
     // Adding drops a pin anywhere, so the cloud of modeled sites stays hidden while picking.
     const pinning = picking && scenario?.action === "add";
@@ -451,6 +457,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
   function chooseSite(scenario, id, keepPin = false) {
     if (!scenario || (id && !sites(scenario).some(item => item.id === id))) return;
     if (!keepPin) scenario.pin = null;
+    if (scenario.rankedSite !== id || scenario.action !== "add") scenario.rankedSite = undefined;
     scenario.select.value = id;
     scenario.site = id;
     scenario.answers = null;
@@ -545,6 +552,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     scenarios.length = 0;
     grid.replaceChildren();
     showScrollHint();
+    hoveredRank = focusedRank = null;
     highlight(null);
     resetButton.hidden = true;
     syncStartButtons();
@@ -580,14 +588,16 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     return addScenario(action, focus);
   }
 
-  async function openModeledScenario(action, id, {focus = true} = {}) {
+  async function openModeledScenario(action, id, {focus = true, ranked = false} = {}) {
     const existing = scenarios.find(scenario => scenario.action === action && scenario.site === id);
     if (existing) {
+      if (ranked) existing.rankedSite = id;
       highlight(existing);
       return existing;
     }
     const scenario = await startScenario(action, focus);
     if (!scenario || !scenarios.includes(scenario)) return null;
+    if (ranked) scenario.rankedSite = id;
     await chooseSite(scenario, id);
     syncStartButtons();
     return scenario;
@@ -601,11 +611,10 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     openModeledScenario,
     openRankings,
     beginPresentation() {
-      presented = {cards: [...scenarios], active, picking, rankedVisible, scroll: grid.scrollLeft};
+      presented = {cards: [...scenarios], active, picking, scroll: grid.scrollLeft};
     },
     clearPresentationStop() {
       reset();
-      setRankedVisibility(false);
       notice.textContent = "";
     },
     endPresentation() {
@@ -614,8 +623,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
       grid.replaceChildren(...scenarios.map(scenario => scenario.card));
       grid.scrollLeft = presented.scroll;
       resetButton.hidden = !scenarios.length;
-      highlight(presented.active, presented.picking);
-      setRankedVisibility(presented.rankedVisible);
+      highlight(presented.active, presented.picking, false);
       syncStartButtons();
       showScrollHint();
       notice.textContent = "";

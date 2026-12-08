@@ -84,24 +84,28 @@
             <button type="button" class="tool" id="cancel-pick">Cancel (Esc)</button>
             <button type="button" class="tool" id="jump-results" hidden>View scenario results</button>
           </div>
-          <div id="tour-demo-anchor"></div>
+          <div id="tour-demo-anchor">
+            <aside id="tour-strip" class="tour-strip" aria-label="Dashboard tour" hidden>
+              <p role="status"><strong id="tour-progress"></strong> <span id="tour-caption"></span></p>
+              <div class="tour-controls">
+                <button type="button" class="tool" id="tour-back">Back</button>
+                <button type="button" class="tool" id="tour-next">Next</button>
+                <button type="button" class="tool" id="tour-close">Close</button>
+              </div>
+            </aside>
+          </div>
           <div class="map-frame">
             <div class="map-stage">
               <div class="map-canvas">
                 <div id="map" aria-label="Map of branch access on Oʻahu. Use Find a place, or the census tract list, to select a place without the map."></div>
-                <aside id="tour-strip" class="tour-strip" aria-label="Dashboard tour" hidden>
-                  <p role="status"><strong id="tour-progress"></strong> <span id="tour-caption"></span></p>
-                  <div class="tour-controls">
-                    <button type="button" class="tool" id="tour-back">Back</button>
-                    <button type="button" class="tool" id="tour-next">Next</button>
-                    <button type="button" class="tool" id="tour-close">Close</button>
-                  </div>
-                </aside>
                 <div id="scenario-impact" class="scenario-impact" hidden>
                   <span id="scenario-impact-text" role="status"></span>
                   <a id="scenario-impact-details" href="#whatif">Details ↓</a>
                 </div>
-                <div id="map-reach-key" role="group" aria-label="Branch reach colors" hidden></div>
+                <div id="map-reach-key" role="group" aria-label="Map color key" hidden>
+                  <div id="map-key-items"></div>
+                  <div id="map-impact-key" hidden></div>
+                </div>
               </div>
               <div id="pin-center" hidden aria-hidden="true">+</div>
               <div id="map-message" hidden></div>
@@ -195,8 +199,8 @@
       <p id="scenario-status" role="status"></p>
       <p id="scenario-unknown" class="muted" hidden></p>
       <div class="scenario-scroll">
-        <div id="scenario-grid" class="scenario-grid" tabindex="0" aria-label="Branch scenarios"></div>
         <span id="scenario-scroll-hint" hidden aria-hidden="true">Scroll for more →</span>
+        <div id="scenario-grid" class="scenario-grid" tabindex="0" aria-label="Branch scenarios"></div>
       </div>
       <details class="scenario-method"><summary>About the what-if tool</summary><dl id="scenario-explainer"></dl></details>
     </section>

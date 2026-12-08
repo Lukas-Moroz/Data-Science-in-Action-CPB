@@ -1,7 +1,7 @@
 import {blockGeometry, curveLookup, dotStatus, gapsByHex, groupBlockCounts, hexClass, hexKey, hexPolygon, HEX_BREAKS,
   needClass, needFactorText, needScore, orderedRepresentation, reachMinute, selectedGroupReach, tractReached} from "./model.mjs";
 import {anyReachLabels, desertStyle, hexColors, institutions, makeMap, needColors, needUnknownColor, reachStyles,
-  scenarioStyles, territoryStyle} from "./map.mjs";
+  scenarioImpactColors, scenarioStyles, territoryStyle} from "./map.mjs";
 import {optionsForBlock, territoryId} from "./whatif-model.mjs";
 import {createWhatifPanel} from "./whatif-panel.mjs";
 import {renderScenarioPins} from "./whatif.mjs";
@@ -123,6 +123,30 @@ function profilePopup(id) {
     const title = popup.querySelector("strong")?.textContent ?? popup.firstChild?.textContent;
     if (title === branch.name) appendBranchProfile(popup, id);
   }
+}
+
+function branchPopup(id) {
+  const office = data.offices.get(String(id));
+  const content = element("div", "", "branch-popup");
+  content.append(element("strong", office.name));
+  const jobs = element("p");
+  jobs.hidden = true;
+  const details = element("a", "Details");
+  details.href = "#place-panel";
+  details.addEventListener("click", event => {
+    event.preventDefault();
+    selectTract(office.tract, true, String(id));
+    placeOpener = $("territory-branch");
+    focusPlace();
+  });
+  content.append(jobs, details);
+  getBranchProfiles().then(profiles => {
+    const {officeJobs} = branchProfile(id, profiles);
+    if (officeJobs == null) return;
+    jobs.textContent = `Office jobs within a 10-minute drive: ${number(officeJobs)}`;
+    jobs.hidden = false;
+  });
+  return content;
 }
 const getTractCoverage = () => coverageTask ??= load("./data/tract_coverage.json").catch(error => {
   coverageTask = undefined;
@@ -284,15 +308,12 @@ function controls() {
     const branches = data.institutions.features.filter(({properties}) => properties.category === "cpb_branch")
       .sort((a, b) => a.properties.name.localeCompare(b.properties.name));
     select.append(option("", "Select a branch"), ...branches.map(({id, properties}) => option(id, properties.name)));
-    for (const event of ["focus", "change", "blur"]) {
-      select.addEventListener(event, change => {
-        if (event === "blur" && change.relatedTarget?.closest?.(".maplibregl-popup-content")) return;
-        const branch = event === "blur" ? "" : select.value;
-        if (branch && state.tract) selectTract("");
-        mapView?.focusTerritory(branch);
-        if (branch) profilePopup(branch);
-      });
-    }
+    select.addEventListener("change", () => {
+      const branch = select.value;
+      selectTract(data.offices.get(branch)?.tract, true, branch);
+      mapView?.focusTerritory(branch);
+      placeOpener = select;
+    });
   }
   $("ratio-sort").addEventListener("click", () => {
     state.ratioOrder = state.ratioOrder === "ascending" ? "descending" : "ascending";
@@ -471,7 +492,7 @@ function selectTract(id, record = true, branch = "") {
   state.branch = state.tract ? branch : "";
   $("tract").value = state.tract;
   if (mapReady) {
-    if (state.tract) mapView.focusTerritory("");
+    mapView.focusTerritory("");
     mapView.selectTract(state.tract);
   }
   renderPlace();
@@ -645,8 +666,8 @@ function initializeTour() {
       {params: "mode=bus&bus=30&gaps=1", caption: beyond => `By bus the gap is wider: ${beyond} residents are more than 30 minutes from a CPB branch.`},
       {params: "mode=bus&bus=30", section: "representation",
         caption: () => "Some groups are left out more than others. Compare the share within reach."},
-      {params: "mode=walk&walk=15", section: "tour-demo-anchor", demo: "mccully"},
-      {params: "mode=drive&drive=10", section: "tour-demo-anchor", demo: "ranked"},
+      {params: "mode=walk&walk=15", demo: "mccully"},
+      {params: "mode=drive&drive=10", demo: "ranked"},
     ],
     capture() {
       whatif?.beginPresentation();
@@ -666,9 +687,8 @@ function initializeTour() {
       settings.set("group", "all_residents");
       if (demo === "mccully" && mccully) settings.set("tract", mccully.tract);
       restoreView(settings, {animate: !demo, branch: demo === "mccully" ? mccullyId : undefined});
-      const target = $(section === "representation" ? section : "access-map");
-      const top = target.getBoundingClientRect().top;
-      if (section === "representation" || top < 0 || top > innerHeight / 2) target.scrollIntoView({block: "start"});
+      if (section === "representation") $(section).scrollIntoView({block: "start"});
+      else window.scrollTo(0, 0);
       if (!demo) return caption($("claim-number").textContent);
       if (demo === "mccully") {
         if (!mccully || !whatif) throw new Error("McCully’s scenario is unavailable.");
@@ -685,7 +705,7 @@ function initializeTour() {
       const ranked = await whatif?.openRankings();
       if (!isCurrent()) return "";
       if (!ranked?.rows.length) throw new Error("The ranked sites are unavailable.");
-      const scenario = await whatif.openModeledScenario("add", ranked.rows[0].site_id, {focus: false});
+      const scenario = await whatif.openModeledScenario("add", ranked.rows[0].site_id, {focus: false, ranked: true});
       if (!isCurrent()) return "";
       const gain = $("best-sites-rows").querySelector(".site-gain")?.textContent.match(/^\+([\d,]+)/)?.[1];
       if (!scenario || !gain) throw new Error("The first ranked scenario is unavailable.");
@@ -863,12 +883,13 @@ function updateLegend() {
   row("On the map", marks);
   const trip = `${summary.mode_labels[state.mode].toLowerCase()} · ${time()} min`;
   const unit = unitFor(state.group);
-  const compact = $("map-reach-key");
-  compact.hidden = state.view !== "reach" || state.gaps;
+  const compact = $("map-key-items");
+  $("map-reach-key").hidden = false;
   if (state.view === "reach" && state.gaps) {
     const labels = HEX_BREAKS.map((limit, i) => HEX_BREAKS[i + 1] ? `${number(limit)}–${number(HEX_BREAKS[i + 1] - 1)}` : `${number(limit)}+`);
-    row(`${titleForGroup(state.group)} beyond reach (${trip})`,
-      labels.map((label, i) => legendItem(label, {color: hexColors[i], shape: "hex"})),
+    const entries = labels.map((label, i) => legendItem(label, {color: hexColors[i], shape: "hex"}));
+    compact.replaceChildren(element("strong", "Beyond reach"), ...entries.map(item => item.cloneNode(true)));
+    row(`${titleForGroup(state.group)} beyond reach (${trip})`, entries,
       `Each hexagon is about 0.6 mile across and counts ${unit} who can't reach ${state.network === "cpb" ? "a CPB branch" : "any branch"}. Blank means no one, or everyone is within reach.`);
   } else if (state.view === "reach") {
     const keys = state.network === "cpb" ? Object.keys(reachStyles) : ["reached", "outside", "unknown"];
@@ -885,11 +906,15 @@ function updateLegend() {
     ], "Blank land has no modeled population for the selected group based on the 2020 Census distribution.");
   } else if (state.view === "need") {
     const levels = Math.min(state.need.size, 3);
-    row("Need factors flagged in the tract", [
+    const entries = [
       ...needColors.slice(0, levels + 1).map((color, i) => legendItem(i === 3 ? "3 or more" : String(i), {color})),
       legendItem("Some unknown", {color: needUnknownColor}),
-    ], "Painted only where people live; paler where fewer live.");
+    ];
+    compact.replaceChildren(element("strong", "Need factors"), ...entries.map(item => item.cloneNode(true)));
+    row("Need factors flagged in the tract", entries, "Painted only where people live; paler where fewer live.");
   } else if (state.view === "territory") {
+    compact.replaceChildren(legendItem("Branch area", {color: territoryStyle.fill}),
+      legendItem("Beyond limit or unknown", {color: territoryStyle.beyond}));
     row(`Nearest CPB branch (${trip})`, [
       legendItem("Area served by one branch", {color: territoryStyle.fill}),
       legendItem("Beyond the time limit or route unknown", {color: territoryStyle.beyond}),
@@ -1405,10 +1430,7 @@ function renderMap() {
       data.labeledTerritory ??= withBranchLabels(data.territory, data.institutions);
       mapView.showTerritory(data.labeledTerritory, state.mode, time());
       const select = $("territory-branch");
-      if (document.activeElement === select) {
-        mapView.focusTerritory(select.value);
-        if (select.value) profilePopup(select.value);
-      }
+      if (document.activeElement === select) mapView.focusTerritory(select.value);
       lastTerritory = territoryKey;
     }
     if (!firstDrawStarted) {
@@ -1588,10 +1610,19 @@ async function start() {
       lastPick = {id: String(id), at};
       selectTract(String(id) === state.tract ? "" : id);
       if (state.tract) placeOpener = mapView.map.getCanvas();
-    }, showMapError, id => !tour?.active && whatif?.chooseOnMap(id), coordinates => !tour?.active && (whatif?.dropPin(coordinates) ?? false));
+    }, showMapError, id => !tour?.active && whatif?.chooseOnMap(id),
+    coordinates => !tour?.active && (whatif?.dropPin(coordinates) ?? false), branchPopup);
+    $("map").addEventListener("scenario-impact", ({detail}) => {
+      const key = $("map-impact-key");
+      key.hidden = !detail?.blocks.length;
+      if (!key.hidden) key.replaceChildren(legendItem(detail.action === "add" ? "Gain access" : "Lose access",
+        {color: scenarioImpactColors[detail.action]}));
+    });
     mapView.map.cooperativeGestures.enable();
     mapView.map.once("load", () => {
-      mapView.map.on("mousemove", "institutions", event => profilePopup(event.features[0].id));
+      mapView.map.on("mousemove", "institutions", event => {
+        if (state.view !== "territory") profilePopup(event.features[0].id);
+      });
       mapView.map.setPaintProperty("territory-outline", "line-width", 2);
       mapView.map.setLayoutProperty("territory-label", "icon-anchor", "bottom");
       mapView.map.setLayoutProperty("territory-label", "icon-offset", [0, -10]);
