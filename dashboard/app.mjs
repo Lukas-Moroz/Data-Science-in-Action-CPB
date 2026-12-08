@@ -75,6 +75,54 @@ const load = async (path, bytes = false) => {
   if (!response.ok) throw new Error(`${path} returned ${response.status}`);
   return bytes ? response.arrayBuffer() : response.json();
 };
+let branchProfilesTask, depositsTask;
+const getBranchProfiles = () => branchProfilesTask ??= load("./data/branch_profiles.json").catch(() => null);
+function getDeposits() {
+  if (location.hostname !== "127.0.0.1") return Promise.resolve(null);
+  return depositsTask ??= Promise.all([load("./data/branch_deposits.json"), load("./content/deposits.json")])
+    .then(([data, content]) => ({data, content})).catch(() => null);
+}
+
+export function branchProfile(id, profiles, deposits) {
+  const officeJobs = profiles?.branches[id]?.office_jobs_10min;
+  const deposit = deposits?.data.branches[id];
+  const band = deposit && deposits.content.bands[deposit.band];
+  return {officeJobs, deposits: band ? deposit.deposits_musd : undefined, band};
+}
+
+async function appendBranchProfile(target, id) {
+  if (target.querySelector(".branch-profile")) return;
+  const block = element("div", "", "branch-profile");
+  block.hidden = true;
+  target.append(block);
+  const [profiles, deposits] = await Promise.all([getBranchProfiles(), getDeposits()]);
+  if (!block.isConnected) return;
+  const profile = branchProfile(id, profiles, deposits);
+  if (profile.deposits != null) {
+    const figure = element("p");
+    figure.append(element("strong", `$${number(profile.deposits)}M in deposits, June 2026`));
+    block.append(figure, element("p", profile.band, "branch-deposit-band"));
+  }
+  if (profile.officeJobs != null) block.append(element("p", `Office jobs within a 10-minute drive: ${number(profile.officeJobs)}`));
+  if (profile.deposits != null) {
+    const caveat = element("p", deposits.content.caveat + " ", "muted");
+    const link = element("a", "Sources");
+    link.href = "#sources";
+    link.addEventListener("click", () => { $("sources").open = true; });
+    caveat.append(link);
+    block.append(caveat);
+  }
+  block.hidden = !block.childElementCount;
+}
+
+function profilePopup(id) {
+  const branch = data.offices.get(String(id));
+  if (branch?.category !== "cpb_branch") return;
+  for (const popup of $("map").querySelectorAll(".maplibregl-popup-content")) {
+    const title = popup.querySelector("strong")?.textContent ?? popup.firstChild?.textContent;
+    if (title === branch.name) appendBranchProfile(popup, id);
+  }
+}
 const getTractCoverage = () => coverageTask ??= load("./data/tract_coverage.json").catch(error => {
   coverageTask = undefined;
   throw error;
@@ -236,10 +284,12 @@ function controls() {
       .sort((a, b) => a.properties.name.localeCompare(b.properties.name));
     select.append(option("", "Select a branch"), ...branches.map(({id, properties}) => option(id, properties.name)));
     for (const event of ["focus", "change", "blur"]) {
-      select.addEventListener(event, () => {
+      select.addEventListener(event, change => {
+        if (event === "blur" && change.relatedTarget?.closest?.(".maplibregl-popup-content")) return;
         const branch = event === "blur" ? "" : select.value;
         if (branch && state.tract) selectTract("");
         mapView?.focusTerritory(branch);
+        if (branch) profilePopup(branch);
       });
     }
   }
@@ -357,11 +407,11 @@ function placeSearch() {
     coordinates: geometry.coordinates, tract: null, priority: 0,
   }));
   const offices = data.institutions.features.filter(({properties}) => properties.category !== "cpb_atm" && tracts.has(properties.tract))
-    .map(({properties, geometry}) => ({
+    .map(({id, properties, geometry}) => ({
       // Different banks share mall addresses and branch names, so name the bank.
       name: properties.name, detail: `${properties.bank ?? institutions[properties.category].label} · ${properties.address}`,
       search: fold(`${properties.name} ${properties.bank ?? ""} ${properties.address}`), coordinates: geometry.coordinates, tract: properties.tract,
-      priority: properties.category === "cpb_branch" ? 1 : 2, branch: properties.name,
+      priority: properties.category === "cpb_branch" ? 1 : 2, branch: String(id),
     }));
   const tractsByCode = new Map(data.tracts.features.map(({id, geometry, properties}) => [tractSearchCode(properties.name),
     {name: properties.name, tract: id, geometry}]));
@@ -595,7 +645,11 @@ function renderPlace() {
   node.append(element("h3", tract.name));
   const landmark = data.places.features.find(({geometry}) => tractAt(geometry.coordinates) === tract.geoid);
   if (landmark) node.append(element("p", `Includes ${landmark.properties.name}`, "muted"));
-  if (state.branch) node.append(element("p", `${state.branch} is in this tract.`));
+  const office = data.offices.get(state.branch);
+  if (office) {
+    node.append(element("p", `${office.name} is in this tract.`));
+    if (office.category === "cpb_branch") appendBranchProfile(node, state.branch);
+  }
   const coverage = element("div");
   coverage.id = "place-coverage";
   coverage.setAttribute("aria-live", "polite");
@@ -1258,7 +1312,10 @@ function renderMap() {
       data.labeledTerritory ??= withBranchLabels(data.territory, data.institutions);
       mapView.showTerritory(data.labeledTerritory, state.mode, time());
       const select = $("territory-branch");
-      if (document.activeElement === select) mapView.focusTerritory(select.value);
+      if (document.activeElement === select) {
+        mapView.focusTerritory(select.value);
+        if (select.value) profilePopup(select.value);
+      }
       lastTerritory = territoryKey;
     }
     if (!firstDrawStarted) {
@@ -1317,6 +1374,11 @@ function renderSources() {
     link.addEventListener("click", () => { $("sources").open = true; });
   }
   if (location.hash === "#sources") $("sources").open = true;
+  getDeposits().then(deposits => {
+    if (!deposits) return;
+    const validation = [...$("sources").children].find(node => node.textContent.startsWith("Travel times were checked"));
+    validation?.after(element("p", deposits.content.sources_line));
+  });
   for (const {label, vintage, url} of Object.values(summary.sources)) {
     const row = element("li");
     const link = element("a", label);
@@ -1356,6 +1418,7 @@ async function start() {
   summary = summaryData;
   explanations = content;
   data = {summary, blocks: blockData, tracts: tractData, deserts, institutions: bankData, territory, places, roads};
+  data.offices = new Map(bankData.features.map(({id, properties}) => [String(id), properties]));
   tracts = new Map(tractData.features.map(({id, properties}) => [id, properties]));
   getCurves = curveLookup(summary);
   state.times = {...summary.standards};
@@ -1434,6 +1497,7 @@ async function start() {
     }, showMapError, id => whatif?.chooseOnMap(id), coordinates => whatif?.dropPin(coordinates) ?? false);
     mapView.map.cooperativeGestures.enable();
     mapView.map.once("load", () => {
+      mapView.map.on("mousemove", "institutions", event => profilePopup(event.features[0].id));
       mapView.map.setPaintProperty("territory-outline", "line-width", 2);
       mapView.map.setLayoutProperty("territory-label", "icon-anchor", "bottom");
       mapView.map.setLayoutProperty("territory-label", "icon-offset", [0, -10]);

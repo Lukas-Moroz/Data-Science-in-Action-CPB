@@ -230,7 +230,7 @@ Today a What-if result is a table below the map, and the map itself doesn't chan
 4. **Clear it.** Start over, Clear all scenarios and Discard scenario remove the shading, the fade and the banner.
 - Files: `dashboard/whatif.mjs`, `whatif-panel.mjs`, `map.mjs`, `whatif-model.mjs` (only to expose the scenario block list), `styles.css`, `index.html`, tests, and `docs/agents/reports/C-12.md` with screenshots of the Nānākuli pin and the McCully closing at 1920×1080 and 1093×614.
 
-### C-13 · Branch card: deposits and nearby office jobs · `todo` (start now: L-3 is ready)
+### C-13 · Branch card: deposits and nearby office jobs · `review` ([report](reports/C-13.md))
 **Deposits are local only (user, 8 Dec).** They show when the dashboard runs on 127.0.0.1 and never on github.io: the Pages workflow deletes `data/branch_deposits.json` and `content/deposits.json`. The app fetches both as optional files. If either is missing (404), the card shows only the office-jobs line, Sources has no deposits paragraph, and nothing logs a console error. Office jobs (`data/branch_profiles.json`) are public. Test both cases: with the files, and with them removed, as on Pages.
 1. When the place card or the branch popup shows a CPB branch, add a short block: deposits (`${deposits}M in deposits, June 2026`), the band (`About what this location would predict`, `Below…`, `Above…`, taken verbatim from the content file), and `Office jobs within a 10-minute drive: {n}`, with every number read from the data file.
 2. One line under it, linking to Sources: `caveat` from `content/deposits.json`. Band labels come from its `bands`. Add its `sources_line` as a paragraph in the Sources panel, after the OSRM paragraph.

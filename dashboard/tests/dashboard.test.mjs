@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {blockGeometry, curveLookup, dotStatus, gapsByHex, groupBlockCounts, hexClass, hexKey, hexPolygon, needClass,
   needFactorText, needScore, orderedRepresentation, reachMinute, selectedGroupReach} from "../model.mjs";
-import {tractAccess, tractSearchCode} from "../app.mjs";
+import {branchProfile, tractAccess, tractSearchCode} from "../app.mjs";
 
 const read = url => readFileSync(new URL(url, import.meta.url), "utf8");
 const json = url => JSON.parse(read(url));
@@ -44,6 +44,15 @@ test("tract lookup matches dotted, compact, and prefixed tract numbers", () => {
   for (const query of ["63.01", "6301", "tract 63.01", "Census tract 63.01"]) assert.equal(tractSearchCode(query), "6301");
   assert.equal(tractSearchCode("9400.03"), "940003");
   assert.equal(tractSearchCode("63 Kalihi"), undefined);
+});
+
+test("branch profiles keep public jobs independent of local deposits", () => {
+  const profiles = {branches: {one: {office_jobs_10min: 120}, main: {office_jobs_10min: 800}}};
+  const deposits = {data: {branches: {one: {deposits_musd: 100, band: "about"}}}, content: {bands: {about: "About"}}};
+  assert.deepEqual(branchProfile("one", profiles, deposits), {officeJobs: 120, deposits: 100, band: "About"});
+  assert.equal(branchProfile("one", profiles, null).officeJobs, 120);
+  assert.equal(branchProfile("main", profiles, deposits).deposits, undefined);
+  assert.equal(branchProfile("absent", profiles, deposits).officeJobs, undefined);
 });
 
 test("default and selected slider coverage match the Python access curves", () => {
