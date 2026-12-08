@@ -5,8 +5,8 @@ Rules: [AGENTS.md](../../AGENTS.md). Gemini: [GEMINI.md](../../GEMINI.md). Repor
 
 Now: the dashboard is going public at **https://lukas-moroz.github.io/Data-Science-in-Action-CPB/** so CPB staff can use it on their own, from an emailed link or a QR code, with no presenter there.
 - **Round 2 goal (user, 8 Dec):** the dashboard is shown live during the final presentation and sent to CPB afterwards as a take-home. It has to look good on the projector while the presenter talks, be easy to walk through, and answer **"where would a new branch help most?"**, which today it can't do without guessing pins.
-- **Codex:** C-12 and C-16 now. C-15 now, except its last two stops. C-13 and C-14 wait for Claude's data (L-1 to L-3); each says when it can start.
-- **Claude:** L-1 to L-3 (new data files and wording), then L-4.
+- **Codex:** C-12 and C-16 done. C-13, C-14 and C-17 now, then finish C-15.
+- **Claude:** L-1 to L-3 ready. L-4 (talk script) next.
 - **Gemini:** G-7 after C-12 to C-16 are in review.
 - The public site redeploys on every push to `access-dashboard`, about 2 minutes later. Only the user decides when to push, so test locally on 127.0.0.1 and treat the public URL as "whatever was last pushed".
 
@@ -222,7 +222,7 @@ From Gemini's G-5 report (`git show dashboard_design_audit:docs/agents/reports/G
 - **Not approved, leave as is:** renaming Gaps only, Route unknown, ±, Census tract or the Sources citations; the "deposit team" note (the audience is CPB, and the user has confirmed it).
 - Files: `dashboard/app.mjs`, `whatif-panel.mjs`, `map.mjs`, `index.html`, `styles.css`, tests, the drill and smoke scripts if labels change, and `docs/agents/reports/C-11.md` with screenshots at 390×844 and 1093×614.
 
-### C-12 · Show the change on the map · `review` ([report](reports/C-12.md))
+### C-12 · Show the change on the map · `done` (66f476e)
 Today a What-if result is a table below the map, and the map itself doesn't change. The room should *see* the gain.
 1. **Shade the blocks that change.** When the active scenario has a result, draw the blocks whose CPB reach changes at the current mode, time limit and group, on top of the reach colors: those that **gain** reach (add a branch) in one color and those that **lose** it (close a branch) in another. Neither may be one of the four reach colors (blue, orange, brown, lavender). Run the palette through the dataviz validator against the map's colors and put its output in the report. Everything else on the map fades to about 40% while a scenario is shown. Take the block list from the same calculation that fills the scenario table, so the map and the table can't disagree; add a unit test that the shaded population equals the table's number.
 2. **Result banner on the map.** A one-line overlay at the top of the map: `+26,854 residents within a 10-minute drive of CPB` (closing: `−16,629 residents within a 15-minute walk of CPB`), with ± as in the table, and a `Details ↓` link to the scenario card. Read the number from the scenario result; never hard-code it. With 2 or 3 scenarios, the banner shows the active one and names it ("Scenario 2").
@@ -230,22 +230,24 @@ Today a What-if result is a table below the map, and the map itself doesn't chan
 4. **Clear it.** Start over, Clear all scenarios and Discard scenario remove the shading, the fade and the banner.
 - Files: `dashboard/whatif.mjs`, `whatif-panel.mjs`, `map.mjs`, `whatif-model.mjs` (only to expose the scenario block list), `styles.css`, `index.html`, tests, and `docs/agents/reports/C-12.md` with screenshots of the Nānākuli pin and the McCully closing at 1920×1080 and 1093×614.
 
-### C-13 · Branch card: deposits and nearby office jobs · `todo` (after L-3 says `ready`)
+### C-13 · Branch card: deposits and nearby office jobs · `todo` (start now: L-3 is ready)
 Uses the teammate deposit model. Claude puts the data in `dashboard/data/branch_profiles.json` and the wording in `dashboard/content/explainers.json` under `deposits`.
 1. When the place card or the branch popup shows a CPB branch, add a short block: deposits (`${deposits}M in deposits, June 2026`), the band (`About what this location would predict`, `Below…`, `Above…`, taken verbatim from the content file), and `Office jobs within a 10-minute drive: {n}`, with every number read from the data file.
-2. One line under it, linking to Sources: the band text's caveat from the content file. No ratios and no predicted dollar amounts are shown anywhere; the data file won't contain them.
+2. One line under it, linking to Sources: `deposits.caveat` from the content file. Band labels come from `deposits.bands`. Add `deposits.sources_line` as a paragraph in the Sources panel, after the OSRM paragraph.
+   - Data: `branch_profiles.json` → `branches[<branch id>]` = `{office_jobs_10min, deposits_musd?, band?}`. The main office (220 S King St) has office jobs but no deposits or band, since it books deposits for the whole bank: show only the office-jobs line for it. No ratios and no predicted dollar amounts are shown anywhere; the data file won't contain them.
 3. Branches missing from the file show nothing extra (no "n/a").
 - Files: `dashboard/app.mjs`, `styles.css`, tests, `docs/agents/reports/C-13.md` with screenshots of McCully, Kāneʻohe and Mānoa at 1920×1080.
 
-### C-14 · "Where would a new branch help most?" · `todo` (after L-1 and L-2 say `ready`)
+### C-14 · "Where would a new branch help most?" · `todo` (start now: L-1 and L-2 are ready)
 Claude puts a ranked list in `dashboard/data/best_sites.json` and the wording in `explainers.json` under `best_sites`.
-1. In What-if, above the scenario cards, a compact ranked list titled from the content file, five rows. Each row: rank, place name, address or "Exploratory point", `+N residents` with ±, and `Office jobs within 10 min`. Rows are cumulative ("each site counts only people the sites above it don't already reach"); show the content file's one-line note saying so.
+1. In What-if, above the scenario cards, a compact ranked list titled `best_sites.title`, five rows. Each row: rank, place name, address or "Exploratory point", `+gain ± gain_moe residents`, and office jobs within 10 min. Under the list: `best_sites.note`, then `best_sites.military` with `{military}` filled from `military_beyond`, and `best_sites.jobs` as the office-jobs column's explanation (a tooltip or footnote). Each row's number is that site **on its own**, exactly what its scenario shows: add a unit test that loading each row gives a banner number equal to the row's `gain`.
 2. **One click per row** loads that site as a new scenario (the same as choosing it from the modeled-sites list), runs C-12's shading and banner, and fits the map. Clicking row 2 while row 1 is loaded adds a second scenario, so stacking rows 1 and 2 is two clicks.
 3. Small map markers numbered 1–5 at the sites while the What-if panel is open.
 4. The list is fixed to its own standard (drive, 10 min) and says so. If the slider or mode is elsewhere, the list stays and shows a muted note: `Ranked for a 10-minute drive.`
+- Data: `best_sites.json` = `{standard: {mode, minutes}, ranked_on, max_overlap, military_beyond, military_beyond_moe, rows: [{rank, site_id, place, address (null for exploratory), kind, gain, gain_moe, gain_civilian, office_jobs_10min}]}`. `site_id` matches `whatif/index.json` additions. Rows are ranked by `gain_civilian`; display `gain`.
 - Files: `dashboard/whatif-panel.mjs`, `whatif.mjs`, `map.mjs`, `styles.css`, `index.html`, tests, smoke step (click row 1, banner shows a number above 0), `docs/agents/reports/C-14.md` with screenshots at 1920×1080, 1280×720 and 390×844.
 
-### C-15 · Demo stops for the talk and the take-home · `todo` (stops 1–3 now; 4–5 after C-13 and C-14)
+### C-15 · Demo stops for the talk and the take-home · `doing (Codex)` (stops 1–3 verified locally; 4–5 after C-13 and C-14) ([progress report](reports/C-15.md))
 The presenter has 2–3 minutes. CPB staff at home need the same path without a presenter.
 1. A `Tour` control in the top bar (it must still fit on one row at 1093×614) opens a small step strip over the map: `1 of 5`, a one-sentence caption, `Back` and `Next`, and `Close`. Each step sets the dashboard state in one go, using the existing shared-link state, and animates the map there.
 2. The stops, with captions exactly as written; the numbers in braces come from the screen at run time, never hard-coded:
@@ -259,12 +261,20 @@ The presenter has 2–3 minutes. CPB staff at home need the same path without a 
 5. Add the tour to `smoke.mjs` (every step reaches its state with no console errors) and replace the drill's Q-paths that the tour now shortens.
 - Files: `dashboard/app.mjs`, a new `dashboard/tour.mjs`, `index.html`, `styles.css`, the smoke and drill scripts, `docs/agents/reports/C-15.md` with a screenshot of each step at 1920×1080.
 
-### C-16 · Polish from G-6 · `review` ([report](reports/C-16.md))
+### C-16 · Polish from G-6 · `done` (16cd6ec)
 From `git show dashboard_design_audit:docs/agents/reports/G-6.md`.
 1. **G6-01.** `Scroll for more →` shows whenever the scenario strip overflows, including 3 cards at 1093×614. Recheck on card add, card remove and resize.
 2. **G6-02 search.** Typing a tract number (`63.01`, `6301`, `tract 63.01`) in Find a place or branch lists that tract, which opens its place card.
 3. **G6-02 guide.** At 1093×614 the first-visit guide covers less of the map: dock it to the right side of the map, below the zoom buttons, at most 360 px wide. Got it stays fully visible.
 - Files: `dashboard/app.mjs`, `whatif-panel.mjs`, `styles.css`, tests, `docs/agents/reports/C-16.md` with screenshots at 1093×614.
+
+### C-17 · Map colors that read apart · `todo` (start now; map.mjs isn't part of C-15)
+The user: "Other bank or credit union only" and "No branch within reach" look like shades of one color, and "Route unknown" looks like a pale CPB blue. Claude ran the dataviz validator (`validate_palette.js`, all pairs, surface `#faf6e8`). The current set fails: unknown vs other-only ΔE 14.6 normal vision. The new set passes all checks at full strength (worst CVD ΔE 21.4). Gold is under 3:1 against land, like today's orange, so the legend and table view stay. C-12's gain and loss colors stay; each is at least ΔE 31 from every veiled base color.
+1. `reachColors` in `map.mjs`: reached `#2a7bbf`, alternate `#e0a423`, outside `#b3242f`, unknown `#8f9296`.
+2. **Route unknown gets texture and no fade.** Pale versions of any gray merge with pale blue and gold (ΔE under 9 at 35–50% strength), so draw unknown blocks at full strength regardless of the selected group's density, with a 45° hatch (white lines about 1.5 px every 6 px over the gray), via a MapLibre `fill-pattern` image. The legend and the compact key swatch show the same hatch.
+3. Everything that shows these four colors changes together: map fills, the compact key, the full legend, the place card and table chips, the backup stills script and any "any bank" variant (`anyReachLabels`). Need colors, hexagons, institutions and scenario colors don't change.
+4. Re-run `backup_stills.mjs` so `docs/presentation/backup/` matches.
+- Files: `dashboard/map.mjs`, `styles.css`, `app.mjs` only if a chip color lives there, `backup_stills.mjs`, the regenerated stills, `docs/agents/reports/C-17.md` with before/after screenshots at 1920×1080 (default view, Gaps only, and zoomed into Honolulu where unknown blocks sit next to CPB blocks).
 
 ### C-2 candidates from C-4: merged into C-2 above, except performance
 - **Q18:** Reset map view should also clear What-if markers, or the presenter needs one obvious "Start over".
@@ -280,9 +290,9 @@ From `git show dashboard_design_audit:docs/agents/reports/G-6.md`.
 ## Claude (lead)
 
 ### Round 2 (8 Dec): data for the new features
-- **L-1 · Best new sites** · `doing`. `dashboard/data/best_sites.json`: five sites chosen one after another at the drive 10-minute standard, each counting only residents the CPB network plus the sites above it don't reach. Ranked on residents **outside military installations** (about 45,000 of the 172,707 beyond reach live on a base and bank there); the file also carries each row's all-resident gain and the island-wide military count. ± by the dashboard's own MOE method. Fields: `standard {mode, minutes}`, `military_beyond`, `rows[] {rank, site_id, place, address, kind, gain, gain_moe, gain_all, office_jobs_10min}`. Wording under `best_sites` in `explainers.json`.
-- **L-2 · Office jobs within a 10-minute drive** · `todo`. LODES 2022 workplace jobs (sectors CNS09–CNS13, the deposit model's definition), counted on our own drive network for each modeled site and each CPB branch. Fills `office_jobs_10min` in L-1 and L-3.
-- **L-3 · Branch deposits** · `todo`. From the teammate model, [KantaS12/cpb-branch-model](https://github.com/KantaS12/cpb-branch-model) at 08fc2a8, `results/branch_actual_vs_predicted.csv`. `dashboard/data/branch_profiles.json` keyed by branch id: `deposits_musd`, `band` (`below` under 0.5× the model, `about` 0.5–2×, `above` over 2×; a typical branch is off by about 2× either way), `office_jobs_10min`. Wording and caveat under `deposits` in `explainers.json`, Sources line. Needs the teammate's OK before the public link is shared.
+- **L-1 · Best new sites** · `ready` (`best-sites` command, `src/cpb_analysis/site_ranking.py`). Five sites at the drive 10-minute standard, best first, skipping any site whose gain is more than 10% people already reached by a site above it, so the rows are separate areas and roughly add up. Ranked on residents outside military installations (45,018 ± 1,644 of the 172,707 beyond reach live on one); each row's displayed `gain` is the all-resident number its scenario shows, matching the panel to the person (checked against the Nānākuli pin, 26,854 ± 2,186). Result: Waiʻanae 36,629, Lāʻie 10,603, Haleʻiwa 9,016, Salt Lake 6,606, Waimānalo 6,162. Full table: `outputs/site_ranking/all_sites.csv`.
+- **L-2 · Office jobs within a 10-minute drive** · `ready`. LODES 2022 CNS09–CNS13, 66,714 office jobs on 1,775 Oʻahu workplace blocks (43 jobs on 10 blocks didn't snap), routed to every modeled site and branch on the dashboard's drive network. The best sites for residents have 123–6,307 office jobs nearby; downtown sites have about 49,000.
+- **L-3 · Branch deposits** · `ready`. `data/raw/team_deposit_model/` holds the teammate CSV unmodified (commit 08fc2a8). All 19 Oʻahu CPB branches matched by address, and every deposit equals our FDIC cache. Bands: below for Mānoa, Wahiawā, Ward and ʻEwa; above for Kāneʻohe, Mapunapuna and Waikīkī; about for the rest. Wording under `deposits` and `best_sites` in `explainers.json`. Needs the teammate's OK before the public link goes to CPB.
 - **L-4 · Talk script** · `todo`. A 2–3 minute script that follows C-15's five stops, in `docs/presentation/`.
 
 - **Route validation against OSRM**: `done` (28d40c8, results in c27445e). This compares the dashboard's drive and walk times with the free public OSRM server on 300 sampled blocks. Files: `src/cpb_analysis/route_validation.py`, `tests/test_route_validation.py`, `validate-routes` in `cli.py`, `outputs/route_validation/`. Others: don't touch these files.
