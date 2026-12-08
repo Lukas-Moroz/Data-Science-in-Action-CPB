@@ -128,6 +128,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
   const rankedButtons = new Map();
   let sources, indexTask, inventoryTask, rankingsTask, rankings, active, picking = false, resetVersion = 0, nextId = 0;
   let rankedVisible = false;
+  let presented;
   const getIndex = () => indexTask ??= fetchData("./data/whatif/index.json").catch(error => {
     indexTask = undefined;
     throw error;
@@ -145,7 +146,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
   }
 
   async function openRankings() {
-    if (rankedVisible) return;
+    if (rankedVisible && rankings) return rankings;
     rankedVisible = true;
     try {
       rankingsTask ??= Promise.all([fetchData("./data/best_sites.json"), fetchData("./content/explainers.json"), getIndex()]);
@@ -178,6 +179,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
         syncStartButtons();
       }
       setRankedVisibility(true);
+      return rankings;
     } catch (error) {
       rankingsTask = undefined;
       rankedVisible = false;
@@ -208,7 +210,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
 
   document.getElementById("whatif-nav").addEventListener("click", openRankings);
   const rankingObserver = new IntersectionObserver(entries => {
-    if (entries.some(entry => entry.isIntersecting)) openRankings();
+    if (!presented && entries.some(entry => entry.isIntersecting)) openRankings();
   });
   rankingObserver.observe(ranked.parentElement);
   for (const link of document.querySelectorAll(".masthead nav a:not(#whatif-nav)")) {
@@ -461,7 +463,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     return render(scenario);
   }
 
-  function addScenario(initialAction) {
+  function addScenario(initialAction, focus) {
     if (scenarios.length >= sources.index.scenario_limit) return;
     const card = node("article", null, "scenario-card");
     const action = node("select"), select = node("select");
@@ -533,7 +535,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     fillSites(scenario);
     highlight(active);
     syncStartButtons();
-    action.focus();
+    if (focus) action.focus();
     showScrollHint();
     return scenario;
   }
@@ -551,7 +553,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
   }
   resetButton.addEventListener("click", () => reset(true));
 
-  async function startScenario(action) {
+  async function startScenario(action, focus = true) {
     const version = resetVersion;
     if (!sources) {
       syncStartButtons(true);
@@ -575,17 +577,17 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
         return;
       }
     }
-    return addScenario(action);
+    return addScenario(action, focus);
   }
 
-  async function openModeledScenario(action, id) {
+  async function openModeledScenario(action, id, {focus = true} = {}) {
     const existing = scenarios.find(scenario => scenario.action === action && scenario.site === id);
     if (existing) {
       highlight(existing);
       return existing;
     }
-    const scenario = await startScenario(action);
-    if (!scenario) return null;
+    const scenario = await startScenario(action, focus);
+    if (!scenario || !scenarios.includes(scenario)) return null;
     await chooseSite(scenario, id);
     syncStartButtons();
     return scenario;
@@ -597,6 +599,28 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
   return {
     reset,
     openModeledScenario,
+    openRankings,
+    beginPresentation() {
+      presented = {cards: [...scenarios], active, picking, rankedVisible, scroll: grid.scrollLeft};
+    },
+    clearPresentationStop() {
+      reset();
+      setRankedVisibility(false);
+      notice.textContent = "";
+    },
+    endPresentation() {
+      reset();
+      scenarios.push(...presented.cards);
+      grid.replaceChildren(...scenarios.map(scenario => scenario.card));
+      grid.scrollLeft = presented.scroll;
+      resetButton.hidden = !scenarios.length;
+      highlight(presented.active, presented.picking);
+      setRankedVisibility(presented.rankedVisible);
+      syncStartButtons();
+      showScrollHint();
+      notice.textContent = "";
+      presented = undefined;
+    },
     dropPin(coordinates, atCenter) {
       if (!picking || active?.action !== "add") return false;
       placePin(active, coordinates, atCenter);

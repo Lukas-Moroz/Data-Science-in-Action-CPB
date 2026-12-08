@@ -12,9 +12,8 @@ const modes = ["Drive", "Walk", "Bus"];
 const timeout = 20_000;
 const integers = new Intl.NumberFormat("en-US", {maximumFractionDigits: 0});
 
-function expectedHeadline(summary, mode) {
+function expectedHeadline(summary, mode, minutes = summary.standards[mode]) {
   const columns = summary.curve_columns;
-  const minutes = summary.standards[mode];
   const values = summary.curves[`${mode}/cpb`].find(row =>
     row[columns.indexOf("group")] === "all_residents" && row[columns.indexOf("minutes")] === minutes);
   assert.ok(values, `No CPB all-residents estimate for ${mode} at ${minutes} minutes`);
@@ -75,6 +74,53 @@ async function runViewport(browser, url, summary, {width, height, scale}) {
       assert.equal(await page.locator("#network").inputValue(), "cpb");
       assert.equal(await page.locator("#group").inputValue(), "all_residents");
       assert.equal(await headline.innerText(), expectedHeadline(summary, "drive"));
+    });
+
+    await step("Tour. Verify all five stops and return to the original settings", async () => {
+      const button = name => page.getByRole("button", {name, exact: true});
+      const tour = page.getByRole("complementary", {name: "Dashboard tour"});
+      const progress = tour.locator("#tour-progress");
+      await modeControl("Walk").check();
+      const initialUrl = page.url();
+      await button("How to use").click();
+      await button("New here? Take the 1-minute tour.").click();
+      await tour.getByText(/Today: .*10-minute drive/).waitFor();
+      assert.equal(await progress.innerText(), "1 of 5");
+      assert.ok(await modeControl("Drive").isChecked());
+      assert.equal(await headline.innerText(), expectedHeadline(summary, "drive", 10));
+      await page.keyboard.press("ArrowRight");
+      await tour.getByText(/By bus the gap is wider: .*30 minutes/).waitFor();
+      assert.equal(await progress.innerText(), "2 of 5");
+      assert.ok(await modeControl("Bus").isChecked());
+      assert.ok(await page.locator("#gaps-only").isChecked());
+      assert.equal(await headline.innerText(), expectedHeadline(summary, "bus", 30));
+      await tour.getByRole("button", {name: "Next", exact: true}).click();
+      await page.locator("#representation").getByRole("complementary", {name: "Dashboard tour"}).waitFor();
+      assert.equal(await progress.innerText(), "3 of 5");
+      assert.ok(await modeControl("Bus").isChecked());
+      assert.equal(await page.locator("#time-bus").inputValue(), "30");
+      await page.keyboard.press("ArrowRight");
+      await tour.getByText(/Closing it would cost .* residents walking access/).waitFor();
+      assert.equal(await progress.innerText(), "4 of 5");
+      assert.ok(await modeControl("Walk").isChecked());
+      assert.equal(await page.locator("#time-walk").inputValue(), "15");
+      assert.match(await page.locator("#place-content").innerText(), /McCully Branch is in this tract/);
+      assert.match(await page.locator("#scenario-impact-text").innerText(), /^−[\d,]+ ± [\d,]+ residents/);
+      await page.keyboard.press("ArrowRight");
+      await tour.getByText(/A branch on the Waiʻanae coast would bring/).waitFor();
+      assert.equal(await progress.innerText(), "5 of 5");
+      assert.ok(await modeControl("Drive").isChecked());
+      const gain = await page.locator("#best-sites-rows .site-gain").first().textContent();
+      assert.match(await page.locator("#scenario-impact-text").innerText(), new RegExp(gain.replace(/[+]/g, "\\+")));
+      await page.keyboard.press("ArrowLeft");
+      await tour.getByText(/Closing it would cost/).waitFor();
+      assert.equal(await progress.innerText(), "4 of 5");
+      await tour.getByRole("button", {name: "Close", exact: true}).click();
+      await tour.waitFor({state: "hidden"});
+      assert.ok(await modeControl("Walk").isChecked());
+      assert.equal(page.url(), initialUrl, "The tour changed the original shared URL");
+      assert.equal(await page.locator("#scenario-grid article").count(), 0, "Tour scenarios leaked into the prior view");
+      await button("Start over").click();
     });
 
     await step("3. Search Waiʻanae and open the first result", async () => {

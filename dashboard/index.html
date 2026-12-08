@@ -63,6 +63,7 @@
             <button type="button" class="tool" id="reset-map">Start over</button>
             <button type="button" class="tool" id="about-map" aria-controls="drawer" aria-expanded="false">About this map</button>
             <button type="button" class="tool" id="show-guide" aria-controls="first-visit-guide" aria-expanded="false">How to use</button>
+            <button type="button" class="tool" id="start-tour" aria-controls="tour-strip" aria-expanded="false">Tour</button>
             <button class="tool" id="map-table-button" type="button" aria-expanded="false" aria-controls="map-table">View as table</button>
             <button class="tool" id="copy-map" type="button">Copy map link</button>
             <a id="map-sources" href="#sources">Sources</a>
@@ -83,10 +84,19 @@
             <button type="button" class="tool" id="cancel-pick">Cancel (Esc)</button>
             <button type="button" class="tool" id="jump-results" hidden>View scenario results</button>
           </div>
+          <div id="tour-demo-anchor"></div>
           <div class="map-frame">
             <div class="map-stage">
               <div class="map-canvas">
                 <div id="map" aria-label="Map of branch access on Oʻahu. Use Find a place, or the census tract list, to select a place without the map."></div>
+                <aside id="tour-strip" class="tour-strip" aria-label="Dashboard tour" hidden>
+                  <p role="status"><strong id="tour-progress"></strong> <span id="tour-caption"></span></p>
+                  <div class="tour-controls">
+                    <button type="button" class="tool" id="tour-back">Back</button>
+                    <button type="button" class="tool" id="tour-next">Next</button>
+                    <button type="button" class="tool" id="tour-close">Close</button>
+                  </div>
+                </aside>
                 <div id="scenario-impact" class="scenario-impact" hidden>
                   <span id="scenario-impact-text" role="status"></span>
                   <a id="scenario-impact-details" href="#whatif">Details ↓</a>
@@ -96,7 +106,10 @@
               <div id="pin-center" hidden aria-hidden="true">+</div>
               <div id="map-message" hidden></div>
               <aside id="first-visit-guide" class="first-visit-guide" aria-labelledby="guide-heading" hidden>
-                <h3 id="guide-heading" tabindex="-1">Try these</h3>
+                <div class="guide-header">
+                  <h3 id="guide-heading" tabindex="-1">Try these</h3>
+                  <button type="button" id="guide-tour" class="guide-tour">New here? Take the 1-minute tour.</button>
+                </div>
                 <ul>
                   <li><strong>See who is beyond reach:</strong> the number above the map counts residents beyond a 10-minute drive to a CPB branch. Turn on Gaps only (on a phone, under Map filters) to see where they live.</li>
                   <li><strong>Find a neighborhood:</strong> type a place or a branch in Find a place or branch.</li>

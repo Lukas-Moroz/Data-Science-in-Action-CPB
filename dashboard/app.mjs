@@ -5,6 +5,7 @@ import {anyReachLabels, desertStyle, hexColors, institutions, makeMap, needColor
 import {optionsForBlock, territoryId} from "./whatif-model.mjs";
 import {createWhatifPanel} from "./whatif-panel.mjs";
 import {renderScenarioPins} from "./whatif.mjs";
+import {createTour} from "./tour.mjs";
 
 const $ = id => document.getElementById(id);
 const whole = new Intl.NumberFormat("en-US", {maximumFractionDigits: 0});
@@ -33,7 +34,7 @@ const state = {
   need: new Set(),
 };
 let summary, getCurves, mapView, tracts, data, explanations, selectedCoverage;
-let coverageTask, populationTask, renderingError, whatif;
+let coverageTask, populationTask, renderingError, whatif, tour;
 let scenarioMarkers = {sites: [], pins: []};
 const scenarioPins = new Map();
 let mapReady = false;
@@ -302,7 +303,7 @@ function controls() {
     renderRepresentation(getCurves(state.mode, state.network, time()));
   });
   $("copy-map").addEventListener("click", async () => {
-    const url = new URL(location.href);
+    const url = currentViewUrl();
     url.hash = "access-map";
     $("map-url").hidden = true;
     try {
@@ -513,7 +514,7 @@ function renderDrawer() {
 }
 
 // Map settings live in the query string, so Back steps through them and links reproduce a view.
-let defaults, camera, restoring = false, lastSearch;
+let defaults, camera, restoring = false, lastSearch, tourRestoredCamera;
 function viewSettings() {
   return {
     view: state.view, gaps: state.gaps ? "1" : "", others: state.others ? "1" : "", deserts: state.deserts ? "1" : "",
@@ -524,37 +525,51 @@ function viewSettings() {
   };
 }
 
-function recordView() {
-  if (!defaults || restoring) return;
+function currentViewUrl() {
   const url = new URL(location.href);
   for (const [key, value] of Object.entries(viewSettings())) {
     if (value === defaults[key]) url.searchParams.delete(key);
     else url.searchParams.set(key, value);
   }
+  return url;
+}
+
+function recordView() {
+  if (!defaults || restoring || tour?.active) return;
+  const url = currentViewUrl();
   if (url.search !== location.search) history.pushState(null, "", url);
   lastSearch = url.search;
 }
 
-function recordCamera(event) {
-  if (restoring || event?.layoutResize) return;
+function mapCamera() {
   const map = mapView.map;
   const {lng, lat} = map.getCenter();
-  camera = [lng, lat, map.getZoom()].map(n => Number(n.toFixed(6)));
+  return [lng, lat, map.getZoom()].map(n => Number(n.toFixed(6)));
+}
+
+function recordCamera(event) {
+  if (restoring || event?.layoutResize) return;
+  const next = mapCamera();
+  // The map can emit a moveend when the Tour strip is removed and its canvas resizes.
+  if (tourRestoredCamera?.every((value, index) => value === next[index])) return;
+  tourRestoredCamera = undefined;
+  camera = next;
   recordView();
 }
 
-function fitIsland() {
-  mapView.map.fitBounds(summary.bounds, {padding: {top: 24, bottom: 30, left: 24, right: 56}, duration: 0});
+function fitIsland(duration = 0) {
+  mapView.map.fitBounds(summary.bounds, {padding: {top: 24, bottom: 30, left: 24, right: 56}, duration});
 }
 
-function restoreCamera() {
+function restoreCamera(animate = false) {
   if (!mapReady) return;
   const map = mapView.map;
-  if (camera) map.jumpTo({center: camera.slice(0, 2), zoom: camera[2]});
-  else fitIsland();
+  const duration = animate ? 550 : 0;
+  if (camera) map.easeTo({center: camera.slice(0, 2), zoom: camera[2], duration});
+  else fitIsland(duration);
 }
 
-function restoreView(params) {
+function restoreView(params, {animate = false, branch} = {}) {
   restoring = true;
   $("place-search").value = "";
   $("place-matches").replaceChildren();
@@ -580,12 +595,12 @@ function restoreView(params) {
   const coordinates = read("camera").split(",").map(Number);
   camera = coordinates.length === 3 && coordinates.every(Number.isFinite) && Math.abs(coordinates[0]) <= 180
     && Math.abs(coordinates[1]) < 85 && coordinates[2] >= 8 && coordinates[2] <= 16 ? coordinates : null;
-  restoreCamera();
-  selectTract(read("tract"), false);
+  selectTract(read("tract"), false, branch);
   state.table = allowed("tablelayer", Object.keys(titles));
   $("table-layer").value = state.table;
   $("rank-measure").value = allowed("rank", ["count", "share"]);
   showTable(read("table") === "open");
+  restoreCamera(animate);
   update();
   restoring = false;
 }
@@ -596,6 +611,7 @@ function initializeMapHistory() {
   restoreView(new URLSearchParams(lastSearch));
   $("filters").addEventListener("change", recordView);
   window.addEventListener("popstate", () => {
+    tour?.finish();
     if (location.search !== lastSearch) restoreView(new URLSearchParams(location.search));
     lastSearch = location.search;
   });
@@ -610,12 +626,89 @@ function initializeMapHistory() {
     else if (state.tract) closePlace();
   });
   $("reset-map").addEventListener("click", () => {
+    tour?.finish();
     whatif?.reset();
     $("toggle-filters").setAttribute("aria-expanded", "false");
     state.about = false;
     restoreView(new URLSearchParams());
     $("territory-branch").value = "";
     recordView();
+  });
+}
+
+function initializeTour() {
+  const [mccullyId, mccully] = [...data.offices].find(([, office]) =>
+    office.category === "cpb_branch" && office.name === "McCully Branch") ?? [];
+  tour = createTour({
+    steps: [
+      {params: "mode=drive&drive=10", caption: beyond => `Today: ${beyond} Oʻahu residents are beyond a 10-minute drive to a CPB branch.`},
+      {params: "mode=bus&bus=30&gaps=1", caption: beyond => `By bus the gap is wider: ${beyond} residents are more than 30 minutes from a CPB branch.`},
+      {params: "mode=bus&bus=30", section: "representation",
+        caption: () => "Some groups are left out more than others. Compare the share within reach."},
+      {params: "mode=walk&walk=15", section: "tour-demo-anchor", demo: "mccully"},
+      {params: "mode=drive&drive=10", section: "tour-demo-anchor", demo: "ranked"},
+    ],
+    capture() {
+      whatif?.beginPresentation();
+      return {params: currentViewUrl().searchParams, branch: state.branch, about: state.about,
+        ratioOrder: state.ratioOrder, allGroups: state.allGroups, scroll: window.scrollY,
+        search: $("place-search").value, filters: $("toggle-filters").getAttribute("aria-expanded"),
+        territory: $("territory-branch").value, opener: placeOpener};
+    },
+    async apply({params, caption, section, demo}, isCurrent) {
+      whatif?.clearPresentationStop();
+      state.about = false;
+      state.allGroups = false;
+      state.ratioOrder = "ascending";
+      $("toggle-filters").setAttribute("aria-expanded", "false");
+      const settings = new URLSearchParams(params);
+      settings.set("network", "cpb");
+      settings.set("group", "all_residents");
+      if (demo === "mccully" && mccully) settings.set("tract", mccully.tract);
+      restoreView(settings, {animate: !demo, branch: demo === "mccully" ? mccullyId : undefined});
+      const target = $(section === "representation" ? section : "access-map");
+      const top = target.getBoundingClientRect().top;
+      if (section === "representation" || top < 0 || top > innerHeight / 2) target.scrollIntoView({block: "start"});
+      if (!demo) return caption($("claim-number").textContent);
+      if (demo === "mccully") {
+        if (!mccully || !whatif) throw new Error("McCully’s scenario is unavailable.");
+        const [scenario, deposits] = await Promise.all([
+          whatif.openModeledScenario("remove", `remove-${mccullyId}`, {focus: false}), getDeposits(),
+        ]);
+        if (!isCurrent()) return "";
+        const walk = [...scenario?.result.querySelectorAll("tbody tr") ?? []]
+          .find(row => row.cells[0].textContent.startsWith("Walk"))?.cells[1].textContent.split(" ± ")[0];
+        if (!walk) throw new Error("McCully’s walking estimate is unavailable.");
+        const lead = deposits?.data.branches[mccullyId]?.band === "about" ? "McCully holds about what its location predicts. " : "";
+        return `${lead}Closing it would cost ${walk} residents walking access and almost no one driving access.`;
+      }
+      const ranked = await whatif?.openRankings();
+      if (!isCurrent()) return "";
+      if (!ranked?.rows.length) throw new Error("The ranked sites are unavailable.");
+      const scenario = await whatif.openModeledScenario("add", ranked.rows[0].site_id, {focus: false});
+      if (!isCurrent()) return "";
+      const gain = $("best-sites-rows").querySelector(".site-gain")?.textContent.match(/^\+([\d,]+)/)?.[1];
+      if (!scenario || !gain) throw new Error("The first ranked scenario is unavailable.");
+      return `A branch on the Waiʻanae coast would bring ${gain} more residents within a 10-minute drive, more than any other site we modeled.`;
+    },
+    restore(saved) {
+      whatif?.clearPresentationStop();
+      state.about = saved.about;
+      state.allGroups = saved.allGroups;
+      state.ratioOrder = saved.ratioOrder;
+      placeOpener = saved.opener;
+      $("toggle-filters").setAttribute("aria-expanded", saved.filters);
+      $("territory-branch").value = saved.territory;
+      restoreView(saved.params, {branch: saved.branch});
+      restoring = true;
+      whatif?.endPresentation();
+      restoreCamera();
+      if (mapReady) tourRestoredCamera = mapCamera();
+      restoring = false;
+      $("place-search").value = saved.search;
+      if (saved.search) $("place-search").dispatchEvent(new Event("input"));
+      window.scrollTo(0, saved.scroll);
+    },
   });
 }
 
@@ -1480,6 +1573,7 @@ async function start() {
   initializeGuide();
   placeSearch();
   initializeMapHistory();
+  initializeTour();
   renderPlace();
   renderSources();
   for (const id of ["workspace", "representation", "sources"]) $(id).hidden = false;
@@ -1494,7 +1588,7 @@ async function start() {
       lastPick = {id: String(id), at};
       selectTract(String(id) === state.tract ? "" : id);
       if (state.tract) placeOpener = mapView.map.getCanvas();
-    }, showMapError, id => whatif?.chooseOnMap(id), coordinates => whatif?.dropPin(coordinates) ?? false);
+    }, showMapError, id => !tour?.active && whatif?.chooseOnMap(id), coordinates => !tour?.active && (whatif?.dropPin(coordinates) ?? false));
     mapView.map.cooperativeGestures.enable();
     mapView.map.once("load", () => {
       mapView.map.on("mousemove", "institutions", event => profilePopup(event.features[0].id));

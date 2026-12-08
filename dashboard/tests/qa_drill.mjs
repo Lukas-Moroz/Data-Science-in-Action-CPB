@@ -190,12 +190,6 @@ function drill(page, context, save) {
   async function population() {
     return text(place.getByText("Population", {exact: true}).locator("xpath=following-sibling::dd[1]"));
   }
-  async function addScenario(action = "Test a new site") {
-    await click(button(action), action);
-    const card = whatif.getByRole("article").last();
-    await card.getByRole("combobox", {name: "Action", exact: true}).waitFor();
-    return card;
-  }
   async function driveOutcome(card) {
     const table = card.getByRole("table", {name: "Scenario outcomes by travel mode"});
     const row = table.getByRole("row").filter({hasText: /^Drive/});
@@ -260,13 +254,14 @@ function drill(page, context, save) {
       return answer;
     },
     async 7() {
-      await standard();
-      if (await whatif.getByRole("article").count() >= 3) await clearScenarios();
-      await click(nav("What-if"), "What-if");
-      const card = await addScenario("Test closing a branch");
-      const branches = card.getByRole("combobox", {name: "Branch to remove", exact: true});
-      const label = normalize(await branches.getByRole("option", {name: /McCully/i}).first().textContent());
-      await select(branches, label, "Select McCully Branch");
+      await map();
+      await click(button("Tour"), "Open Tour");
+      const tour = page.getByRole("complementary", {name: "Dashboard tour"});
+      for (const stop of [2, 3, 4]) {
+        await click(tour.getByRole("button", {name: "Next", exact: true}), `Next to Tour stop ${stop}`);
+      }
+      await tour.getByText(/Closing it would cost .* residents walking access/).waitFor();
+      const card = whatif.getByRole("article").last();
       const claim = card.locator(".scenario-claim");
       const sentence = await text(claim);
       const caveat = await text(whatif.locator("#scenario-unknown"));
@@ -276,24 +271,23 @@ function drill(page, context, save) {
       })));
       const noBank = outcomes.map(row => `${row.mode} · ${row.noBranch}`);
       presenter = {outcomes, caveat};
-      await frame(card.getByRole("heading", {name: /McCully/i}), "Scroll to the McCully result");
-      return `${sentence} No bank left in reach: ${noBank.join(", ")}. ${caveat} (${await settings()}.)`;
+      await click(page.getByRole("link", {name: "Details ↓", exact: true}), "Open McCully result details");
+      const answer = `${sentence} No bank left in reach: ${noBank.join(", ")}. ${caveat} (${await settings()}.)`;
+      await shot();
+      await page.keyboard.press("Escape");
+      act("Close Tour with Escape");
+      return answer;
     },
     async 8() {
-      await standard();
       await clearScenarios();
       await click(nav("What-if"), "What-if");
+      const ranked = page.getByRole("region", {name: "Where would a new branch help most?"});
       const candidates = [];
-      for (const [name, optionName] of [["Nānākuli", /^Near Nānākuli\b/i],
-        ["Waimānalo", /^Near Waim[aā]nalo\b/i]]) {
-        const card = await addScenario();
-        await click(card.getByText("Or pick from the list of modeled sites", {exact: true}), "Open modeled sites");
-        const sites = card.getByRole("combobox", {name: /choose a modeled site from the list/i});
-        const option = sites.getByRole("option", {name: optionName}).first();
-        const label = await option.textContent();
-        await select(sites, label, `Select the first planning point near ${name}`);
-        await click(card.getByText("Or pick from the list of modeled sites", {exact: true}), "Close modeled sites");
-        await card.getByRole("table", {name: "Scenario outcomes by travel mode"}).waitFor();
+      for (const index of [0, 1]) {
+        const select = ranked.getByRole("button").nth(index);
+        const name = await text(select.locator("strong").first());
+        await click(select, `Load ranked site ${index + 1} near ${name}`);
+        const card = whatif.getByRole("article").nth(index);
         const [gain, first] = await driveOutcome(card);
         candidates.push({name, gain, first});
       }
@@ -304,10 +298,11 @@ function drill(page, context, save) {
       const values = candidates.map(({name, gain, first}) =>
         `${name} shows ${gain} residents gaining CPB access and ${first} gaining their first branch`);
       const caveat = await text(whatif.locator("#scenario-unknown"));
-      return `${values.join(". ")}. ${comparison} ${caveat} These exploratory points are block-group population centers without identified branch sites. (${await settings()}.)`;
+      return `${values.join(". ")}. ${comparison} ${caveat} ${await text(ranked.locator("#best-sites-caveat"))} (${await settings()}.)`;
     },
     async 9() {
-      await standard();
+      if (await page.locator("#scenario-impact").isVisible()) await reset();
+      else await standard();
       await setRadio("Which branch serves where?");
       await find("Kapolei");
       const canvas = page.locator("canvas.maplibregl-canvas");
@@ -317,7 +312,7 @@ function drill(page, context, save) {
       path.push("Point at the Kapolei map center");
       const popup = page.locator(".maplibregl-popup-content").first();
       if (await popup.isVisible()) {
-        return `At the Kapolei search point, the map identifies ${await text(popup)}. Territory shows the nearest CPB branch for the location under the pointer. (${await settings()}.)`;
+        return `At the Kapolei search point, the map identifies ${await text(popup.locator("strong").first())}. Territory shows the nearest CPB branch for the location under the pointer. (${await settings()}.)`;
       }
       unavailable("No branch name appeared at the Kapolei search point");
       return `The territory view distinguishes areas that are beyond the time limit or have unknown routes. I cannot name a branch for this search point from the screen. (${await settings()}.)`;

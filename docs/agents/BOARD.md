@@ -5,7 +5,7 @@ Rules: [AGENTS.md](../../AGENTS.md). Gemini: [GEMINI.md](../../GEMINI.md). Repor
 
 Now: the dashboard is going public at **https://lukas-moroz.github.io/Data-Science-in-Action-CPB/** so CPB staff can use it on their own, from an emailed link or a QR code, with no presenter there.
 - **Round 2 goal (user, 8 Dec):** the dashboard is shown live during the final presentation and sent to CPB afterwards as a take-home. It has to look good on the projector while the presenter talks, be easy to walk through, and answer **"where would a new branch help most?"**, which today it can't do without guessing pins.
-- **Codex:** C-12 and C-16 done. C-13, C-14 and C-17 now, then finish C-15.
+- **Codex:** C-12 and C-16 done. C-13, C-14, C-17 and the full five-stop C-15 Tour are in review.
 - **Claude:** L-1 to L-3 ready. L-4 (talk script) next.
 - **Gemini:** G-7 after C-12 to C-16 are in review.
 - The public site redeploys on every push to `access-dashboard`, about 2 minutes later. Only the user decides when to push, so test locally on 127.0.0.1 and treat the public URL as "whatever was last pushed".
@@ -247,7 +247,7 @@ Claude puts a ranked list in `dashboard/data/best_sites.json` and the wording in
 - Data: `best_sites.json` = `{standard: {mode, minutes}, ranked_on, max_overlap, military_beyond, military_beyond_moe, rows: [{rank, site_id, place, address (null for exploratory), kind, gain, gain_moe, gain_civilian, office_jobs_10min}]}`. `site_id` matches `whatif/index.json` additions. Rows are ranked by `gain_civilian`; display `gain`.
 - Files: `dashboard/whatif-panel.mjs`, `whatif.mjs`, `map.mjs`, `styles.css`, `index.html`, tests, smoke step (click row 1, banner shows a number above 0), `docs/agents/reports/C-14.md` with screenshots at 1920×1080, 1280×720 and 390×844.
 
-### C-15 · Demo stops for the talk and the take-home · `doing (Codex)` (stops 1–3 verified locally; 4–5 after C-13 and C-14) ([progress report](reports/C-15.md))
+### C-15 · Demo stops for the talk and the take-home · `review` ([report](reports/C-15.md))
 The presenter has 2–3 minutes. CPB staff at home need the same path without a presenter.
 1. A `Tour` control in the top bar (it must still fit on one row at 1093×614) opens a small step strip over the map: `1 of 5`, a one-sentence caption, `Back` and `Next`, and `Close`. Each step sets the dashboard state in one go, using the existing shared-link state, and animates the map there.
 2. The stops, with captions exactly as written; the numbers in braces come from the screen at run time, never hard-coded:
@@ -259,7 +259,7 @@ The presenter has 2–3 minutes. CPB staff at home need the same path without a 
 3. Keyboard: → and ← step through on the projector. `Close` returns the dashboard to the state before the tour.
 4. The first-visit guide gets one more line at the top: `New here? Take the 1-minute tour.`, which opens step 1.
 5. Add the tour to `smoke.mjs` (every step reaches its state with no console errors) and replace the drill's Q-paths that the tour now shortens.
-- Files: `dashboard/app.mjs`, a new `dashboard/tour.mjs`, `index.html`, `styles.css`, the smoke and drill scripts, `docs/agents/reports/C-15.md` with a screenshot of each step at 1920×1080.
+- Files: `dashboard/app.mjs`, `dashboard/tour.mjs`, `whatif-panel.mjs` for temporary Tour scenarios and restoration, `index.html`, `styles.css`, the smoke and drill scripts, and `docs/agents/reports/C-15.md` with a screenshot of each step at 1920×1080.
 
 ### C-16 · Polish from G-6 · `done` (16cd6ec)
 From `git show dashboard_design_audit:docs/agents/reports/G-6.md`.
