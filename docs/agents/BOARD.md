@@ -5,7 +5,7 @@ Rules: [AGENTS.md](../../AGENTS.md). Gemini: [GEMINI.md](../../GEMINI.md). Repor
 
 Now: the dashboard is going public at **https://lukas-moroz.github.io/Data-Science-in-Action-CPB/** so CPB staff can use it on their own, from an emailed link or a QR code, with no presenter there.
 - **Round 2 goal (user, 8 Dec):** the dashboard is shown live during the final presentation and sent to CPB afterwards as a take-home. It has to look good on the projector while the presenter talks, be easy to walk through, and answer **"where would a new branch help most?"**, which today it can't do without guessing pins.
-- **Codex:** C-12 to C-18 done. C-19 (polish from G-7) now.
+- **Codex:** C-12 to C-19 done (Codex is out of usage; Claude finished C-19). Nothing assigned.
 - **Claude:** L-1 to L-3 ready. L-4 (talk script) next.
 - **Gemini:** G-7 done. Nothing assigned.
 - The public site redeploys on every push to `access-dashboard`, about 2 minutes later. Only the user decides when to push, so test locally on 127.0.0.1 and treat the public URL as "whatever was last pushed".
@@ -282,7 +282,7 @@ The user: "Other bank or credit union only" and "No branch within reach" look li
 3. Re-run `backup_stills.mjs` after item 1.
 - Files: `dashboard/map.mjs`, `styles.css`, `tour.mjs`, `backup_stills.mjs` and the stills, `docs/agents/reports/C-18.md`.
 
-### C-19 · Polish from G-7 · `doing (Codex)`
+### C-19 · Polish from G-7 · `done` (Codex wrote it, Claude finished; see report)
 From `git show dashboard_design_audit:docs/agents/reports/G-7.md`. G7-05's wording is Claude's and is already done in `content/deposits.json`.
 1. **A color key is always on screen (G7-01).** Show the compact key at every viewport size, not only small ones: at 1280×720 the full legend is below the fold, so the room sees no key at all. At 1920×1080 the compact key and the full legend can both show.
 2. **Tour strip above the map for every stop (G7-01, G7-07).** Stops 1–3 dock where stops 4–5 already do, so the strip never covers the North Shore or comes near the zoom buttons. Moving from stop 3 back to the map scrolls the page so the masthead and toolbar are in view.
