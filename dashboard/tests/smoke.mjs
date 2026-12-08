@@ -100,7 +100,7 @@ async function runViewport(browser, url, summary, {width, height, scale}) {
       assert.ok(await modeControl("Bus").isChecked());
       assert.equal(await page.locator("#time-bus").inputValue(), "30");
       await page.keyboard.press("ArrowRight");
-      await tour.getByText(/Closing it would cost .* residents walking access/).waitFor();
+      await tour.getByText(/Closing (it|McCully Branch) would cost .* residents walking access/).waitFor();
       assert.equal(await progress.innerText(), "4 of 5");
       assert.ok(await modeControl("Walk").isChecked());
       assert.equal(await page.locator("#time-walk").inputValue(), "15");
@@ -113,7 +113,7 @@ async function runViewport(browser, url, summary, {width, height, scale}) {
       const gain = await page.locator("#best-sites-rows .site-gain").first().textContent();
       assert.match(await page.locator("#scenario-impact-text").innerText(), new RegExp(gain.replace(/[+]/g, "\\+")));
       await page.keyboard.press("ArrowLeft");
-      await tour.getByText(/Closing it would cost/).waitFor();
+      await tour.getByText(/Closing (it|McCully Branch) would cost/).waitFor();
       assert.equal(await progress.innerText(), "4 of 5");
       await tour.getByRole("button", {name: "Close", exact: true}).click();
       await tour.waitFor({state: "hidden"});

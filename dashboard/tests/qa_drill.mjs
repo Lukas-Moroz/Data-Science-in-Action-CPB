@@ -260,7 +260,7 @@ function drill(page, context, save) {
       for (const stop of [2, 3, 4]) {
         await click(tour.getByRole("button", {name: "Next", exact: true}), `Next to Tour stop ${stop}`);
       }
-      await tour.getByText(/Closing it would cost .* residents walking access/).waitFor();
+      await tour.getByText(/Closing (it|McCully Branch) would cost .* residents walking access/).waitFor();
       const card = whatif.getByRole("article").last();
       const claim = card.locator(".scenario-claim");
       const sentence = await text(claim);
