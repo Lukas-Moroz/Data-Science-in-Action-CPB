@@ -343,6 +343,10 @@ function tractAt(point) {
   return "";
 }
 
+export function tractSearchCode(text) {
+  return text.trim().match(/^(?:(?:census\s+)?tract\s+)?(\d{1,4}\.\d{2}|\d{3,6})$/i)?.[1].replace(".", "");
+}
+
 function placeSearch() {
   const input = $("place-search");
   const matches = $("place-matches");
@@ -357,8 +361,10 @@ function placeSearch() {
       // Different banks share mall addresses and branch names, so name the bank.
       name: properties.name, detail: `${properties.bank ?? institutions[properties.category].label} · ${properties.address}`,
       search: fold(`${properties.name} ${properties.bank ?? ""} ${properties.address}`), coordinates: geometry.coordinates, tract: properties.tract,
-      priority: properties.category === "cpb_branch" ? 1 : 2,
+      priority: properties.category === "cpb_branch" ? 1 : 2, branch: properties.name,
     }));
+  const tractsByCode = new Map(data.tracts.features.map(({id, geometry, properties}) => [tractSearchCode(properties.name),
+    {name: properties.name, tract: id, geometry}]));
   input.addEventListener("input", () => {
     matches.replaceChildren();
     const query = fold(input.value);
@@ -366,19 +372,22 @@ function placeSearch() {
     const starts = item => item.search.startsWith(query) ? 0 : 1;
     const results = [...places, ...offices].filter(item => item.search.includes(query))
       .sort((a, b) => starts(a) - starts(b) || a.priority - b.priority);
+    const exactTract = tractsByCode.get(tractSearchCode(query));
+    if (exactTract) results.unshift(exactTract);
     const list = element("ul");
     for (const item of results.slice(0, 8)) {
       const row = element("li");
       const button = element("button", item.name);
       button.type = "button";
-      button.append(element("small", item.detail));
+      if (item.detail) button.append(element("small", item.detail));
       button.addEventListener("click", () => {
         input.value = "";
         matches.replaceChildren();
         if (!$("map-table").hidden) showTable(false);
-        selectTract(item.tract ?? tractAt(item.coordinates), false, item.tract ? item.name : "");
+        selectTract(item.tract ?? tractAt(item.coordinates), false, item.branch);
         if (mapReady) {
-          mapView.map.jumpTo({center: item.coordinates, zoom: 13});
+          const center = item.geometry ? blockGeometry(item.geometry).centroid : item.coordinates;
+          mapView.map.jumpTo({center, zoom: 13});
         }
         recordView();
         placeOpener = input;

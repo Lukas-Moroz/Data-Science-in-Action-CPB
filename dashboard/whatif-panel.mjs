@@ -108,7 +108,11 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
   const grid = document.getElementById("scenario-grid");
   const scrollHint = document.getElementById("scenario-scroll-hint");
   const showScrollHint = () => {
-    scrollHint.hidden = grid.scrollWidth - grid.clientWidth - grid.scrollLeft < 2;
+    const overflow = grid.scrollWidth - grid.clientWidth;
+    scrollHint.hidden = !grid.clientWidth || overflow < 2;
+    const atEnd = overflow - grid.scrollLeft < 2;
+    scrollHint.classList.toggle("at-end", atEnd);
+    scrollHint.textContent = atEnd ? "← Scroll for more" : "Scroll for more →";
   };
   grid.addEventListener("scroll", showScrollHint, {passive: true});
   new ResizeObserver(showScrollHint).observe(grid);
@@ -438,6 +442,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     highlight(active);
     syncStartButtons();
     action.focus();
+    showScrollHint();
   }
 
   function reset(focus = false) {

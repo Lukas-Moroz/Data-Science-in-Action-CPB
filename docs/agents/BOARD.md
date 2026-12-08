@@ -259,7 +259,7 @@ The presenter has 2–3 minutes. CPB staff at home need the same path without a 
 5. Add the tour to `smoke.mjs` (every step reaches its state with no console errors) and replace the drill's Q-paths that the tour now shortens.
 - Files: `dashboard/app.mjs`, a new `dashboard/tour.mjs`, `index.html`, `styles.css`, the smoke and drill scripts, `docs/agents/reports/C-15.md` with a screenshot of each step at 1920×1080.
 
-### C-16 · Polish from G-6 · `todo` (start now)
+### C-16 · Polish from G-6 · `review` ([report](reports/C-16.md))
 From `git show dashboard_design_audit:docs/agents/reports/G-6.md`.
 1. **G6-01.** `Scroll for more →` shows whenever the scenario strip overflows, including 3 cards at 1093×614. Recheck on card add, card remove and resize.
 2. **G6-02 search.** Typing a tract number (`63.01`, `6301`, `tract 63.01`) in Find a place or branch lists that tract, which opens its place card.

@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {blockGeometry, curveLookup, dotStatus, gapsByHex, groupBlockCounts, hexClass, hexKey, hexPolygon, needClass,
   needFactorText, needScore, orderedRepresentation, reachMinute, selectedGroupReach} from "../model.mjs";
-import {tractAccess} from "../app.mjs";
+import {tractAccess, tractSearchCode} from "../app.mjs";
 
 const read = url => readFileSync(new URL(url, import.meta.url), "utf8");
 const json = url => JSON.parse(read(url));
@@ -38,6 +38,12 @@ test("tract coverage used by the place card and table separates unknown routes f
   assert.deepEqual(tractAccess(coverage, tract, route, 10, unknown), {total: 96, within: 63, beyond: 23, unknown: 10});
   assert.deepEqual(tractAccess(coverage, tract, route, 15, unknown), {total: 96, within: 80, beyond: 6, unknown: 10});
   assert.deepEqual(tractAccess(coverage, "absent", route, 15, unknown), {total: 0, within: 0, beyond: 0, unknown: 0});
+});
+
+test("tract lookup matches dotted, compact, and prefixed tract numbers", () => {
+  for (const query of ["63.01", "6301", "tract 63.01", "Census tract 63.01"]) assert.equal(tractSearchCode(query), "6301");
+  assert.equal(tractSearchCode("9400.03"), "940003");
+  assert.equal(tractSearchCode("63 Kalihi"), undefined);
 });
 
 test("default and selected slider coverage match the Python access curves", () => {
