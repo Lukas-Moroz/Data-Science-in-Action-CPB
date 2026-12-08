@@ -1,0 +1,24 @@
+{
+  "title": "Deposits",
+  "bands": {
+    "below": "Below what this location would predict",
+    "about": "About what this location would predict",
+    "above": "Above what this location would predict"
+  },
+  "caveat": "From a teammate model of 201 Hawaiʻi branches that predicts deposits from the bank, county, branch age and office jobs within a 10-minute drive. Three in four branches hold between half and double their prediction, so only branches outside that range are called below or above. Deposits are booked to the branch that holds the account, so business and visitor accounts can lift a branch above its prediction.",
+  "sources_line": "Branch deposits: FDIC Summary of Deposits, June 2026. Expected-deposit bands: a teammate model (KantaS12/cpb-branch-model, commit 08fc2a8) that explains about half the differences in deposits between branches it was not trained on. Office jobs: Census LODES 2022 workplace jobs, counted within a 10-minute drive on this dashboard's road network.",
+  "sources": [
+    {
+      "label": "FDIC Summary of Deposits",
+      "url": "https://banks.data.fdic.gov/bankfind-suite/SOD"
+    },
+    {
+      "label": "Teammate deposit model (KantaS12/cpb-branch-model)",
+      "url": "https://github.com/KantaS12/cpb-branch-model"
+    },
+    {
+      "label": "Census LEHD workplace jobs (LODES 2022)",
+      "url": "https://lehd.ces.census.gov/data/"
+    }
+  ]
+}

@@ -32,6 +32,7 @@ MAX_OVERLAP = .1
 OFFICE_SECTORS = ("CNS09", "CNS10", "CNS11", "CNS12", "CNS13")
 LODES_NAME = "hi_wac_S000_JT00_2022.csv.gz"
 BAND_LIMITS = (.5, 2.)
+DEPOSITS_FILE = "branch_deposits.json"
 TEAM_MODEL = {
     "repository": "https://github.com/KantaS12/cpb-branch-model",
     "commit": "08fc2a8",
@@ -182,7 +183,7 @@ def branch_profiles(root, release, office):
     deposits = {str(r["data"]["UNINUMBR"]): r["data"] for r in fdic["data"]}
     team = pd.read_csv(root / TEAM_MODEL["local"])
     team = team.loc[team.bank.eq("Central Pacific Bank")]
-    profiles, rows = {}, []
+    profiles, deposits_out, rows = {}, {}, []
     for branch in cpb.itertuples():
         record = deposits.get(branch.destination_id, {})
         match = team.loc[team.ADDRESBR.str.casefold().eq(str(record.get("ADDRESBR", "")).casefold())]
@@ -194,11 +195,12 @@ def branch_profiles(root, release, office):
             if int(team_row.deposits) != int(record["DEPSUMBR"]):
                 raise ValueError(f"Teammate deposits differ from FDIC for {branch.destination_id}")
             ratio = float(team_row.actual_over_pred)
-            entry |= {"deposits_musd": round(record["DEPSUMBR"] / 1000), "band": deposit_band(ratio)}
-            row |= {"team_ratio": ratio, "band": entry["band"]}
+            deposits_out[branch.destination_id] = {"deposits_musd": round(record["DEPSUMBR"] / 1000),
+                                                   "band": deposit_band(ratio)}
+            row |= {"team_ratio": ratio, "band": deposits_out[branch.destination_id]["band"]}
         profiles[branch.destination_id] = entry
         rows.append(row)
-    return profiles, pd.DataFrame(rows)
+    return profiles, deposits_out, pd.DataFrame(rows)
 
 
 def export_site_ranking(root):
@@ -215,7 +217,7 @@ def export_site_ranking(root):
     jobs, job_meta = office_jobs_within(root, points)
     office = dict(zip(points.destination_id, jobs))
     table["office_jobs_10min"] = table.site_id.map(office).round().astype(int)
-    profiles, branch_table = branch_profiles(root, release, office)
+    profiles, deposits, branch_table = branch_profiles(root, release, office)
 
     picked = table.set_index("site_id").loc[chosen].reset_index()
     best = {
@@ -228,9 +230,11 @@ def export_site_ranking(root):
                   "office_jobs_10min": int(r.office_jobs_10min)} for i, r in enumerate(picked.itertuples())],
     }
     write_json(data / "best_sites.json", best)
-    write_json(data / "branch_profiles.json", {"source": "FDIC Summary of Deposits, June 2026",
-                                               "band_limits": list(BAND_LIMITS), "team_model": TEAM_MODEL,
-                                               "branches": profiles})
+    write_json(data / "branch_profiles.json", {"branches": profiles})
+    # Local only: the Pages workflow drops this file, so the public site shows no deposit bands.
+    write_json(data / DEPOSITS_FILE, {"source": "FDIC Summary of Deposits, June 2026",
+                                      "band_limits": list(BAND_LIMITS), "team_model": TEAM_MODEL,
+                                      "branches": deposits})
     out = root / "outputs/site_ranking"
     out.mkdir(parents=True, exist_ok=True)
     table.assign(rank=table.site_id.map({s: i + 1 for i, s in enumerate(chosen)})).to_csv(out / "all_sites.csv", index=False)

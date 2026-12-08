@@ -71,14 +71,21 @@ class PublishedRanking(unittest.TestCase):
             self.assertLessEqual(people[mask & covered].sum(), MAX_OVERLAP * people[mask].sum() + 1)
             covered |= mask
 
-    def test_branch_profiles_only_show_deposits_with_a_band(self):
+    def test_public_profiles_hold_no_deposits(self):
         profiles = json.loads((DATA / "branch_profiles.json").read_text())["branches"]
+        deposits = json.loads((DATA / "branch_deposits.json").read_text())["branches"]
         blocks = json.loads((DATA / "blocks.json").read_text())
         self.assertTrue(set(profiles) <= set(blocks["branch_ids"]))
+        self.assertTrue(set(deposits) <= set(profiles))
         for entry in profiles.values():
-            self.assertEqual("deposits_musd" in entry, "band" in entry)
-            self.assertNotIn("ratio", entry)
+            self.assertEqual(set(entry), {"office_jobs_10min"})
+        for entry in deposits.values():
+            self.assertEqual(set(entry), {"deposits_musd", "band"})
 
+    def test_pages_workflow_drops_the_local_only_files(self):
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text()
+        for path in ("_site/data/branch_deposits.json", "_site/content/deposits.json"):
+            self.assertIn(path, workflow)
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,91 @@
+{
+  "source": "FDIC Summary of Deposits, June 2026",
+  "band_limits": [
+    0.5,
+    2.0
+  ],
+  "team_model": {
+    "repository": "https://github.com/KantaS12/cpb-branch-model",
+    "commit": "08fc2a8",
+    "file": "results/branch_actual_vs_predicted.csv",
+    "local": "data/raw/team_deposit_model/branch_actual_vs_predicted.csv"
+  },
+  "branches": {
+    "241391": {
+      "deposits_musd": 265,
+      "band": "about"
+    },
+    "241393": {
+      "deposits_musd": 184,
+      "band": "about"
+    },
+    "241394": {
+      "deposits_musd": 279,
+      "band": "about"
+    },
+    "241398": {
+      "deposits_musd": 121,
+      "band": "about"
+    },
+    "241401": {
+      "deposits_musd": 100,
+      "band": "below"
+    },
+    "241402": {
+      "deposits_musd": 164,
+      "band": "about"
+    },
+    "241403": {
+      "deposits_musd": 684,
+      "band": "above"
+    },
+    "241405": {
+      "deposits_musd": 117,
+      "band": "about"
+    },
+    "241407": {
+      "deposits_musd": 117,
+      "band": "about"
+    },
+    "243616": {
+      "deposits_musd": 210,
+      "band": "about"
+    },
+    "243618": {
+      "deposits_musd": 118,
+      "band": "about"
+    },
+    "243621": {
+      "deposits_musd": 48,
+      "band": "below"
+    },
+    "243623": {
+      "deposits_musd": 806,
+      "band": "above"
+    },
+    "275383": {
+      "deposits_musd": 249,
+      "band": "about"
+    },
+    "438772": {
+      "deposits_musd": 94,
+      "band": "about"
+    },
+    "467745": {
+      "deposits_musd": 232,
+      "band": "about"
+    },
+    "510941": {
+      "deposits_musd": 198,
+      "band": "above"
+    },
+    "540983": {
+      "deposits_musd": 61,
+      "band": "below"
+    },
+    "556583": {
+      "deposits_musd": 59,
+      "band": "below"
+    }
+  }
+}

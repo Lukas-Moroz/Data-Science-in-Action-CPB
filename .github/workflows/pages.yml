@@ -1,5 +1,5 @@
 # Publish the static dashboard to GitHub Pages on every push to access-dashboard.
-# Only dashboard/ is published, without its tests. No build step.
+# Only dashboard/ is published, without its tests or the local-only deposit files. No build step.
 name: Publish dashboard
 
 on:
@@ -29,6 +29,8 @@ jobs:
           mkdir _site
           cp -R dashboard/. _site/
           rm -rf _site/tests
+          # Deposit bands from the teammate model are shown only when the dashboard runs locally.
+          rm -f _site/data/branch_deposits.json _site/content/deposits.json
           touch _site/.nojekyll
           du -sh _site
       - uses: actions/configure-pages@v5
