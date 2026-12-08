@@ -238,7 +238,7 @@ Today a What-if result is a table below the map, and the map itself doesn't chan
 3. Branches missing from the file show nothing extra (no "n/a").
 - Files: `dashboard/app.mjs`, `styles.css`, tests, `docs/agents/reports/C-13.md` with screenshots of McCully, Kāneʻohe and Mānoa at 1920×1080.
 
-### C-14 · "Where would a new branch help most?" · `todo` (start now: L-1 and L-2 are ready)
+### C-14 · "Where would a new branch help most?" · `review` ([report](reports/C-14.md))
 Claude puts a ranked list in `dashboard/data/best_sites.json` and the wording in `explainers.json` under `best_sites`.
 1. In What-if, above the scenario cards, a compact ranked list titled `best_sites.title`, five rows. Each row: rank, place name, address or "Exploratory point", `+gain ± gain_moe residents`, and office jobs within 10 min. Under the list: `best_sites.note`, then `best_sites.military` with `{military}` filled from `military_beyond`, and `best_sites.jobs` as the office-jobs column's explanation (a tooltip or footnote). Each row's number is that site **on its own**, exactly what its scenario shows: add a unit test that loading each row gives a banner number equal to the row's `gain`.
 2. **One click per row** loads that site as a new scenario (the same as choosing it from the modeled-sites list), runs C-12's shading and banner, and fits the map. Clicking row 2 while row 1 is loaded adds a second scenario, so stacking rows 1 and 2 is two clicks.

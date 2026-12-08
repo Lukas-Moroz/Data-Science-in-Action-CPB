@@ -231,6 +231,26 @@ tr.unavailable { color: var(--muted); background: #f5f6f5; }
 
 .scenario-panel { margin-top: .9rem; }
 .scenario-panel button { white-space: normal; }
+.best-sites { max-width: 62rem; margin-block: .8rem 1.15rem; }
+.best-sites ol { list-style: none; margin: .4rem 0; padding: 0; }
+.best-sites li + li { margin-top: .3rem; }
+.best-sites p { margin: .35rem 0; font-size: var(--s14); }
+.ranked-site {
+  width: 100%; display: grid; align-items: center; gap: .25rem .7rem;
+  grid-template-columns: 1.65rem minmax(0, 1fr) minmax(11rem, auto) minmax(11rem, auto);
+  text-align: left; padding: .4rem .55rem;
+}
+.ranked-site small { display: block; font-size: inherit; font-weight: var(--regular); }
+.site-rank, .ranked-site-pin {
+  display: grid; place-items: center; width: 1.65rem; height: 1.65rem;
+  border-radius: 50%; background: #1f2b29; color: white; font-weight: var(--heavy);
+}
+.site-jobs { font-weight: var(--regular); }
+.ranked-site-pin { border: 2px solid white; box-shadow: 0 1px 3px #17242166; font-size: var(--s14); }
+@media (max-width: 580px) {
+  .ranked-site { grid-template-columns: 1.65rem minmax(0, 1fr); }
+  .ranked-site .site-gain, .ranked-site .site-jobs { grid-column: 2; }
+}
 .scenario-scroll { position: relative; }
 .scenario-scroll:has(#scenario-scroll-hint:not([hidden]))::after {
   content: ""; position: absolute; inset: 0 0 0 auto; width: 2.75rem; pointer-events: none;

@@ -1,6 +1,29 @@
 import {Marker} from "./vendor/maplibre-gl.mjs";
 
 const offsets = {ArrowUp: [0, -12], ArrowDown: [0, 12], ArrowLeft: [-12, 0], ArrowRight: [12, 0]};
+const number = new Intl.NumberFormat("en-US", {maximumFractionDigits: 0});
+
+export function scenarioEstimateText([estimate, moe], action) {
+  const sign = !estimate ? "" : action === "add" ? "+" : "−";
+  return `${sign}${number.format(estimate)}${moe == null ? "" : ` ± ${number.format(moe)}`}`;
+}
+
+export function showRankedSites(rows) {
+  document.getElementById("map").dispatchEvent(new CustomEvent("ranked-sites", {detail: rows}));
+}
+
+export function renderRankedPins(map, markers, rows) {
+  for (const marker of markers.splice(0)) marker.remove();
+  for (const {rank, place, coordinates} of rows) {
+    const pin = document.createElement("span");
+    pin.className = "ranked-site-pin";
+    pin.textContent = rank;
+    pin.title = `${rank}. ${place}`;
+    pin.setAttribute("role", "img");
+    pin.setAttribute("aria-label", pin.title);
+    markers.push(new Marker({element: pin}).setLngLat(coordinates).addTo(map));
+  }
+}
 
 export function showScenarioImpact(impact) {
   const banner = document.getElementById("scenario-impact");

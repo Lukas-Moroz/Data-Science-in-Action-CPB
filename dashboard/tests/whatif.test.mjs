@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {computeScenario, decodeSite, nearestSite, optionsForBlock, SCENARIO_MODES, scenarioMapSites, scenarioSiteName, scenarioSiteTitle,
   scenarioImpact, territoryId, territoryLabelFits} from "../whatif-model.mjs";
 import {territoryLabelStyle} from "../map.mjs";
+import {scenarioEstimateText} from "../whatif.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url));
 const json = path => JSON.parse(read(path));
@@ -56,6 +57,20 @@ test("shaded blocks sum to the same population as the scenario table", () => {
         checkNumbers(total, table[0], `${site.id}/${mode}/${group}`);
       }
     }
+  }
+});
+
+test("each ranked candidate matches the banner at the ranking standard", () => {
+  const {rows, standard} = json("../data/best_sites.json");
+  assert.equal(rows.length, 5);
+  const number = new Intl.NumberFormat("en-US");
+  for (const row of rows) {
+    const site = index.additions.find(site => site.id === row.site_id);
+    assert.ok(site, row.site_id);
+    const buffer = read(`../data/whatif/${site.id}.bin`);
+    const result = computeScenario(blocks, groups, decodeSite(buffer, index, standard.mode), {action: "add", ...standard});
+    const {estimate} = scenarioImpact(result, groups, "all_residents");
+    assert.equal(scenarioEstimateText(estimate, "add"), `+${number.format(row.gain)} ± ${number.format(row.gain_moe)}`, row.place);
   }
 });
 

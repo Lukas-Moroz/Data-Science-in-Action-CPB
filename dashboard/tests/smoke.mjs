@@ -113,6 +113,17 @@ async function runViewport(browser, url, summary, {width, height, scale}) {
         previous = actual;
       }
     });
+
+    await step("Ranked sites. Load row 1 and match its gain to the map banner", async () => {
+      await page.locator("#whatif-nav").click();
+      const first = page.locator("#best-sites-rows button").first();
+      const gain = await first.locator(".site-gain").innerText();
+      assert.ok(Number(gain.match(/\+([\d,]+)/)?.[1].replaceAll(",", "")) > 0);
+      await first.click();
+      await page.waitForFunction(gain => document.getElementById("scenario-impact-text").textContent.includes(gain), gain);
+      assert.ok(await modeControl("Drive").isChecked());
+      assert.equal(await page.locator("#time-drive").inputValue(), "10");
+    });
   } finally {
     await page.close();
   }

@@ -1,5 +1,5 @@
 import {computeScenario, decodeSite, nearestSite, SCENARIO_MODES, scenarioImpact, scenarioMapSites, scenarioSiteName} from "./whatif-model.mjs";
-import {showScenarioImpact} from "./whatif.mjs";
+import {scenarioEstimateText, showRankedSites, showScenarioImpact} from "./whatif.mjs";
 
 const number = new Intl.NumberFormat("en-US", {maximumFractionDigits: 0});
 const decimal = new Intl.NumberFormat("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -124,7 +124,96 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
   const unknownNote = document.getElementById("scenario-unknown");
   const scenarios = [];
   const binary = new Map();
-  let sources, inventoryTask, active, picking = false, resetVersion = 0, nextId = 0;
+  const ranked = document.getElementById("best-sites");
+  const rankedButtons = new Map();
+  let sources, indexTask, inventoryTask, rankingsTask, rankings, active, picking = false, resetVersion = 0, nextId = 0;
+  let rankedVisible = false;
+  const getIndex = () => indexTask ??= fetchData("./data/whatif/index.json").catch(error => {
+    indexTask = undefined;
+    throw error;
+  });
+
+  function updateRankedStandard() {
+    if (!rankings) return;
+    const {mode, times} = readTimes();
+    document.getElementById("best-sites-standard").hidden = mode === rankings.standard.mode && times[mode] === rankings.standard.minutes;
+  }
+
+  function setRankedVisibility(visible) {
+    rankedVisible = visible;
+    if (rankings) showRankedSites(visible ? rankings.rows : []);
+  }
+
+  async function openRankings() {
+    if (rankedVisible) return;
+    rankedVisible = true;
+    try {
+      rankingsTask ??= Promise.all([fetchData("./data/best_sites.json"), fetchData("./content/explainers.json"), getIndex()]);
+      const [rankingData, {best_sites: copy}, index] = await rankingsTask;
+      if (!rankedVisible) return;
+      if (!rankings) {
+        const coordinates = new Map(index.additions.map(site => [site.id, site.coordinates]));
+        rankings = {...rankingData, rows: rankingData.rows.map(row => ({...row, coordinates: coordinates.get(row.site_id)}))};
+        for (const key of ["title", "note", "military", "jobs"]) {
+          document.getElementById(`best-sites-${key}`).textContent = copy[key].replace("{military}", number.format(rankings.military_beyond));
+        }
+        document.getElementById("best-sites-caveat").textContent = copy.watch;
+        const rows = document.getElementById("best-sites-rows");
+        for (const row of rankings.rows) {
+          const item = node("li");
+          const select = button("", () => chooseRankedSite(row));
+          select.classList.add("ranked-site");
+          select.setAttribute("aria-describedby", "best-sites-jobs");
+          const place = node("span");
+          place.append(node("strong", row.place), node("small", row.address ?? "Exploratory point", "muted"));
+          select.append(node("span", row.rank, "site-rank"), place,
+            node("strong", `${scenarioEstimateText([row.gain, row.gain_moe], "add")} residents`, "site-gain"),
+            node("span", `${number.format(row.office_jobs_10min)} office jobs within 10 min`, "site-jobs"));
+          rankedButtons.set(row.site_id, select);
+          item.append(select);
+          rows.append(item);
+        }
+        ranked.hidden = false;
+        updateRankedStandard();
+        syncStartButtons();
+      }
+      setRankedVisibility(true);
+    } catch (error) {
+      rankingsTask = undefined;
+      rankedVisible = false;
+      notice.textContent = `Ranked sites could not load. ${error.message}`;
+    }
+  }
+
+  function useRankingStandard() {
+    const {mode, minutes} = rankings.standard;
+    const radio = document.querySelector(`#mode-options input[value="${mode}"]`);
+    if (!radio.checked) radio.click();
+    for (const [id, value, type] of [[`time-${mode}`, String(minutes), "input"],
+      ["network", "cpb", "change"], ["group", "all_residents", "change"]]) {
+      const control = document.getElementById(id);
+      if (control.value === value) continue;
+      control.value = value;
+      control.dispatchEvent(new Event(type, {bubbles: true}));
+    }
+    if (!document.getElementById("map-table").hidden) document.getElementById("map-table-button").click();
+  }
+
+  async function chooseRankedSite(row) {
+    useRankingStandard();
+    setRankedVisibility(true);
+    await openModeledScenario("add", row.site_id);
+    document.getElementById("access-map").scrollIntoView({block: "start"});
+  }
+
+  document.getElementById("whatif-nav").addEventListener("click", openRankings);
+  const rankingObserver = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) openRankings();
+  });
+  rankingObserver.observe(ranked.parentElement);
+  for (const link of document.querySelectorAll(".masthead nav a:not(#whatif-nav)")) {
+    link.addEventListener("click", () => setRankedVisibility(false));
+  }
 
   function sites(scenario) {
     return sources.index[scenario.action === "add" ? "additions" : "removals"];
@@ -152,6 +241,10 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
   function syncStartButtons(loading = false) {
     for (const control of startButtons) control.disabled = loading ||
       !!sources && scenarios.length >= sources.index.scenario_limit;
+    for (const [site, control] of rankedButtons) {
+      control.disabled = loading || !!sources && scenarios.length >= sources.index.scenario_limit &&
+        !scenarios.some(scenario => scenario.site === site && scenario.action === "add");
+    }
   }
 
   function publishImpact() {
@@ -168,9 +261,8 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     const prefix = scenarios.length > 1 ? `Scenario ${scenarios.indexOf(active) + 1} · ` : "";
     const groupLabel = group === "all_residents" ? "" : ` · ${summary.groups[group].label}`;
     const trip = mode === "bus" ? "bus ride" : mode;
-    const sign = !impact?.estimate[0] ? "" : active.action === "add" ? "+" : "−";
     const text = impact
-      ? `${prefix}${sign}${formatted(impact.estimate)} ${impact.unit === "households" ? "households" : "residents"} within a ${minutes}-minute ${trip} of CPB${groupLabel}`
+      ? `${prefix}${scenarioEstimateText(impact.estimate, active.action)} ${impact.unit === "households" ? "households" : "residents"} within a ${minutes}-minute ${trip} of CPB${groupLabel}`
       : `${prefix}${withheld}${groupLabel}`;
     const coordinates = active.pin?.coordinates ?? site.coordinates;
     showScenarioImpact({text, result: active.result, action: active.action, blocks: impact?.blocks ?? [],
@@ -366,7 +458,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
       scenario.result.replaceChildren(node("p", "Loading site travel times…", "muted"));
       scenario.expanded.clear();
     } else notice.textContent = "";
-    render(scenario);
+    return render(scenario);
   }
 
   function addScenario(initialAction) {
@@ -443,6 +535,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     syncStartButtons();
     action.focus();
     showScrollHint();
+    return scenario;
   }
 
   function reset(focus = false) {
@@ -482,7 +575,20 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
         return;
       }
     }
-    addScenario(action);
+    return addScenario(action);
+  }
+
+  async function openModeledScenario(action, id) {
+    const existing = scenarios.find(scenario => scenario.action === action && scenario.site === id);
+    if (existing) {
+      highlight(existing);
+      return existing;
+    }
+    const scenario = await startScenario(action);
+    if (!scenario) return null;
+    await chooseSite(scenario, id);
+    syncStartButtons();
+    return scenario;
   }
 
   addButton.addEventListener("click", () => startScenario("add"));
@@ -490,6 +596,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
 
   return {
     reset,
+    openModeledScenario,
     dropPin(coordinates, atCenter) {
       if (!picking || active?.action !== "add") return false;
       placePin(active, coordinates, atCenter);
@@ -514,6 +621,7 @@ export function createWhatifPanel({blocks, summary, fetchData, onMarkers, onPick
     },
     showResults() { active?.result.focus(); },
     update() {
+      updateRankedStandard();
       if (active) publishImpact();
       for (const scenario of scenarios) render(scenario);
     },

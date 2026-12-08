@@ -1,6 +1,7 @@
 import * as maplibre from "./vendor/maplibre-gl.mjs";
 import {HEX_BREAKS} from "./model.mjs";
 import {scenarioSiteName, territoryLabelFits, TIME_TICKS} from "./whatif-model.mjs";
+import {renderRankedPins} from "./whatif.mjs";
 
 // One color rule across the map: blue = CPB reaches, orange = CPB doesn't
 // (darker = no bank at all), green = need only, near-black = branches.
@@ -131,6 +132,8 @@ export function makeMap(data, onTract, showError, onScenario = () => {}, onPin =
   const hover = new maplibre.Popup({closeButton: false, closeOnClick: false, offset: 10});
   const focus = new maplibre.Popup({closeButton: false, closeOnClick: false, offset: 10});
   const container = map.getContainer();
+  const rankedPins = [];
+  container.addEventListener("ranked-sites", event => renderRankedPins(map, rankedPins, event.detail));
   let current = null, pin = null, pinMove = null, pinPosition = null;
   let territoryData, territoryMode, territoryLabels, labelPixelRatio, placePixelRatio;
   const labelSizes = new Map();
