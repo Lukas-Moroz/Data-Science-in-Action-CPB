@@ -282,7 +282,7 @@ The user: "Other bank or credit union only" and "No branch within reach" look li
 3. Re-run `backup_stills.mjs` after item 1.
 - Files: `dashboard/map.mjs`, `styles.css`, `tour.mjs`, `backup_stills.mjs` and the stills, `docs/agents/reports/C-18.md`.
 
-### C-19 · Polish from G-7 · `todo` (start now)
+### C-19 · Polish from G-7 · `doing (Codex)`
 From `git show dashboard_design_audit:docs/agents/reports/G-7.md`. G7-05's wording is Claude's and is already done in `content/deposits.json`.
 1. **A color key is always on screen (G7-01).** Show the compact key at every viewport size, not only small ones: at 1280×720 the full legend is below the fold, so the room sees no key at all. At 1920×1080 the compact key and the full legend can both show.
 2. **Tour strip above the map for every stop (G7-01, G7-07).** Stops 1–3 dock where stops 4–5 already do, so the strip never covers the North Shore or comes near the zoom buttons. Moving from stop 3 back to the map scrolls the page so the masthead and toolbar are in view.
