@@ -5,7 +5,7 @@ Rules: [AGENTS.md](../../AGENTS.md). Gemini: [GEMINI.md](../../GEMINI.md). Repor
 
 Now: the dashboard is going public at **https://lukas-moroz.github.io/Data-Science-in-Action-CPB/** so CPB staff can use it on their own, from an emailed link or a QR code, with no presenter there.
 - **Round 2 goal (user, 8 Dec):** the dashboard is shown live during the final presentation and sent to CPB afterwards as a take-home. It has to look good on the projector while the presenter talks, be easy to walk through, and answer **"where would a new branch help most?"**, which today it can't do without guessing pins.
-- **Codex:** C-12 to C-17 done. C-18 is in review.
+- **Codex:** C-12 to C-18 done. C-19 (polish from G-7) now.
 - **Claude:** L-1 to L-3 ready. L-4 (talk script) next.
 - **Gemini:** G-7 done. Nothing assigned.
 - The public site redeploys on every push to `access-dashboard`, about 2 minutes later. Only the user decides when to push, so test locally on 127.0.0.1 and treat the public URL as "whatever was last pushed".
@@ -276,7 +276,7 @@ The user: "Other bank or credit union only" and "No branch within reach" look li
 4. Re-run `backup_stills.mjs` so `docs/presentation/backup/` matches.
 - Files: `dashboard/map.mjs`, `styles.css`, `app.mjs` only if a chip color lives there, `backup_stills.mjs`, the regenerated stills, `docs/agents/reports/C-17.md` with before/after screenshots at 1920×1080 (default view, Gaps only, and zoomed into Honolulu where unknown blocks sit next to CPB blocks).
 
-### C-18 · Follow-ups from Claude's review of C-15 and C-17 · `review` ([report](reports/C-18.md))
+### C-18 · Follow-ups from Claude's review of C-15 and C-17 · `done` (ac694c7)
 1. **Unknown routes recede (C-17).** The solid gray under the hatch makes the large, nearly empty mountain blocks the loudest thing on the island view, though they hold only about 8,930 residents. Drop the solid fill: draw unknown blocks as thin gray stripes (`#8f9296`, about 1 px every 6 px, 45°) over the land color, still at a fixed opacity and never faded by density. The stripes, not the fill, tell it apart from pale blue. Same swatch in the compact key and the legend. Before/after screenshots at 1920×1080, island view and Honolulu close-up.
 2. **Stop 4 names the branch (C-15).** Without the deposits file the caption starts "Closing it would cost…". Make it `Closing McCully Branch would cost {walk} residents walking access and almost no one driving access.` With the deposits file it stays `McCully holds about what its location predicts. Closing it would cost …`.
 3. Re-run `backup_stills.mjs` after item 1.
