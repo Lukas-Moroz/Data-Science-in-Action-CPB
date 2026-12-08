@@ -1,0 +1,31 @@
+{
+  "standard": {
+    "mode": "drive",
+    "minutes": 10
+  },
+  "rows": 5,
+  "max_overlap": 0.1,
+  "office_sectors": [
+    "CNS09",
+    "CNS10",
+    "CNS11",
+    "CNS12",
+    "CNS13"
+  ],
+  "office_jobs": {
+    "office_jobs_oahu": 66714,
+    "workplace_blocks": 1775,
+    "unmatched_workplace_blocks": 10,
+    "unmatched_office_jobs": 43
+  },
+  "deposit_band_limits": [
+    0.5,
+    2.0
+  ],
+  "team_model": {
+    "repository": "https://github.com/KantaS12/cpb-branch-model",
+    "commit": "08fc2a8",
+    "file": "results/branch_actual_vs_predicted.csv",
+    "local": "data/raw/team_deposit_model/branch_actual_vs_predicted.csv"
+  }
+}

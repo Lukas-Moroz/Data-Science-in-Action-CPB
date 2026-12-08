@@ -1,0 +1,113 @@
+{
+  "source": "FDIC Summary of Deposits, June 2026",
+  "band_limits": [
+    0.5,
+    2.0
+  ],
+  "team_model": {
+    "repository": "https://github.com/KantaS12/cpb-branch-model",
+    "commit": "08fc2a8",
+    "file": "results/branch_actual_vs_predicted.csv",
+    "local": "data/raw/team_deposit_model/branch_actual_vs_predicted.csv"
+  },
+  "branches": {
+    "11321": {
+      "office_jobs_10min": 48438
+    },
+    "241391": {
+      "office_jobs_10min": 41985,
+      "deposits_musd": 265,
+      "band": "about"
+    },
+    "241393": {
+      "office_jobs_10min": 42812,
+      "deposits_musd": 184,
+      "band": "about"
+    },
+    "241394": {
+      "office_jobs_10min": 46712,
+      "deposits_musd": 279,
+      "band": "about"
+    },
+    "241398": {
+      "office_jobs_10min": 4569,
+      "deposits_musd": 121,
+      "band": "about"
+    },
+    "241401": {
+      "office_jobs_10min": 46194,
+      "deposits_musd": 100,
+      "band": "below"
+    },
+    "241402": {
+      "office_jobs_10min": 3277,
+      "deposits_musd": 164,
+      "band": "about"
+    },
+    "241403": {
+      "office_jobs_10min": 31707,
+      "deposits_musd": 684,
+      "band": "above"
+    },
+    "241405": {
+      "office_jobs_10min": 960,
+      "deposits_musd": 117,
+      "band": "about"
+    },
+    "241407": {
+      "office_jobs_10min": 1238,
+      "deposits_musd": 117,
+      "band": "about"
+    },
+    "243616": {
+      "office_jobs_10min": 46837,
+      "deposits_musd": 210,
+      "band": "about"
+    },
+    "243618": {
+      "office_jobs_10min": 2814,
+      "deposits_musd": 118,
+      "band": "about"
+    },
+    "243621": {
+      "office_jobs_10min": 798,
+      "deposits_musd": 48,
+      "band": "below"
+    },
+    "243623": {
+      "office_jobs_10min": 11956,
+      "deposits_musd": 806,
+      "band": "above"
+    },
+    "275383": {
+      "office_jobs_10min": 19075,
+      "deposits_musd": 249,
+      "band": "about"
+    },
+    "438772": {
+      "office_jobs_10min": 2336,
+      "deposits_musd": 94,
+      "band": "about"
+    },
+    "467745": {
+      "office_jobs_10min": 2884,
+      "deposits_musd": 232,
+      "band": "about"
+    },
+    "510941": {
+      "office_jobs_10min": 776,
+      "deposits_musd": 198,
+      "band": "above"
+    },
+    "540983": {
+      "office_jobs_10min": 807,
+      "deposits_musd": 61,
+      "band": "below"
+    },
+    "556583": {
+      "office_jobs_10min": 42543,
+      "deposits_musd": 59,
+      "band": "below"
+    }
+  }
+}

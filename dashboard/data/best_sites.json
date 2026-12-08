@@ -1,0 +1,67 @@
+{
+  "standard": {
+    "mode": "drive",
+    "minutes": 10
+  },
+  "ranked_on": "residents outside military installations",
+  "max_overlap": 0.1,
+  "military_beyond": 45018,
+  "military_beyond_moe": 1644,
+  "rows": [
+    {
+      "rank": 1,
+      "site_id": "add-220383",
+      "place": "Wai\u02bbanae",
+      "address": "86-120 Farrington Hwy",
+      "kind": "existing_site",
+      "gain": 36629,
+      "gain_moe": 2739,
+      "gain_civilian": 36466,
+      "office_jobs_10min": 269
+    },
+    {
+      "rank": 2,
+      "site_id": "add-277291",
+      "place": "L\u0101\u02bbie",
+      "address": "55-510 Kamehameha Hwy",
+      "kind": "existing_site",
+      "gain": 10603,
+      "gain_moe": 897,
+      "gain_civilian": 10603,
+      "office_jobs_10min": 129
+    },
+    {
+      "rank": 3,
+      "site_id": "add-243732",
+      "place": "Old Town Hale\u02bbiwa",
+      "address": "66-165 Kamehameha Hwy, Ste 101",
+      "kind": "existing_site",
+      "gain": 9016,
+      "gain_moe": 856,
+      "gain_civilian": 9016,
+      "office_jobs_10min": 123
+    },
+    {
+      "rank": 4,
+      "site_id": "add-277301",
+      "place": "Salt Lake",
+      "address": "848 Ala Lilikoi St",
+      "kind": "existing_site",
+      "gain": 6606,
+      "gain_moe": 724,
+      "gain_civilian": 6606,
+      "office_jobs_10min": 6307
+    },
+    {
+      "rank": 5,
+      "site_id": "add-bg-150030113003",
+      "place": "Waim\u0101nalo",
+      "address": null,
+      "kind": "exploratory",
+      "gain": 6162,
+      "gain_moe": 536,
+      "gain_civilian": 6162,
+      "office_jobs_10min": 512
+    }
+  ]
+}

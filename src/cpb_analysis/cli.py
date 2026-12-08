@@ -128,6 +128,7 @@ def main():
     whatif.add_argument("--rebuild-routes", action="store_true", help="Recompute the local scenario route cache")
     basemap = commands.add_parser("basemap", help="Write the dashboard's place names and major roads from archived OSM")
     huff = commands.add_parser("huff", help="Model branch pull (Huff) from the what-if travel times and write outputs/huff")
+    best = commands.add_parser("best-sites", help="Rank new-branch sites and profile CPB branches for the dashboard (after whatif)")
     validate = commands.add_parser("validate-routes",
                                    help="Compare a sample of travel times with the free public OSRM server (cached)")
     validate.add_argument("--sample", type=int, default=240, help="Population-weighted blocks to check")
@@ -184,6 +185,16 @@ def main():
             plot_huff(args.repo)
         except (FileNotFoundError, ValueError) as error:
             huff.exit(1, f"{error}\n")
+    elif args.command == "best-sites":
+        from .site_ranking import export_site_ranking
+
+        try:
+            ranked, branches, jobs = export_site_ranking(args.repo)
+        except (FileNotFoundError, ValueError) as error:
+            best.exit(1, f"{error}\n")
+        print(json.dumps(ranked, indent=1, ensure_ascii=False))
+        print(branches.to_string(index=False))
+        print(json.dumps(jobs, indent=1))
     elif args.command == "validate-routes":
         from .route_validation import validate_routes
 
