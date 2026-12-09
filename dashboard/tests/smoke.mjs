@@ -92,7 +92,7 @@ async function runViewport(browser, url, summary, {width, height, scale}) {
       await tour.getByText(/By bus the gap is wider: .*30 minutes/).waitFor();
       assert.equal(await progress.innerText(), "2 of 5");
       assert.ok(await modeControl("Bus").isChecked());
-      assert.ok(await page.locator("#gaps-only").isChecked());
+      assert.ok(!await page.locator("#gaps-only").isChecked());
       assert.equal(await headline.innerText(), expectedHeadline(summary, "bus", 30));
       await tour.getByRole("button", {name: "Next", exact: true}).click();
       await page.locator("#representation").getByRole("complementary", {name: "Dashboard tour"}).waitFor();

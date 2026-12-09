@@ -663,7 +663,7 @@ function initializeTour() {
   tour = createTour({
     steps: [
       {params: "mode=drive&drive=10", caption: beyond => `Today: ${beyond} Oʻahu residents are beyond a 10-minute drive to a CPB branch.`},
-      {params: "mode=bus&bus=30&gaps=1", caption: beyond => `By bus the gap is wider: ${beyond} residents are more than 30 minutes from a CPB branch.`},
+      {params: "mode=bus&bus=30", caption: beyond => `By bus the gap is wider: ${beyond} residents are more than 30 minutes from a CPB branch.`},
       {params: "mode=bus&bus=30", section: "representation",
         caption: () => "Some groups are left out more than others. Compare the share within reach."},
       {params: "mode=walk&walk=15", demo: "mccully"},
