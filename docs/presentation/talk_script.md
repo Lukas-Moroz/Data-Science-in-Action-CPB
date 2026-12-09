@@ -18,7 +18,9 @@ The deck before you answers *where the money is*: nearby jobs predict deposits, 
 
 ## Stop 2 · By bus (25 s)
 
-*Caption: 411,731 residents more than 30 minutes by bus.*
+*Caption: 411,731 residents more than 30 minutes by bus. The map keeps the same colors as stop 1; only the travel mode changes.*
+
+*Optional: tick **Gaps only** in the left panel to show just the people beyond reach, as orange hexes. You don't need to untick it; **Next** resets it.*
 
 > "Not everyone drives. By bus, the gap jumps to about 411,000 people, four in ten on the island, more than 30 minutes from a branch. A distance or drive-time map hides this group entirely."
 
