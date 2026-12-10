@@ -89,7 +89,7 @@
               <p role="status"><strong id="tour-progress"></strong> <span id="tour-caption"></span></p>
               <div class="tour-controls">
                 <button type="button" class="tool" id="tour-back">Back</button>
-                <button type="button" class="tool" id="tour-next">Next</button>
+                <button type="button" class="primary" id="tour-next">Next</button>
                 <button type="button" class="tool" id="tour-close">Close</button>
               </div>
             </aside>
@@ -163,11 +163,11 @@
         <div><h2 id="representation-heading">Who is within reach?</h2><p id="representation-context"></p></div>
         <div class="scenario-actions"><button class="secondary" id="ratio-all" type="button" aria-controls="ratio-rows" aria-pressed="false">Show all groups</button><button class="secondary" id="ratio-sort" type="button" aria-controls="ratio-rows">Sort highest first</button></div>
       </div>
-      <p class="muted">The representation ratio compares a group’s share of people within reach with its share of Oʻahu. A ratio of 1 means equal reach. The line marks that point, and the interval gives a range around the survey estimate.</p>
+      <p class="representation-lead">Each bar compares a group’s share of people within reach with its share of Oʻahu. <strong>Left of the line</strong>, the group reaches a branch less often than Oʻahu overall; <strong>right of it</strong>, more often. Thin lines show the range around each survey estimate, and grey bars mean that range includes equal reach. The ratio is the group’s share within reach divided by its share of Oʻahu, so 1 means equal reach.</p>
       <div class="table-scroll" tabindex="0" aria-label="Representation ratios">
         <table>
           <caption class="sr-only">Representation ratios and confidence intervals by group</caption>
-          <thead><tr><th scope="col">Group</th><th scope="col" id="ratio-heading" aria-sort="ascending">Ratio</th><th scope="col" id="interval-heading">Interval</th><th scope="col">Ratio and interval</th></tr></thead>
+          <thead><tr><th scope="col">Group</th><th scope="col">Reach compared with Oʻahu overall</th><th scope="col" id="ratio-heading" aria-sort="ascending">Ratio</th><th scope="col" id="interval-heading">Interval</th></tr></thead>
           <tbody id="ratio-rows"></tbody>
         </table>
       </div>
@@ -185,7 +185,7 @@
       <div class="section-heading">
         <div><h2 id="whatif-heading">What if Central Pacific Bank added or removed a branch?</h2>
           <p>Compare changes at the current drive, walk, and bus time limits.</p></div>
-        <div class="scenario-actions"><button class="secondary" id="scenario-reset" type="button" hidden>Clear all scenarios</button><button class="secondary" id="scenario-add" type="button">Test a new site</button><button class="secondary" id="scenario-remove" type="button">Test closing a branch</button></div>
+        <div class="scenario-actions"><button class="secondary" id="scenario-reset" type="button" hidden>Clear all scenarios</button><button class="primary" id="scenario-add" type="button">Test a new site</button><button class="primary" id="scenario-remove" type="button">Test closing a branch</button></div>
       </div>
       <section id="best-sites" class="best-sites" aria-labelledby="best-sites-title" hidden>
         <h3 id="best-sites-title"></h3>

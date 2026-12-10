@@ -323,7 +323,7 @@ function drill(page, context, save) {
       const row = representation.getByRole("row").filter({has: page.getByRole("rowheader", {name: /^Native Hawaiian alone\b/})});
       if (!await row.isVisible()) await click(button(/^Show all \d+ groups$/), "Show all groups");
       await frame(row, "Scroll to Native Hawaiian alone");
-      const [ratio, interval] = await row.getByRole("cell").allTextContents();
+      const [ratio, interval] = await Promise.all(["td.ratio", "td.interval"].map(cell => text(row.locator(cell))));
       const interpretation = await text(row.getByRole("rowheader").locator("p"));
       return `For Native Hawaiian alone, the reach ratio is ${ratio}, with a survey range of ${interval}. ${interpretation} (${await settings()}.)`;
     },

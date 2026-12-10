@@ -977,46 +977,64 @@ function renderMapClaim(rows) {
   }
 }
 
+// A diverging bar per group from the equal-reach line, as in the deck's job-type chart (slide 13).
+function representationScale(groups) {
+  const bounds = groups.filter(row => row.display_status === "show" && Number.isFinite(row.representation_ratio))
+    .flatMap(row => [row.representation_ratio, row.ratio_low_90, row.ratio_high_90]).filter(Number.isFinite);
+  const reach = Math.max(.3, ...bounds.map(value => Math.abs(value - 1) + .1));
+  const step = reach <= .4 ? .2 : reach <= 1 ? .25 : .5;
+  const half = Math.ceil(reach / step - 1e-9) * step;
+  const ticks = [];
+  for (let value = -half; value <= half + 1e-9; value += step) ticks.push(Math.round(value * 100) / 100);
+  return {position: ratio => `${50 + 50 * (ratio - 1) / half}%`, ticks};
+}
+
+function reachLabel(change) {
+  return change === 0 ? "Equal reach" : `${Math.round(Math.abs(change) * 100)}% ${change < 0 ? "less" : "more"}`;
+}
+
 function renderRepresentation(rows) {
   const headline = new Set(summary.dot_groups);
   const all = orderedRepresentation(rows, state.ratioOrder, titleForGroup);
   const groups = state.allGroups ? all : all.filter(row => headline.has(row.group));
-  const span = Math.max(1.5, ...groups.filter(row => row.display_status === "show" && Number.isFinite(row.representation_ratio))
-    .map(row => row.ratio_high_90 ?? row.representation_ratio));
+  const {position, ticks} = representationScale(groups);
   $("ratio-heading").setAttribute("aria-sort", state.ratioOrder);
   $("ratio-sort").textContent = state.ratioOrder === "ascending" ? "Sort highest first" : "Sort lowest first";
   $("ratio-all").textContent = state.allGroups ? "Show the main groups only" : `Show all ${all.length} groups`;
   $("ratio-all").setAttribute("aria-pressed", String(state.allGroups));
   $("interval-heading").textContent = `${summary.moe_confidence}% interval`;
   $("representation-context").textContent = `${summary.mode_labels[state.mode]} · ${time()} min · ${summary.network_labels[state.network]}`;
-  const position = value => `${100 * value / span}%`;
   const body = $("ratio-rows");
   const table = body.parentElement;
   table.parentElement.classList.toggle("fit-groups", groups.length <= 9);
   const axis = element("div", "", "plot plot-scale");
-  for (const [value, label] of [[.5, "0.5×"], [1, "1× (equal)"], [1.5, "1.5×"]]) {
-    const tick = element("span", label, "tick");
-    tick.style.left = position(value);
+  axis.setAttribute("aria-hidden", "true");
+  for (const value of ticks) {
+    const tick = element("span", reachLabel(value), value === 0 ? "tick parity-tick" : "tick");
+    tick.style.left = position(1 + value);
     axis.append(tick);
   }
-  table.tHead.rows[0].cells[3].replaceChildren(element("span", "Ratio and interval", "sr-only"), axis);
+  table.tHead.rows[0].cells[1].replaceChildren(element("span", "Reach compared with Oʻahu overall", "sr-only"), axis);
   body.replaceChildren(...groups.map(row => {
     const visible = row.display_status === "show" && Number.isFinite(row.representation_ratio);
-    const tr = element("tr", "", visible ? "" : "unavailable");
+    const hasInterval = visible && row.ratio_low_90 != null && row.ratio_high_90 != null;
+    const equal = hasInterval && row.ratio_low_90 <= 1 && row.ratio_high_90 >= 1;
+    const tone = !visible ? "" : equal ? "equal" : row.representation_ratio < 1 ? "less" : "more";
+    const tr = element("tr", "", visible ? tone : "unavailable");
     const name = element("th", titleForGroup(row.group));
     name.scope = "row";
     if (visible) {
       const reference = summary.groups[row.group]?.unit === "households" ? "Oʻahu households overall" : "Oʻahu residents overall";
       let reading;
-      if (row.ratio_low_90 == null || row.ratio_high_90 == null) {
+      if (!hasInterval) {
         reading = "An uncertainty interval is unavailable.";
-      } else if (row.ratio_high_90 < 1 || row.ratio_low_90 > 1) {
+      } else if (!equal) {
         const direction = row.representation_ratio < 1 ? "lower" : "higher";
         reading = `Estimated reach is about ${pct(Math.abs(1 - row.representation_ratio))} ${direction} than for ${reference}.`;
       } else {
         reading = `The ${summary.moe_confidence}% interval includes equal reach with ${reference}.`;
       }
-      name.append(element("p", reading, "muted"));
+      name.append(element("p", reading, "sr-only"));
     } else {
       name.append(element("p", statusText[row.display_status] ?? statusText.unavailable, "muted"));
     }
@@ -1029,22 +1047,27 @@ function renderRepresentation(rows) {
     parity.style.left = position(summary.ratio_reference);
     chart.append(parity);
     if (visible) {
-      const point = element("i", "", "point");
-      point.style.left = position(row.representation_ratio);
-      if (row.ratio_low_90 != null && row.ratio_high_90 != null) {
+      const ratio = row.representation_ratio;
+      const bar = element("i", "", "bar");
+      bar.style.left = position(Math.min(ratio, 1));
+      bar.style.width = `calc(${position(Math.max(ratio, 1))} - ${position(Math.min(ratio, 1))})`;
+      chart.append(bar);
+      if (hasInterval) {
         const interval = element("i", "", "interval");
         interval.style.left = position(row.ratio_low_90);
-        interval.style.width = position(row.ratio_high_90 - row.ratio_low_90);
+        interval.style.width = `calc(${position(row.ratio_high_90)} - ${position(row.ratio_low_90)})`;
         chart.append(interval);
       }
-      chart.append(point);
+      const label = element("span", equal ? "about equal" : reachLabel(ratio - 1), "value");
+      if (ratio < 1) label.style.right = `calc(100% - ${position(Math.min(ratio, row.ratio_low_90 ?? ratio))})`;
+      else label.style.left = position(Math.max(ratio, row.ratio_high_90 ?? ratio));
+      chart.append(label);
     }
-    const chartCell = element("td");
+    const chartCell = element("td", "", "chart");
     chartCell.append(chart);
-    tr.append(name, element("td", visible ? decimal.format(row.representation_ratio) : "—"),
-      element("td", visible && row.ratio_low_90 != null
-        ? `${decimal.format(row.ratio_low_90)}–${decimal.format(row.ratio_high_90)}` : "—"),
-      chartCell);
+    tr.append(name, chartCell,
+      element("td", visible ? decimal.format(row.representation_ratio) : "—", "ratio"),
+      element("td", hasInterval ? `${decimal.format(row.ratio_low_90)}–${decimal.format(row.ratio_high_90)}` : "—", "interval"));
     return tr;
   }));
 }

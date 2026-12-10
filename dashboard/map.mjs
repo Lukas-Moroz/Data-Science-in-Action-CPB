@@ -5,9 +5,9 @@ import {renderRankedPins} from "./whatif.mjs";
 
 // Blue is CPB reach, gold is another bank only, red is no bank and hatched gray is unknown.
 export const reachStyles = {
-  reached: {color: "#2a7bbf", label: "Reaches a CPB branch"},
-  alternate: {color: "#e0a423", label: "Other bank or credit union only"},
-  outside: {color: "#b3242f", label: "No branch within reach"},
+  reached: {color: "#2F6E7E", label: "Reaches a CPB branch"},
+  alternate: {color: "#D9A441", label: "Other bank or credit union only"},
+  outside: {color: "#A3402B", label: "No branch within reach"},
   unknown: {color: "#8f9296", label: "Route unknown", shape: "hatch"},
 };
 export const anyReachLabels = {reached: "Reaches a bank or credit union", outside: "No branch within reach", unknown: "Route unknown"};
@@ -24,17 +24,17 @@ export const scenarioStyles = {
 export const scenarioImpactColors = {add: "#004c32", remove: "#a00073"};
 export const scenarioVeil = {color: "#fffdf4", opacity: .6};
 export const institutions = {
-  cpb_branch: {label: "Central Pacific Bank branch", color: "#15191b", shape: "diamond"},
-  cpb_atm: {label: "Central Pacific Bank ATM (zoom in)", color: "#15191b", shape: "ring"},
+  cpb_branch: {label: "Central Pacific Bank branch", color: "#012732", shape: "diamond"},
+  cpb_atm: {label: "Central Pacific Bank ATM (zoom in)", color: "#012732", shape: "ring"},
   bank: {label: "Other bank", color: "#5d6468", shape: "square"},
   credit_union: {label: "Credit union", color: "#6b3c7d", shape: "circle"},
 };
 const asCollection = features => ({type: "FeatureCollection", features});
-export const territoryLabelStyle = {size: 14, weight: 700, color: "#142c25", halo: "#fffdf4", haloWidth: 3};
+export const territoryLabelStyle = {size: 14, weight: 700, color: "#012732", halo: "#F6F2E8", haloWidth: 3};
 const placeStyles = [
-  {size: 15, weight: 700, color: "#2b3532"}, {size: 14, weight: 700, color: "#2b3532"},
-  {size: 13, weight: 600, color: "#36423e"}, {size: 12.5, weight: 600, color: "#3d4a45"},
-  {size: 12, weight: 500, color: "#4a5752"},
+  {size: 15, weight: 700, color: "#012732"}, {size: 14, weight: 700, color: "#012732"},
+  {size: 13, weight: 600, color: "#012732"}, {size: 12.5, weight: 600, color: "#012732"},
+  {size: 12, weight: 500, color: "#012732"},
 ];
 const PLACE_MINZOOMS = [8, 8, 9, 10.5, 12];
 const FONT = 'system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
@@ -81,7 +81,7 @@ function icon(style, size, outline = "#fff") {
   return ctx.getImageData(0, 0, 64, 64);
 }
 
-function textImage(name, {size, weight, color, halo = "#fffdf4", haloWidth = 3}, pixelRatio) {
+function textImage(name, {size, weight, color, halo = "#F6F2E8", haloWidth = 3}, pixelRatio) {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
   const font = `${weight} ${size}px ${FONT}`;
@@ -129,7 +129,8 @@ const densityOpacity = ["interpolate", ["linear"], ["coalesce", ["feature-state"
 export function makeMap(data, onTract, showError, onScenario, onPin, branchPopup) {
   const map = new maplibre.Map({
     container: "map",
-    style: {version: 8, sources: {}, layers: [{id: "ocean", type: "background", paint: {"background-color": "#d9ecee"}}]},
+    canvasContextAttributes: {preserveDrawingBuffer: true},
+    style: {version: 8, sources: {}, layers: [{id: "ocean", type: "background", paint: {"background-color": "#DCE6E6"}}]},
     bounds: data.summary.bounds,
     attributionControl: {customAttribution: '<a href="https://www.openstreetmap.org/copyright">Place names, roads and routing © OpenStreetMap contributors</a>'},
     renderWorldCopies: false,
@@ -247,7 +248,7 @@ export function makeMap(data, onTract, showError, onScenario, onPin, branchPopup
     map.addSource("scenario-impact", {type: "geojson", data: blank});
     map.addSource("roads", {type: "geojson", data: data.roads});
     map.addSource("places", {type: "geojson", data: data.places});
-    map.addLayer({id: "land", type: "fill", source: "tracts", paint: {"fill-color": "#faf6e8"}});
+    map.addLayer({id: "land", type: "fill", source: "tracts", paint: {"fill-color": "#F6F2E8"}});
     map.addLayer({id: "reach-blocks", type: "fill", source: "blocks",
       paint: {"fill-color": reachColor, "fill-opacity": ["case", unknownReach, 0, densityOpacity]}});
     map.addLayer({id: "reach-unknown", type: "fill", source: "blocks",
@@ -455,7 +456,7 @@ export function makeMap(data, onTract, showError, onScenario, onPin, branchPopup
           const {lng, lat} = map.unproject([pixel.x + nudge[0], pixel.y + nudge[1]]);
           if (pinMove?.([lng, lat])) pin.setLngLat([lng, lat]);
         });
-        element.innerHTML = '<svg viewBox="0 0 28 40" width="28" height="40" aria-hidden="true"><path d="M14 1C7 1 1.5 6.5 1.5 13.5 1.5 23 14 39 14 39s12.5-16 12.5-25.5C26.5 6.5 21 1 14 1z" fill="#1f2b29" stroke="#fff" stroke-width="2"/><circle cx="14" cy="13.5" r="4.5" fill="#fff"/></svg>';
+        element.innerHTML = '<svg viewBox="0 0 28 40" width="28" height="40" aria-hidden="true"><path d="M14 1C7 1 1.5 6.5 1.5 13.5 1.5 23 14 39 14 39s12.5-16 12.5-25.5C26.5 6.5 21 1 14 1z" fill="#012732" stroke="#fff" stroke-width="2"/><circle cx="14" cy="13.5" r="4.5" fill="#fff"/></svg>';
         pin = new maplibre.Marker({element, anchor: "bottom", draggable: true}).setLngLat(coordinates).addTo(map);
         pin.on("dragend", () => {
           const {lng, lat} = pin.getLngLat();
